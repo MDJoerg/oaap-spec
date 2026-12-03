@@ -11,6 +11,9 @@
   **Stage 2, first part, built 2026-12-03 (§14, reference 0.1.416):**
   pairing, device sessions, *Geräte*, several identities on one origin;
   push is the second part. Not yet measured on oaap-test (no LAN).
+  **Stage 2, second part, built 2026-12-03 (§15, reference 0.1.417):**
+  push beside the mail. Stage 2 is built; both parts wait for the
+  measurement on oaap-test.
   **Amended 2026-11-28 (§4a):** several identities on one phone
   (Jörg's addition); D9–D12 decided as recommended the same day.
 - **Date:** 2026-11-28
@@ -534,6 +537,55 @@ Jörg: „Weiter mit RFC-0142 Stufe 2“. Stage 2 comes in two parts: this one
 two accounts, „Alle“, separate in the portal) -- the PC had no way into
 the LAN on 2026-12-03; then push (§5) as the second part.
 
+## 15. Stage 2, second part: push (2026-12-03, reference 0.1.417)
+
+Jörg: „Mach weiter mit dem Push-Teil“. §5 built, within D4, D5, D11.
+
+**Built:**
+
+- **The channel** (`oaap.core.notifications` 0.20, 2.10): in the minute
+  job, beside the mail of each notification, once. Who: the
+  administrators of every scope whose routing sends the type now; when:
+  opening, event, reminder (not a closing, not a test); what: the type's
+  subject line with its symbol.
+- **identity** (`oaap.core.identity` 0.6.22): the node's VAPID key (made
+  by identity, kept in its data), `/auth/device/push` (key, the person's
+  types, on/off per pairing), `/internal/devices/push` (send). The
+  person's choice is one per person (D4); switched on, the critical and
+  health types are chosen.
+- **`services/webpush.py`**: RFC 8291 encryption and RFC 8292 VAPID with
+  `cryptography` only -- no `pywebpush`; the RFC's test vector comes out
+  byte for byte. Known push services only.
+- **The app** (`oaap.core.portal` 0.3.79): „Push einschalten“ and
+  „Welche Meldungen“ per identity on *Konten*; the service worker shows
+  the push, a tap opens the identity it was for.
+- `test_push.py`: 92 checks; it bites without the list of push services
+  (six checks red) and without the „once“ (one red).
+
+**Decisions made while building:**
+
+- **B6 — identity sends, not the host.** The host decides who a message
+  is for (routing and roles live there); identity knows the phones and
+  has `cryptography` -- the host's Python has no crypto library and gets
+  none for this. The hand-over is one call per minute and only when some
+  phone has push on.
+- **B7 — Known push services only.** The endpoint comes from a phone; a
+  node that posts wherever a paired person points it would be a door
+  into its own network. The list: Google FCM, Mozilla, Apple, Microsoft
+  WNS (all measured or documented browsers).
+- **B8 — The choice is per person, the subscription per phone.** D4 says
+  „for themselves“; a person with two phones chooses once. Several
+  identities on one phone share one subscription (§4a), so one matter is
+  one push even when both accounts receive it; the push names both
+  pairings and the tap opens the first.
+- **B9 — Push never retried, never instead of the mail.** A push service
+  that is down loses that push; the mail stays the reliable channel (§5).
+  A closing is mail only -- the phone shows the calm picture when opened.
+
+**Open for stage 2's „done when“:** measure on oaap-test with Jörg's phone
+(pair, switch push on, a matter arrives as push, the tap opens the right
+identity; two accounts, one push) -- together with §14's measurement.
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht:** Wer für einen Server, einen Mandanten oder eine Webseite
@@ -651,3 +703,17 @@ zwei Aufgaben; das Token nur für `/m/api`; die Hülle ohne Cookie
 Formular, auf dem iPhone wird der Code getippt. 95 Prüfungen.
 **Offen:** Messung auf oaap-test (der PC kam am 03.12. nicht ins LAN),
 dann Push als zweiter Teil.
+
+
+**Stufe 2, zweiter Teil gebaut (03.12., §15, Referenz 0.1.417):** Jörg:
+„Mach weiter mit dem Push-Teil“. Meldungen kommen jetzt zusätzlich zur Mail
+als **Push** aufs gekoppelte Handy, nur die Betreffzeile. Unter *Konten*
+schaltet man Push je Konto ein und wählt die Meldungsarten (Vorgabe:
+kritisch und Gesundheit). Der Server entscheidet, für wen eine Meldung ist;
+identity kennt die Handys, hält den Push-Schlüssel des Knotens und
+verschickt. Angenommen werden nur bekannte Push-Dienste. Ein Push geht
+einmal je Meldung, nie statt der Mail, nicht beim „Behoben“. Zwei Konten
+auf einem Handy bekommen einen Push, nicht zwei. Vier Entscheidungen beim
+Bauen (B6–B9). 92 Prüfungen, der Testvektor von RFC 8291 stimmt Byte für
+Byte. **Offen:** die Messung auf oaap-test mit Jörgs Handy, zusammen mit
+der von Teil 1.

@@ -1,7 +1,7 @@
 # oaap.core.notifications — Recipient Lists and Notifications
 
 - **ID:** `oaap.core.notifications`
-- **Version:** 0.19 (the weekly report of a scope whose tenant named a short-link service gets a section **„Kampagnen“** -- the week's calls against the week before, the top links, the campaigns rolled up the tree by channel, the campaigns gone quiet -- and one line in the summary; read from the node's daily pull at the time the report is written, not from the ledger, 2.9, RFC-0144 stage 2). 0.18 (the matter **`site.check`** -- the site check found a red point that was not red in its previous run; operations, tenant, one per instance, only where both the switch *Seiten-Check* and *Hinweise zur Webseite* are on, closed by the first run without red, 2.2.2, RFC-0141 stage 2). 0.17 (the matters **`site.google`** -- Google has not fetched a watched web site for 14 days -- and **`site.notfound`** -- its people's 404 rose; operations, tenant, one per instance, only where the instance's switch *Hinweise zur Webseite* is on, 2.2.2, I-81 idea 5). 0.16 (the event **`host.upgraded`** -- a run of `oaap node care upgrade` finished, with its result; operations, node, RFC-0139 stage 2). 0.15 (the matter **`host.updates`** -- packages wait for an update on the node; operations, node, reminded every 24 h, RFC-0139 stage 1). 0.14 (the fleet's matters `node.silent`, `bridge.down`, `broker.queue`, `link.down` are **reminded daily** like critical ones -- a catalogue entry may say `remind: <hours>`; `node.silent` may now also come from an **entry** for the nodes paired through it while their hub is away, RFC-0085 A4 §18.2/§18.3; the disk forecast `disk.trend` (health, under 48 h) and `disk.soon` (critical, under 12 h), computed on the node from its own metrics, §18.7; a symbol before the subject (🔴 critical begins, 🟠 a health matter begins, 🔁 reminder, ✅ Behoben) and `Importance: high` / `X-Priority: 1` only for critical mails, §18.8; 0.13: `recipe.request`: a tenant asks the operator and the node has no request inbox, or it did not answer -- operations, node, event, RFC-0109 §13; 0.12: the report ledger keeps per tenant and day also `bytes.instances` -- the size of each instance from the history's last `du`, RFC-0108 D3; 0.11: 0.11: `idp.door` -- a broker in front of a tenant's realm is open and was not at the last reading, security, tenant and node, RFC-0091 stage 1, reference 0.1.297; 0.10: `link.down` also for an **external end** whose tunnel app says its tunnel or the target is down -- one matter per end, named `<node>/<instance>/<target>`; its subject says *Verbindung getrennt* instead of *Tunnel getrennt*, RFC-0087 §8.1, reference 0.1.288; 0.9: `Dauer` counts from when the fault began where the condition knows it -- the fleet types -- not from the matter's opening, reference 0.1.287, RFC-0087 finding b; 0.8: the fleet type `link.down` -- a broken tunnel at the hub, one matter per tunnel naming what depends on it, RFC-0087 §6, reference 0.1.285; 0.7: a lock on a name **nobody has** -- an empty one included -- is no longer mailed; it is counted and appears in the node's weekly report as *Fremde Anmeldeversuche*, 2.2.1/2.9; 0.6: the **fleet** types `node.silent`, `bridge.down`,
+- **Version:** 0.20 (**push to a paired phone** beside the mail -- the routing decides what exists, the person chooses per type on the phone, the subject line only, never for a closing or a test, 2.10, RFC-0142 §5). 0.19 (the weekly report of a scope whose tenant named a short-link service gets a section **„Kampagnen“** -- the week's calls against the week before, the top links, the campaigns rolled up the tree by channel, the campaigns gone quiet -- and one line in the summary; read from the node's daily pull at the time the report is written, not from the ledger, 2.9, RFC-0144 stage 2). 0.18 (the matter **`site.check`** -- the site check found a red point that was not red in its previous run; operations, tenant, one per instance, only where both the switch *Seiten-Check* and *Hinweise zur Webseite* are on, closed by the first run without red, 2.2.2, RFC-0141 stage 2). 0.17 (the matters **`site.google`** -- Google has not fetched a watched web site for 14 days -- and **`site.notfound`** -- its people's 404 rose; operations, tenant, one per instance, only where the instance's switch *Hinweise zur Webseite* is on, 2.2.2, I-81 idea 5). 0.16 (the event **`host.upgraded`** -- a run of `oaap node care upgrade` finished, with its result; operations, node, RFC-0139 stage 2). 0.15 (the matter **`host.updates`** -- packages wait for an update on the node; operations, node, reminded every 24 h, RFC-0139 stage 1). 0.14 (the fleet's matters `node.silent`, `bridge.down`, `broker.queue`, `link.down` are **reminded daily** like critical ones -- a catalogue entry may say `remind: <hours>`; `node.silent` may now also come from an **entry** for the nodes paired through it while their hub is away, RFC-0085 A4 §18.2/§18.3; the disk forecast `disk.trend` (health, under 48 h) and `disk.soon` (critical, under 12 h), computed on the node from its own metrics, §18.7; a symbol before the subject (🔴 critical begins, 🟠 a health matter begins, 🔁 reminder, ✅ Behoben) and `Importance: high` / `X-Priority: 1` only for critical mails, §18.8; 0.13: `recipe.request`: a tenant asks the operator and the node has no request inbox, or it did not answer -- operations, node, event, RFC-0109 §13; 0.12: the report ledger keeps per tenant and day also `bytes.instances` -- the size of each instance from the history's last `du`, RFC-0108 D3; 0.11: 0.11: `idp.door` -- a broker in front of a tenant's realm is open and was not at the last reading, security, tenant and node, RFC-0091 stage 1, reference 0.1.297; 0.10: `link.down` also for an **external end** whose tunnel app says its tunnel or the target is down -- one matter per end, named `<node>/<instance>/<target>`; its subject says *Verbindung getrennt* instead of *Tunnel getrennt*, RFC-0087 §8.1, reference 0.1.288; 0.9: `Dauer` counts from when the fault began where the condition knows it -- the fleet types -- not from the matter's opening, reference 0.1.287, RFC-0087 finding b; 0.8: the fleet type `link.down` -- a broken tunnel at the hub, one matter per tunnel naming what depends on it, RFC-0087 §6, reference 0.1.285; 0.7: a lock on a name **nobody has** -- an empty one included -- is no longer mailed; it is counted and appears in the node's weekly report as *Fremde Anmeldeversuche*, 2.2.1/2.9; 0.6: the **fleet** types `node.silent`, `bridge.down`,
 `broker.queue`, `node.loss`, `hub.unreachable`, and a closing mail names how
 long the matter lasted, RFC-0085 stage 2; 0.5: `exposure.found` -- an instance hands out a secret file, critical, tenant and node, RFC-0084; 0.4: the **weekly report** -- a daily ledger, one report per scope, delivery `now`/`report` per routing line -- 2.9, RFC-0083; 0.3: `{knoten}` is the node's alias once one is set, `{ort}` its place, the body names both names -- RFC-0082 stage 1)
 - **Maturity:** draft. 0.1 was RFC-0080 stage 1: lists, the catalogue,
@@ -327,6 +327,37 @@ its own tab; an unknown tab word shows the first.
   column **nur im Bericht** in the routing table ("immer sofort" where it
   cannot be).
 
+### 2.10 Push to a paired phone (0.20, RFC-0142 §5)
+
+A second channel beside the mail, for the same notifications -- never
+instead of the mail, never with more in it.
+
+- **Who.** A notification reaches a phone when the scope's routing sends
+  the type **now** (not „nur im Bericht“, D4: the routing decides what
+  exists) and the person is that scope's administrator: a `server_admin`
+  for the node's scope (and for a tenant's type the node's routing names),
+  a `tenant_admin` of the tenant for the tenant's scope; active human
+  accounts only. Then the person's own choice decides: per type, on the
+  phone (`oaap.core.identity` 2.17), from the types their role gets by
+  mail; switched on, the critical and health types are chosen.
+- **When.** Opening, an event and a reminder; a closing („behoben“) and a
+  test of a list stay mail only. Once per notification -- a mail the
+  server did not take is retried, the push is not sent again.
+- **What.** The type's subject line with its symbol (D5) and the identity
+  it is for; the tap opens the app at `/m/` under that identity. The
+  vendor's push service (Google, Mozilla, Apple, Microsoft) carries it
+  encrypted (RFC 8291).
+- **Not.** A node without an external name; a phone not seen for 30 days;
+  a separated phone; a person who did not choose the type. A node on
+  which no phone has push on does not ask identity at all.
+- **Log.** One line per notification that reached at least one phone, in
+  `apps/notify-log.jsonl` with `channel: push` and the list name
+  „Handy (Push)“: phones, sent, gone, failed. The weekly report counts
+  mails, not pushes.
+- **Who sends.** The host decides who (routing, roles) and hands the
+  messages to identity (`/internal/devices/push`), which knows the phones,
+  holds the node's VAPID key and sends.
+
 ## 3. Not in 0.2
 
 Telegram and other channels; `intrusion.suspected`; apps sending
@@ -452,3 +483,18 @@ Lauf davor nicht rot war. Nur wenn an der Instanz **beide** Schalter an sind,
 Lauf Rot findet, und schließt mit dem ersten Lauf ohne Rot. Ein Lauf, der die
 Seite nicht erreicht (grau), ändert nichts. Gelb mailt nie. Ausschalten eines
 der beiden Schalter schließt ohne Mail.
+
+
+## Deutsche Zusammenfassung (0.20 — Push aufs gekoppelte Handy)
+
+Neben der Mail gibt es einen zweiten Kanal: **Push** auf ein gekoppeltes
+Handy (RFC-0142 §5). Er ersetzt die Mail nie und sagt nie mehr als sie:
+nur die Betreffzeile mit dem Zeichen davor. Ein Push geht an die
+Administratoren des Bereichs, dessen Verteiler die Art **sofort** schickt
+(„nur im Wochenbericht“ heißt kein Push), und nur, wenn die Person die Art
+auf dem Handy gewählt hat. Beim Einschalten sind die kritischen Arten und
+die Gesundheit gewählt. Push gibt es beim Öffnen, bei Ereignissen und
+Erinnerungen, nicht beim „Behoben“ und nicht bei Proben, einmal je
+Meldung. Kein Push ohne externen Namen, an ein Handy, das 30 Tage nicht da
+war, oder an ein getrenntes Handy. Im Protokoll steht eine Zeile
+„Handy (Push)“; der Wochenbericht zählt sie nicht als Mail.
