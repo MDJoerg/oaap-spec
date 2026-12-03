@@ -17,6 +17,9 @@
   **Stage 2b built 2026-12-03 (§16, reference 0.1.418):** other nodes in
   the same app (CORS for the paired origin, no push or passkey from
   them). Waits for the measurement with oaap-test and oaapx01.
+  **Stage 3, first part, built 2026-12-03 (§17, reference 0.1.419):**
+  the switches on the phone with the second confirmation. Waits for the
+  measurement on oaap-test (maintenance on and off, `via: mobile`).
   **Amended 2026-11-28 (§4a):** several identities on one phone
   (Jörg's addition); D9–D12 decided as recommended the same day.
 - **Date:** 2026-11-28
@@ -642,6 +645,73 @@ and D11.
 Jörg's phone, „Alle“ shows both -- after stage 2's measurement on
 oaap-test; oaapx01 only on Jörg's word (rollout).
 
+## 17. Stage 3, first part: actions with the second confirmation (2026-12-03, reference 0.1.419)
+
+Jörg: „Weiter mit RFC-0142 Stufe 3“. Stage 3 comes in two parts, like
+stage 2: this one is the confirmation and the switches that cannot wait
+and can be undone; the second brings promotion and rollback (with
+from → to, and the gap of F1), „Lage gesehen“ (D7), postponing a planned
+reboot, short links and the bound persons (RFC-0143).
+
+**Built:**
+
+- **`mobile_actions`** (shared by identity and the portal): the phone's
+  catalogue -- maintenance, login-required, restart, wake, ai-fetchers,
+  the site check's „run now“ -- with each action's fields, the cleaning,
+  the digest over instance, action and cleaned fields, and the titles.
+  Nothing of D6 is in it.
+- **identity** (`oaap.core.identity` 0.6.24): `/auth/device/confirm`
+  asks the pairing's passkey a question bound to one digest (two
+  minutes, one try); `/verify?device=1` checks the answer from
+  `X-OAAP-Device-Proof` (user verification required, signature, counter)
+  and names the digest in `X-OAAP-Device-Confirmed`; a bad answer stops
+  the call and is audited.
+- **Gateway**: the `/m/api` door strikes a client's
+  `X-OAAP-Device-Confirmed` and copies identity's, like the origin of
+  stage 2b (`DEVICE_DOOR_HEADERS`); a site of 0.1.418 counts as stale
+  and is rewritten by the update.
+- **Portal** (`oaap.core.portal` 0.3.81): `POST /m/api/aktion` sends the
+  spool action of the portal's button, with `via: mobile`, only when the
+  confirmed digest matches what arrived; `/m/api/lage` carries the
+  switches' state now. The app: a card *Aktionen* per instance, two
+  taps, the visitors' sentence for maintenance.
+- **Node**: the worker sets `via: mobile` for one request that names a
+  person and came from the phone; `audit_tenant` adds it to each line of
+  that request.
+- `test_mobile_actions.py`: 77 checks, among them a real worker run
+  (maintenance on from the phone → the audit line says `via: mobile`).
+  It bites without the check of user verification, without spending the
+  question, without the portal's digest comparison, without the strike
+  at the gateway and without the audit's `via` (26 checks red).
+
+**Decisions made while building:**
+
+- **B14 — Stage 3 in two parts.** The first part is what „done when“
+  asks for (maintenance from the phone, `via: mobile`) and everything
+  that already exists as a switch with the same shape; promotion and
+  rollback need a „from → to“ screen and F1's way back first, „Lage
+  gesehen“ is new data, the bound persons need a picture of their own.
+- **B15 — identity checks the passkey, the portal compares a digest.**
+  B11's pattern again: the passkey lives with identity, the portal never
+  sees it; one header, struck before and copied at one door. The digest
+  binds the confirmation to instance, action and every field -- a
+  different sentence for visitors does not match.
+- **B16 — Two taps.** Safari wants `credentials.get()` right inside the
+  gesture; the question is fetched by the first tap (it names the action,
+  „Wartung an — shop“), the second answers it. That is also the „asks
+  once more“ of §6.
+- **B17 — Actions only from the node's own app.** A passkey belongs to
+  one address: a pairing from another node's app has none here, and
+  `/m/api/aktion` takes the same origin only. The phone shows where the
+  action can be done instead.
+- **B18 — `via: mobile` is a label, not authority.** The portal writes
+  it into the request, the worker accepts it only beside a person, and
+  the judgment (roles, bindings, tenant) is the same for every way in.
+
+**Open for stage 3's „done when“:** maintenance on and off from Jörg's
+phone on oaap-test, the audit says `via: mobile` -- after stage 2's
+measurement (pairing, passkey) on oaap-test.
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht:** Wer für einen Server, einen Mandanten oder eine Webseite
@@ -787,3 +857,17 @@ App von …“ und „auch gekoppelt mit …“. Vier Entscheidungen beim Bauen
 (B10–B13). 61 Prüfungen, die beißen. **Offen:** oaap-test und oaapx01 in
 einer App auf Jörgs Handy, nach der Messung von Stufe 2; oaapx01 nur auf
 Jörgs Wort.
+
+
+**Stufe 3, erster Teil gebaut (03.12., §17, Referenz 0.1.419):** Jörg:
+„Weiter mit RFC-0142 Stufe 3“. In der App hat jede Instanz eine Karte
+**Aktionen**: Wartung an/aus, Neu starten, Anmeldung erzwingen/freigeben,
+Aufwecken, KI-Abrufer, Seiten-Check jetzt. Jede Aktion fragt den
+**Fingerabdruck** noch einmal, und zwar für genau diese Aktion: identity
+prüft die Antwort und nennt das bestätigte Digest, das Portal schickt nur,
+wenn es zum Auftrag passt. Es ist derselbe Spool-Auftrag wie der Knopf im
+Portal; das Audit sagt `via: mobile`. Fünf Entscheidungen beim Bauen
+(B14–B18). 77 Prüfungen, darunter ein echter Lauf des Knotens. **Offen:**
+Wartung an und aus von Jörgs Handy auf oaap-test, nach der Messung von
+Stufe 2. Der zweite Teil (Test → Produktion, Rollback, „Lage gesehen“,
+Neustart verschieben, Kurzlinks, gebundene Personen) folgt.
