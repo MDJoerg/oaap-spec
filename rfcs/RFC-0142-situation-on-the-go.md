@@ -14,6 +14,9 @@
   **Stage 2, second part, built 2026-12-03 (§15, reference 0.1.417):**
   push beside the mail. Stage 2 is built; both parts wait for the
   measurement on oaap-test.
+  **Stage 2b built 2026-12-03 (§16, reference 0.1.418):** other nodes in
+  the same app (CORS for the paired origin, no push or passkey from
+  them). Waits for the measurement with oaap-test and oaapx01.
   **Amended 2026-11-28 (§4a):** several identities on one phone
   (Jörg's addition); D9–D12 decided as recommended the same day.
 - **Date:** 2026-11-28
@@ -586,6 +589,59 @@ Jörg: „Mach weiter mit dem Push-Teil“. §5 built, within D4, D5, D11.
 (pair, switch push on, a matter arrives as push, the tap opens the right
 identity; two accounts, one push) -- together with §14's measurement.
 
+## 16. Stage 2b: other nodes in the same app (2026-12-03, reference 0.1.418)
+
+Jörg: „Weiter mit RFC-0142 Stufe 2b“. §4a's foreign pairings, within D10
+and D11.
+
+**Built:**
+
+- **identity** (`oaap.core.identity` 0.6.23): a pairing request whose
+  `Origin` is another https host records it as the pairing's `home`;
+  such a pairing gets no passkey challenge and its push is refused (D11).
+  `/verify?device=1` names the home in `X-OAAP-Device-Origin`;
+  `/auth/device/preflight` answers a browser's preflight for an origin
+  some live pairing names; `/auth/device/*` answer CORS for any https
+  origin, never with credentials; `/auth/device/foreign` keeps the home
+  app's list of pairings elsewhere.
+- **Gateway** (`appctl.mobile_routes`, the base Caddyfile's `:80`): the
+  `/m/api` door strikes a client's `X-OAAP-Device-Origin`, sends OPTIONS
+  to identity's preflight, and copies identity's header to the portal.
+- **Portal** (`oaap.core.portal` 0.3.80): `/m/api` answers CORS for the
+  copied origin only; a short link may come from it. The app: „Anderen
+  Knoten koppeln“ (address or QR link, code), every call of an identity
+  at its own node, no push or fingerprint for a foreign one, the report
+  of foreign pairings home. *Geräte*: „in der App von …“, „auch gekoppelt
+  mit …“, and how to pair into another node's app.
+- `test_foreign_node.py`: 61 checks; it bites without the strike of the
+  header at the gateway, without the preflight's pairing check and
+  without D11's refusal (six checks red).
+
+**Decisions made while building:**
+
+- **B10 — The phone's own doors answer any https origin.** `/auth/device/*`
+  want a code, a signature or a token and never read a cookie; CORS
+  there without `Allow-Credentials` opens nothing a script on another
+  site could use, and the app can read why a renewal failed. `/m/api`
+  keeps §4a's rule: the paired origins only.
+- **B11 — identity names the origin, the gateway carries it, the portal
+  answers.** The origin is a property of the pairing, which only identity
+  knows; the portal never learns the token. One header, struck before
+  and copied at one door -- the pattern of the identity headers, for a
+  header that reaches the portal only.
+- **B12 — No scanner for the other node either.** Its QR code opens its
+  own `/m/` in the browser (that would install its app instead); in the
+  home app the person types the address, or pastes the QR link, and the
+  code. The same 8 characters as at home.
+- **B13 — The reminder is reported by the phone.** The home node cannot
+  see the phone's other pairings; the app reports them (host and account,
+  nothing else) when it pairs, logs out and opens. A list to read, not a
+  door.
+
+**Open for stage 2b's „done when“:** oaap-test and oaapx01 in one app on
+Jörg's phone, „Alle“ shows both -- after stage 2's measurement on
+oaap-test; oaapx01 only on Jörg's word (rollout).
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht:** Wer für einen Server, einen Mandanten oder eine Webseite
@@ -717,3 +773,17 @@ auf einem Handy bekommen einen Push, nicht zwei. Vier Entscheidungen beim
 Bauen (B6–B9). 92 Prüfungen, der Testvektor von RFC 8291 stimmt Byte für
 Byte. **Offen:** die Messung auf oaap-test mit Jörgs Handy, zusammen mit
 der von Teil 1.
+
+
+**Stufe 2b gebaut (03.12., §16, Referenz 0.1.418):** Jörg: „Weiter mit
+RFC-0142 Stufe 2b“. Die App eines Knotens koppelt sich jetzt auch mit
+**anderen Knoten**: unter *Konten* „Anderen Knoten koppeln“, mit Adresse
+(oder dem Link des QR-Codes) und einem Code aus dessen Portal. Jener Knoten
+erlaubt dann genau der Herkunft dieser App, seine Lage zu lesen (CORS). Den
+Preflight beantwortet identity, die Herkunft nennt `/verify`, das Gateway
+reicht sie nur an der Tür `/m/api` weiter. Fremde Konten bekommen keinen
+Passkey und keinen Push; von dort bleibt die Mail. *Geräte* zeigt „in der
+App von …“ und „auch gekoppelt mit …“. Vier Entscheidungen beim Bauen
+(B10–B13). 61 Prüfungen, die beißen. **Offen:** oaap-test und oaapx01 in
+einer App auf Jörgs Handy, nach der Messung von Stufe 2; oaapx01 nur auf
+Jörgs Wort.
