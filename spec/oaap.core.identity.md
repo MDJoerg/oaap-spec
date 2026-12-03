@@ -1,7 +1,7 @@
 # oaap.core.identity — Identity & Roles
 
 - **ID:** `oaap.core.identity`
-- **Version:** 0.6.20 (0.6.20: **several sign-ins in one browser** -- the session holds one sign-in per tenant, every request uses exactly one, chosen by the tenant of the instance or place (the gateway's `X-OAAP-Site-Tenant` on an instance's `/auth/*`); a missing one is added at that tenant's login; sign-out per place or `all=1`; at most 8; the refusal of another tenant is a page with „Mit anderem Konto anmelden“, §2.16; RFC-0137 stages 0 + 1, reference 0.1.390). 0.6.19 (0.6.19: **coupling tickets** -- a gate access handed over as a ticket with a one-time redemption code instead of a shown key: identity keeps the ticket with the SHA-256 of code and browser link, makes the principal inactive with it and the key only at redemption; the door `/couple-door/*` behind the gateway's `/platform/couple/*` answers 200 once, then 410, an unknown code 404 and counts it for the brake; the browser link redeems only on POST; `/internal/couplings` lists what the actor may see, §2.15.1; RFC-0136 stage 1, reference 0.1.386). 0.6.18 (0.6.18: **the ping names the last delivery** -- „Zuletzt angenommen: <time>“ from the node's counts (`gate-stats.json` beside `gates.json`, read-only), JSON `last_delivery`, §2.15; RFC-0135 stage 2b, reference 0.1.385). 0.6.17 (0.6.17: **a key from a hash** -- `issue_key` takes `secret_hash`, the hash of a secret its caller made; the record stores that hash and no readable key exists here; only a werkzeug password hash (scrypt or pbkdf2) is taken, §2.15; RFC-0135 stage 2, the portal's page „Tore“, reference 0.1.384). 0.6.16 (0.6.16: **a gate's access** -- Basic with the key as password and the gate's user name, taken at a gate only; one check for ping, templates, delivery and reading, the same 401 for every failure; `sap-user` never read, §2.15; RFC-0135 stage 1, reference 0.1.383). 0.6.15 (0.6.15: **an agent's assertion** -- fixed claims on a machine principal (`oaap machine propagate`) and the door `/platform/assertion` on every instance site, answered by identity only for a key limited to that instance, §2.11.1; RFC-0134 D10 a, reference 0.1.382). 0.6.14 (0.6.14: the authorization request MAY carry **`login_hint`** (OIDC Core 3.1.2.1) -- taken from the start's own parameter or from the `login_hint` in the return target, passed only when it is a plain name (`[A-Za-z0-9][A-Za-z0-9._@+-]{0,99}`), otherwise silently dropped; it prefills the provider's name field and proves nothing; the chat's QR code for the phone carries the verified e-mail, reference 0.1.379). 0.6.13 (0.6.13: **people invited by an app** -- `/people/v1` behind the gateway's door `/platform/people`: invite, resend, lock, unlock, read; the record made before the first login, role `partner`, limits, audit; RFC-0126 stage 1, reference 0.1.366). Before: 0.6.12 (bootstrap: **machine principals do not count** as users -- an app installed before the first administrator no longer locks the first-run wizard, and the first administrator is added next to the machine principals, never written over them, §2.5; found on a laptop demo node, I-68; reference 0.1.356). 0.6.11 (the people's key door `POST /internal/keys` refuses keys for the platform's machine principals (`instance:`, `remote:`, `client:`) and any scope with a dot (a platform capability such as `oaap.twin`, `oaap.authz.admin`, `oaap.cases.submit:<x>`), for every actor, audited as `key.refused`; one exception, RFC-0120 D2: a `client:` principal of the actor's own tenant with scope exactly `oaap.twin` and role `user` only -- until then a tenant_admin could mint them and act as an app on the twin, the authorization door or the cases door; the platform mints such keys itself, RFC-0120 §1.6, reference 0.1.346). 0.6.10 (the via check of 2.13 also for `oaap.ai.client:<chat>`, RFC-0104 stage 2). 0.6.9 (a seventh header **`X-OAAP-User-Idp`**: the person's binding at the tenant's OIDC identity provider as `<issuer> <sub>`, empty without one -- on the one list, so stripped, copied and kept out of the log like the others, 2.14, reference 0.1.307, RFC-0095 D2). 0.6.8 (**every node has its assertion key**: made at installation, on every update and at every app installation, never replaced -- 2.11, reference 0.1.302). 0.6.7 (**the discovery door**: `/verify?discover=` passes a gateway's catalog requests to a source without a person, the body parsed as JSON, the app seeing the gateway's machine principal -- 2.12.1, RFC-0073 §16, reference 0.1.300). 0.6.6 (**a client-sent `X-OAAP-Groups`/`X-OAAP-Tenant` is
+- **Version:** 0.6.21 (0.6.21: **a phone paired to a person** -- pairing codes (10 minutes, once, per host), a device key made on the phone, device sessions (`oaapd_`, 8 hours) that count at `/verify?device=1` only and are renewed silently with the device key, a passkey kept for actions, separating and a list per actor, 2.17, RFC-0142 stage 2, reference 0.1.416). 0.6.20 (0.6.20: **several sign-ins in one browser** -- the session holds one sign-in per tenant, every request uses exactly one, chosen by the tenant of the instance or place (the gateway's `X-OAAP-Site-Tenant` on an instance's `/auth/*`); a missing one is added at that tenant's login; sign-out per place or `all=1`; at most 8; the refusal of another tenant is a page with „Mit anderem Konto anmelden“, §2.16; RFC-0137 stages 0 + 1, reference 0.1.390). 0.6.19 (0.6.19: **coupling tickets** -- a gate access handed over as a ticket with a one-time redemption code instead of a shown key: identity keeps the ticket with the SHA-256 of code and browser link, makes the principal inactive with it and the key only at redemption; the door `/couple-door/*` behind the gateway's `/platform/couple/*` answers 200 once, then 410, an unknown code 404 and counts it for the brake; the browser link redeems only on POST; `/internal/couplings` lists what the actor may see, §2.15.1; RFC-0136 stage 1, reference 0.1.386). 0.6.18 (0.6.18: **the ping names the last delivery** -- „Zuletzt angenommen: <time>“ from the node's counts (`gate-stats.json` beside `gates.json`, read-only), JSON `last_delivery`, §2.15; RFC-0135 stage 2b, reference 0.1.385). 0.6.17 (0.6.17: **a key from a hash** -- `issue_key` takes `secret_hash`, the hash of a secret its caller made; the record stores that hash and no readable key exists here; only a werkzeug password hash (scrypt or pbkdf2) is taken, §2.15; RFC-0135 stage 2, the portal's page „Tore“, reference 0.1.384). 0.6.16 (0.6.16: **a gate's access** -- Basic with the key as password and the gate's user name, taken at a gate only; one check for ping, templates, delivery and reading, the same 401 for every failure; `sap-user` never read, §2.15; RFC-0135 stage 1, reference 0.1.383). 0.6.15 (0.6.15: **an agent's assertion** -- fixed claims on a machine principal (`oaap machine propagate`) and the door `/platform/assertion` on every instance site, answered by identity only for a key limited to that instance, §2.11.1; RFC-0134 D10 a, reference 0.1.382). 0.6.14 (0.6.14: the authorization request MAY carry **`login_hint`** (OIDC Core 3.1.2.1) -- taken from the start's own parameter or from the `login_hint` in the return target, passed only when it is a plain name (`[A-Za-z0-9][A-Za-z0-9._@+-]{0,99}`), otherwise silently dropped; it prefills the provider's name field and proves nothing; the chat's QR code for the phone carries the verified e-mail, reference 0.1.379). 0.6.13 (0.6.13: **people invited by an app** -- `/people/v1` behind the gateway's door `/platform/people`: invite, resend, lock, unlock, read; the record made before the first login, role `partner`, limits, audit; RFC-0126 stage 1, reference 0.1.366). Before: 0.6.12 (bootstrap: **machine principals do not count** as users -- an app installed before the first administrator no longer locks the first-run wizard, and the first administrator is added next to the machine principals, never written over them, §2.5; found on a laptop demo node, I-68; reference 0.1.356). 0.6.11 (the people's key door `POST /internal/keys` refuses keys for the platform's machine principals (`instance:`, `remote:`, `client:`) and any scope with a dot (a platform capability such as `oaap.twin`, `oaap.authz.admin`, `oaap.cases.submit:<x>`), for every actor, audited as `key.refused`; one exception, RFC-0120 D2: a `client:` principal of the actor's own tenant with scope exactly `oaap.twin` and role `user` only -- until then a tenant_admin could mint them and act as an app on the twin, the authorization door or the cases door; the platform mints such keys itself, RFC-0120 §1.6, reference 0.1.346). 0.6.10 (the via check of 2.13 also for `oaap.ai.client:<chat>`, RFC-0104 stage 2). 0.6.9 (a seventh header **`X-OAAP-User-Idp`**: the person's binding at the tenant's OIDC identity provider as `<issuer> <sub>`, empty without one -- on the one list, so stripped, copied and kept out of the log like the others, 2.14, reference 0.1.307, RFC-0095 D2). 0.6.8 (**every node has its assertion key**: made at installation, on every update and at every app installation, never replaced -- 2.11, reference 0.1.302). 0.6.7 (**the discovery door**: `/verify?discover=` passes a gateway's catalog requests to a source without a person, the body parsed as JSON, the app seeing the gateway's machine principal -- 2.12.1, RFC-0073 §16, reference 0.1.300). 0.6.6 (**a client-sent `X-OAAP-Groups`/`X-OAAP-Tenant` is
   stripped** on every app route, 2.6; 0.6.5: **a bearer that is not ours** goes to the app when a
   session comes with it, 2.3, I-44; 0.6.4: **a chat acts as the person**, procedure A,
   RFC-0074 stage 1: `/verify?via=`, 2.13, and procedure I takes the
@@ -1001,6 +1001,57 @@ NOT hold a single person: it holds **one sign-in per tenant**.
   `oaap.data.backup`).
 - No configuration keys are exposed to apps.
 
+### 2.17 A phone paired to a person (0.6.21, RFC-0142 stage 2)
+
+A third answer to „which principal is this“, beside the cookie and the
+API key: a **device session** of a phone paired to a person
+(`oaap.core.portal` 2.29, `/m/`).
+
+- **Pairing code.** `POST /internal/devices/code {actor, host}` (the
+  portal, on behalf of the signed-in person, human accounts only) returns
+  an 8-character code (no 0/O/1/I/L), valid **10 minutes, once, at that
+  host only**; only its hash is stored. A new code of the same person at
+  the same host replaces the open one.
+- **Pairing.** `POST /auth/device/pair {code, name, key}` (public, behind
+  `/auth/*`): `key` is the public half of a **device key** the app made
+  itself -- WebCrypto ECDSA P-256, *not extractable*, exported `raw`
+  (65 bytes, base64url). Identity records `{id, user, tenant, host, name,
+  created, last_seen, key}` and answers a **device token**
+  `oaapd_<12 hex>_<secret>` valid **8 hours**, the person (`who`) and a
+  WebAuthn registration challenge. Wrong codes are braked per client
+  (the login throttle).
+- **Where the token counts.** Only at `/verify?device=1` -- the parameter
+  is written by the gateway at the phone's door (`/m/api/*`), never by a
+  client. Everywhere else a device token is refused with 403 („a phone's
+  session opens /m/api only“), never rescued by a cookie beside it.
+  Roles come from the live user store as for a session, **including
+  `server_admin`** (unlike an API key, RFC-0027 D2): the token
+  reaches one surface, lasts 8 hours and is renewed only with the
+  phone's own key. A deactivated person, a person moved to another
+  tenant, a separated device: 401 at once.
+- **Renewal, silent.** `POST /auth/device/renew {device, ts, sig}`:
+  `sig` is the device key's ECDSA signature (raw r||s, base64url) of
+  `oaap-device-renew|<device>|<ts>`; `ts` within 5 minutes of the
+  server's clock and newer than the last one used. A fresh token
+  replaces the old one. No fingerprint for opening the app (RFC-0142 D3,
+  D12).
+- **Passkey.** `POST /auth/device/passkey` with the device token: no
+  body → a fresh challenge; `{clientDataJSON, attestationObject}` → a
+  WebAuthn registration checked for type, challenge (once, 10 minutes),
+  origin `https://<host>`, RP ID hash, user presence, ES256 only;
+  attestation `none`. Kept for the second confirmation of actions
+  (RFC-0142 §6, stage 3).
+- **Separating.** `POST /internal/devices/<id>/revoke {actor}` -- the
+  person, their `tenant_admin`, a `server_admin`; `POST
+  /auth/device/forget` with the token -- „Abmelden“ on the phone.
+  `GET /internal/devices?actor=` lists what the actor may see (the node,
+  the tenant's people, one's own), never a hash or key. A separated device
+  stays listed 30 days. Audit: `device.pair`, `device.passkey`,
+  `device.revoke`.
+- **Several identities on one phone** (RFC-0142 §4a) are several pairings:
+  each its own key and token; the request is the account whose token it
+  carries.
+
 ## 4. Security requirements
 
 1. Passwords are stored as salted hashes (state of the art; the
@@ -1571,3 +1622,25 @@ dieses Mandanten hält. Abmelden gilt für den Ort, `all=1` für alle. Alte Cook
 werden gelesen, niemand fliegt beim Update raus; Terminals bleiben bei einer
 Person. Die Ablehnung „anderer Mandant“ zeigt im Browser den Knopf „Mit anderem
 Konto anmelden“.
+
+
+## Deutsche Zusammenfassung (Nachtrag 0.6.21 — ein Handy, an eine Person gekoppelt, RFC-0142 Stufe 2)
+
+Neben Cookie und API-Schlüssel gibt es jetzt eine dritte Antwort auf „wer
+ist das“: die **Gerätesitzung** eines gekoppelten Handys. Das Portal holt
+im Namen der angemeldeten Person einen **Code** (8 Zeichen, 10 Minuten,
+einmal, nur für diese Adresse). Die App löst ihn unter `/auth/device/pair`
+ein und schickt dabei den öffentlichen Teil eines **Geräteschlüssels**,
+den sie selbst erzeugt hat (WebCrypto P-256, nicht exportierbar). Sie
+bekommt ein **Token** `oaapd_…` für 8 Stunden.
+
+Das Token gilt **nur** an der Tür des Handys (`/verify?device=1`, vom
+Gateway für `/m/api/*` geschrieben); überall sonst 403. Es trägt die
+lebenden Rollen, auch `server_admin`. Deaktiviert, umgezogen oder
+getrennt: sofort 401. **Erneuert wird still** mit der Unterschrift des
+Geräteschlüssels, jeder Zeitstempel einmal, die Uhr höchstens 5 Minuten
+daneben. Ein **Passkey** (Fingerabdruck/Gesicht, ES256) wird hinterlegt
+und geprüft; gebraucht wird er erst für die Aktionen (Stufe 3).
+**Trennen**: die Person, ihr tenant_admin, ein server_admin, oder
+„Abmelden“ auf dem Handy. Mehrere Konten auf einem Handy sind mehrere
+Kopplungen.

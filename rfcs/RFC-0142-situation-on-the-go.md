@@ -8,6 +8,9 @@
   dem Iphone … Tun wir erst einmal so, als ob der iphone Test erfolgreich
   war“). **Stage 1 built 2026-11-28 (§13, reference 0.1.413)**, on
   oaap-test; oaapx01 and a week of plausible deviations open.
+  **Stage 2, first part, built 2026-12-03 (§14, reference 0.1.416):**
+  pairing, device sessions, *Geräte*, several identities on one origin;
+  push is the second part. Not yet measured on oaap-test (no LAN).
   **Amended 2026-11-28 (§4a):** several identities on one phone
   (Jörg's addition); D9–D12 decided as recommended the same day.
 - **Date:** 2026-11-28
@@ -466,6 +469,71 @@ says nothing; the audit's `detail` (`on`/`off`) gives „Wartung an“ and
 (Android and iPhone) and oaapx01 — that needs the fleet update with his
 word; the deviations are plausible for a week.
 
+## 14. Stage 2, first part: pairing, device sessions, several identities (2026-12-03, reference 0.1.416)
+
+Jörg: „Weiter mit RFC-0142 Stufe 2“. Stage 2 comes in two parts: this one
+(pairing, *Geräte*, several identities on one origin), then push (§5).
+
+**Built:**
+
+- **Identity** (`oaap.core.identity` 0.6.21, 2.17; `services/devices.py`,
+  pure): a pairing code from the portal (8 characters, 10 minutes, once,
+  bound to the host); `POST /auth/device/pair` with the public half of a
+  device key the app made; a device token `oaapd_…` for 8 hours; silent
+  renewal with the device key's signature; a passkey registration; the
+  list and „Trennen“ per actor; audit `device.pair`, `device.passkey`,
+  `device.revoke`. The device token is a third method of
+  `resolve_principal` and counts **only** at `/verify?device=1`.
+- **Gateway** (`appctl.mobile_routes`, and the base Caddyfile's `:80`):
+  `/m/api/*` asks identity with `device=1`; the shell (`/m/`, manifest,
+  worker, icons) without a session cookie is a public route with the
+  identity headers stripped.
+- **Portal** (`oaap.core.portal` 0.3.78): the page **Geräte**
+  (*Menschen & Zugänge*): „Handy koppeln“ shows the code and a QR code of
+  `https://<host>/m/?pair=<code>`; the list with „Trennen“. The app keeps
+  **identities** (token in `Authorization`, key in IndexedDB), the screen
+  **Konten** with the switcher, **„Alle“**, „Fingerabdruck hinterlegen“
+  and „Abmelden“; without a pairing it works as in stage 1.
+- `test_devices.py`: 95 checks (codes, tokens, renewal, passkey, the doors
+  of identity, two accounts on one phone, separating, deactivated and
+  moved people, both gateway doors, the portal's page and the app); it
+  bites without the `device=1` rule (four checks red).
+
+**Decisions made while building** (within D2, D3, D12):
+
+- **B1 — Two keys, two jobs.** The silent renewal of D3 cannot be a
+  passkey: a WebAuthn assertion shows the phone's sheet each time, and
+  D12 says opening asks nothing by default. So the renewal uses a
+  **WebCrypto device key** (P-256, not extractable, in IndexedDB) -- the
+  key §4a already plans for foreign nodes, here for every pairing. The
+  **passkey** is registered at pairing (a button, so the tap is the
+  gesture Safari wants) and kept for the second confirmation of actions
+  (stage 3) and the identity lock.
+- **B2 — The token reaches `/m/api` only, and carries `server_admin`.**
+  Unlike an API key (RFC-0027 D2): it lasts 8 hours, is renewed only
+  with the phone's key, and identity refuses it on every other route --
+  the `device=1` in the gateway's `uri` is written by appctl, never by a
+  client.
+- **B3 — The shell is public without a cookie, normal with one.** A paired
+  app on iOS has no cookie of the browser; the shell carries nothing
+  personal. With a cookie (a signed-in browser, Android's shared storage)
+  the shell takes the normal way, so the operator's app keeps the node's
+  name from stage 1. The node's alias and colour also come with the
+  picture (`who`), for the paired app.
+- **B4 — Pairing is for those who see a picture** (`server_admin`,
+  `tenant_admin`, as `situation.pick`); bound persons follow with stage 3.
+  Identity itself pairs any human account; the portal decides who gets
+  the button.
+- **B5 — Scanning:** the QR code carries `/m/?pair=<code>`; the phone's
+  camera opens it, the form is prefilled. On iOS the camera opens Safari,
+  not the installed app -- there the code is typed (8 characters, no
+  confusable ones). No scanner inside the app (BarcodeDetector is missing
+  on Firefox and iOS).
+
+**Open for stage 2's „done when“:** measure on oaap-test (pair a phone,
+two accounts, „Alle“, separate in the portal) -- the PC had no way into
+the LAN on 2026-12-03; then push (§5) as the second part.
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht:** Wer für einen Server, einen Mandanten oder eine Webseite
@@ -563,3 +631,23 @@ jedem Öffnen nach dem Fingerabdruck. Stufe 2 bekommt mehrere Identitäten auf
 einem Knoten, Stufe 2b andere Knoten. **Entschieden (Jörg, 28.11., „Wie empfohlen“):** eine App mit
 Wechsler und „Alle“ (D9); andere Knoten als fremde Kopplung (D10); Push von
 ihnen erst später (D11); Identitäts-Sperre optional, Vorgabe aus (D12).
+
+
+**Stufe 2, erster Teil gebaut (03.12., §14, Referenz 0.1.416):** Jörg:
+„Weiter mit RFC-0142 Stufe 2“. Im Portal gibt es die Seite **Geräte**:
+„Handy koppeln“ zeigt einen Code und einen QR-Code (10 Minuten, einmal,
+nur für diese Adresse). Die App löst ihn ein und erzeugt dabei einen
+**Geräteschlüssel**, der das Handy nie verlässt. Damit verlängert sie ihre
+Sitzung (8 Stunden) still, ohne Fingerabdruck. Den **Passkey** hinterlegt
+man mit einem Knopf; gebraucht wird er erst für die Aktionen in Stufe 3.
+Das Token der App gilt **nur** für `/m/api`, sonst nirgends, trägt aber
+die vollen Rollen. Die App führt **mehrere Konten** nebeneinander, mit
+Umschalter, Farbstreifen und der Ansicht **„Alle“**. „Abmelden“ am Handy
+oder „Trennen“ im Portal wirkt sofort. Ohne Login-Cookie liefert der
+Gateway die Hülle der App ohne Anmeldung aus; darin steht nichts
+Persönliches. Fünf Entscheidungen beim Bauen (B1–B5): zwei Schlüssel für
+zwei Aufgaben; das Token nur für `/m/api`; die Hülle ohne Cookie
+öffentlich; koppeln darf, wer eine Lage sieht; der QR-Code füllt das
+Formular, auf dem iPhone wird der Code getippt. 95 Prüfungen.
+**Offen:** Messung auf oaap-test (der PC kam am 03.12. nicht ins LAN),
+dann Push als zweiter Teil.
