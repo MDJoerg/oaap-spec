@@ -25,7 +25,12 @@
   **The chat half built 2026-12-04** — reference 0.1.423 (RFC-0142 §21).
   **Stage 3 built 2026-12-04 (§16)** — reference 0.1.424: `link.surge`,
   `link.dead`, the daily check of the targets; **measured on oaap-test the
-  same day** — stage 3's „done when“ holds. The rest of stage 2 is open.
+  same day** — stage 3's „done when“ holds.
+  **Stage 2, follow-through, built 2026-12-04 (§17)** — reference 0.1.425,
+  Wegweiser 0.9.0 (contract 0.2): `utm_campaign`/`utm_source`, arrivals
+  in the page statistics, the tenant page and the weekly report. Still
+  open in stage 2: the twin mirror (§11) and numbers in the picture of
+  the situation.
 - **Date:** 2026-11-28
 - **Authors:** Jörg (the need: „apps shortlinks erzeugen können und wir
   dadurch eine messbarkeit und den Erfolg von kampagnen … messen, informiert
@@ -106,6 +111,7 @@ platform, scoped to one area of the provider reserved for it):
 | `POST campaigns`, `PATCH campaigns/<key>` | create a campaign (under a parent), change, archive |
 | `POST links` | create in the platform's area, with campaign (key)/channel/owner as fields |
 | `PATCH links/<id>` | pause, resume, new target |
+| `GET follow`, `PUT follow` | the hosts follow-through goes to (D5, contract 0.2, §17); the platform's key only |
 | `GET links?updated_since=` | the area's links |
 | `GET stats?day=` | per link and day, with the link's campaign key: clicks, unique-per-day estimate, referrer host, device class — **counts only**; clicks and visitors without automated fetchers, which count apart as `bots` (W5, §15) |
 
@@ -687,6 +693,47 @@ catalogue, the bound people, the short links, the phone and the situation.
   probe calls today, BYcTeH paused — so the probe links no longer open
   `link.dead` every day.
 
+## 17. Stage 2, follow-through (2026-12-04, reference 0.1.425, Wegweiser 0.9.0)
+
+D5 built: a campaign's visitors are counted again where they arrive.
+
+- **Which hosts.** The provider cannot know which hosts are the tenant's
+  own. The node tells it: `PUT follow {"hosts": [...]}` with the names
+  (RFC-0043) and automatic hosts of the tenant's instances, without
+  rehearsals, sorted, at most 500. It does so on every view build (each
+  minute), but writes only when the list changed (`GET follow` first). A
+  provider that answers 404 speaks contract 0.1: the view says
+  `follow: unsupported` and nothing else changes. `follow` is open to the
+  platform's key without a source app only (403 otherwise) -- an app
+  asking for links cannot widen where `utm_` keys go.
+- **Which links.** Only links in the platform's area, with a campaign,
+  whose target is `https` on one of those hosts and does not carry its own
+  `utm_campaign`. The Wegweiser appends `utm_campaign=<the link's own
+  campaign key>` (D10) and, when the link has a channel,
+  `utm_source=<channel>`, both straight and after a correct PIN. Links in
+  other areas and links to foreign hosts go out unchanged -- a foreign
+  site does not learn the tenant's campaign keys.
+- **Counting.** The page statistics (I-81) read `utm_campaign` from the
+  request line of a page view: lowercase `a-z0-9-`, at most 64, at most 50
+  campaigns per day and instance (more fall under `(weitere)`). Per day `arr`
+  (page views that arrived) and `arrm` (visits that began with the
+  campaign and had more than one page; the visit carries the campaign of
+  its first page). No address, no path beyond what I-81 already keeps.
+- **Rolled up.** The node's daily pull (§14) reads each instance's day and
+  keeps `arrivals[day][campaign] = [views, stayed]` beside the clicks; the
+  trim folds them into the weeks like the clicks. The summary adds
+  `arrived`/`stayed` (7 and 90 days) per campaign, rolled up the tree. An
+  owner's rows (an instance's tab) never show arrivals: an arrival carries
+  the campaign, not the link nor who made it.
+- **Shown.** Portal 0.3.86: tenant page *Kurzlinks*, columns *angekommen*
+  and *geblieben*; the instance's *Seitenstatistik*, *Über Kampagnen
+  angekommen*. Weekly report (notifications 0.22): one sentence, two
+  columns, a few words in the summary line; top campaigns summed so a
+  sub-campaign is not counted twice.
+- **Tests.** `test_shortlinks_follow.py` (statistics, store, node,
+  portal) and the Wegweiser's section 0.9 (308 green); twelve mutations
+  all caught. **Not yet measured on oaap-test.**
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht:** Die Seitenstatistik zeigt, *dass* Besucher kommen, ein
@@ -868,3 +915,18 @@ Leere“, die Mails gingen raus. Umleiten schloss eine davon nach 70 s mit
 „Behoben“, Pausieren die andere ohne Mail. 52 Aufrufe mit iPhone-Kennung
 lösten nach 51 s „hebt ab“ aus, genau einmal. Nicht gemessen ist die Mail an
 eine gebundene Person, weil an `slprobe` niemand gebunden ist.
+
+### Nachtrag §17 — Rücklauf (2026-12-04)
+
+Gebaut, auf oaap-test noch nicht gemessen (Referenz 0.1.425, Wegweiser
+0.9.0, Vertrag 0.2). Der Knoten teilt dem Kurzlinkdienst jede Minute mit,
+welche Namen zum Mandanten gehören (`PUT follow`, nur bei Änderung, nur mit
+dem Plattformschlüssel). Der Wegweiser hängt `utm_campaign` (Kurzname der
+eigenen Kampagne) und, falls gesetzt, `utm_source` (Kanal) an, aber nur bei
+Links der Plattform mit Kampagne, die per https auf eigene Instanzen zeigen.
+Fremde Seiten erfahren nichts. Die Seitenstatistik zählt je Kampagne die
+angekommenen Aufrufe und die Besuche mit mehr als einer Seite. Der tägliche
+Abruf rollt das im Kampagnenbaum hoch. Sichtbar ist es auf der
+Mandantenseite, in der Seitenstatistik der Instanz und im Wochenbericht,
+nie in den Zeilen einer Instanz. Offen in Stufe 2 bleiben der Spiegel im
+Zwilling und die Zahlen im Lagebild.
