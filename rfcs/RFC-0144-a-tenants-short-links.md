@@ -30,9 +30,10 @@
   Wegweiser 0.9.0 (contract 0.2): `utm_campaign`/`utm_source`, arrivals
   in the page statistics, the tenant page and the weekly report;
   **measured on oaap-test the same day**, with one finding fixed in
-  0.1.426 (the gateway's access log dropped the campaign key). Still
-  open in stage 2: the twin mirror (§11) and numbers in the picture of
-  the situation.
+  0.1.426 (the gateway's access log dropped the campaign key).
+  **Stage 2 complete, built 2026-12-04 (§18)** — reference 0.1.427: the
+  twin mirror (§11) and the campaigns in the picture of the situation;
+  not yet measured on oaap-test.
 - **Date:** 2026-11-28
 - **Authors:** Jörg (the need: „apps shortlinks erzeugen können und wir
   dadurch eine messbarkeit und den Erfolg von kampagnen … messen, informiert
@@ -766,6 +767,79 @@ still 0.8.3):
 - **Left on oaap-test:** link `A3k8dY` → market-test, `Y4NawF` →
   `https://example.org/`, both in `sonde-druck`, owner `slprobe`.
 
+## 18. Stage 2, the rest: the twin's mirror and the picture (2026-12-04, reference 0.1.427)
+
+**Built**, not yet measured on oaap-test. With it every piece of stage 2
+(§6) is built.
+
+**The twin's mirror (§11, D11)** — `oaap.data.twin` 0.16.6:
+
+- **When:** after a daily pull that brought days, in the minute job; a
+  failed mirror again after 30 minutes, never more often.
+  `oaap tenant shortlinks <tenant> twin` writes the last 30 days now;
+  `… show` says how far the mirror reached and why not.
+- **How:** as the asset reader (RFC-0088): the host makes the plan from
+  the store (`shortlinks_stats.mirror_plan`, pure), `shortlinks_run.py` in
+  the twin's container writes it with the tenant's credentials. The types
+  are registered and activated per tenant once per model version
+  (`oaap-shortlinks` 0.1.0), with the time series.
+- **What:** origin `platform:shortlinks`. `Campaign` per campaign, source
+  key `campaign:<key>` — a renamed campaign stays the same object (the
+  rename is kept as the twin's own rename is), attributes key, state
+  (active, archived, removed), start, end, depth; relation
+  `shortlinksPartOf` to its parent. `ShortLink` per link the provider
+  listed at the last pull, source key `link:<id>`, attributes key, state
+  (active, paused, removed), owner instance, channel; relation
+  `shortlinksBelongsTo` to its campaign. Attribute and relation keys carry
+  the prefix `shortlinks`, because they are node-wide — §11's `part_of`
+  and `belongs_to` are these two.
+- **The counts** as series, one point per UTC day at 00:00, policy `long`:
+  `calls` on a link and on a campaign (rolled up the tree, §10),
+  `arrived` and `stayed` on a campaign (an arrival carries the campaign,
+  not the link). Days without a call are written as 0. The series keep a
+  day raw for 31 days, so the first mirror reaches **30 days** back, not
+  the store's 90; later runs write the days after the last one written.
+- **Gone:** a campaign no longer in the tree, a link no longer listed:
+  state `removed`, its relation closed; history stays.
+- **Counts only:** no target, no referrer, no device class, no address.
+- **Not built: `points_to`** (§11: the link to the instance it points
+  to). The tenant's twin holds no object per instance to point at; the
+  link carries its owner instance by name. It comes with such an object.
+
+**The picture of the situation (§4)** — `oaap.core.situation` 0.2:
+
+- **Deviation** `campaign.up`: a campaign whose last pulled day had at
+  least 50 calls and three times its daily mean of the 14 days before
+  (link.surge's measure, on the day the pull completed); of a campaign and
+  its parent only the topmost. „Kampagne „Sommerfest“: am 4.12. 12× so
+  viele Aufrufe wie üblich (120 statt etwa 10)“. Silent with a store older
+  than the day before yesterday.
+- **Numbers** `campaigns`: per tenant the top-level campaigns of the last
+  7 full days — calls, the week before, arrived, stayed, at most five rows
+  and the totals. The phone's tab *Woche* shows them as a card, the chat's
+  `lage_woche` as `kampagnen_7_tage`. A bound person's cut carries
+  neither: they are the tenant's numbers.
+
+**Tests.** `test_campaign_mirror.py`, 59 checks: the picture (the rule, the
+topmost only, „angelaufen“, under 50 or only 2.5× nothing, an old store
+silent, five rows, tenants apart, the bound cut, the node's input, the
+tool, the phone's card), the plan (30 days, then only new ones, roll-up,
+only listed links, parents first, counts only), the data model (valid
+semantic IDs, the node's own check), the writer against a writer without
+a database (objects by source key, relations, series with zeros, gone as
+removed), the node (the plan into the container, `twin_through` only on
+success, the error kept, no store no call, the minute's timing). Four
+mutations bite (the topmost rule, the bound cut, removed, the roll-up in
+the plan). Green in the Linux runner with `test_situation.py`,
+`test_shortlinks_stats.py`, `test_lage_mcp.py`, `test_mobile_part3.py`,
+`test_mobile_part4.py`, `test_shortlinks.py`, `test_shortlinks_portal.py`.
+
+**To measure on oaap-test:** `twin` once by hand (types registered, the
+campaigns `sonde-fest`/`sonde-druck` with their relation, the two links,
+the series with the clicks of §17); the twin's REST door reading them with
+a client that may read `Campaign`; the night's pull mirroring by itself;
+the phone's tab *Woche*.
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht:** Die Seitenstatistik zeigt, *dass* Besucher kommen, ein
@@ -976,3 +1050,17 @@ Ankunft und, nach dem Ende des Besuchs mit zwei Seiten, auch „geblieben“.
 Der Knoten rollt das zur übergeordneten Kampagne hoch und zeigt es nicht
 in den Zeilen des Besitzers. Der nächtliche Abruf selbst und die
 Portalseiten im Browser sind noch nicht gesehen.
+
+### Nachtrag §18 — Zwilling und Lagebild (2026-12-04)
+
+Damit ist Stufe 2 vollständig gebaut (0.1.427), auf oaap-test noch nicht
+gemessen. Nach jedem täglichen Abruf spiegelt der Knoten Kampagnen und
+Kurzlinks in den Zwilling des Mandanten: `Campaign` mit „Teil von“,
+`ShortLink` mit „gehört zu“, Tageszahlen als Reihen (Aufrufe, bei
+Kampagnen hochgerollt; angekommen, geblieben). Der erste Lauf reicht 30
+Tage zurück, weil die Reihen einen Tag 31 Tage roh halten. Verschwundenes
+wird `removed`. `points_to` (Link → Instanz) fehlt noch: Im Zwilling gibt
+es kein Objekt je Instanz. Im Lagebild stehen die Kampagnen der letzten 7
+Tage und eine Abweichung, wenn eine Kampagne am letzten Tag mindestens 50
+Aufrufe und das Dreifache ihres Mittels hatte. Befehl: `oaap tenant
+shortlinks <mandant> twin`.

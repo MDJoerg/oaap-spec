@@ -1,7 +1,7 @@
 # oaap.core.situation — The Situation Picture
 
 - **ID:** `oaap.core.situation`
-- **Version:** 0.1
+- **Version:** 0.2 (**campaigns**: a tenant's campaigns in its view -- the last 7 full days per top-level campaign with calls, the week before, arrivals and stays, and a deviation when a campaign's last day had at least 50 calls and three times its mean; RFC-0144 §18, reference 0.1.427). 0.1
 - **Maturity:** draft (RFC-0142 stage 1: the picture per scope, read by
   the portal's phone app; the weekly report and the chat as readers are
   later stages)
@@ -26,7 +26,8 @@ keeps — it collects nothing new.
   the node backup copies `apps/`. `oaap metrics situation` writes it at
   once and prints the node's view.
 - **Shape:** `{schema: "oaap.situation/0.1", measured, scope, label,
-  unusual[], deviations[], happened[], coming[], instances{}, tenants{}}`.
+  unusual[], deviations[], happened[], coming[], instances{}, campaigns{},
+  tenants{}}`.
   An entry is `{level: red|yellow|info, text, instance, tenant, link,
   kind}` — a German sentence and a link into the portal; `since` on a
   matter, `when` and `who` on an action.
@@ -46,7 +47,14 @@ keeps — it collects nothing new.
     — at least 100 and twice, or half of a usual of at least 100 (info);
   - people's 404 in 7 days: at least 20 and twice the mean (yellow);
   - CPU of the last hour at least 30 % of a core and three times the
-    week's mean (yellow).
+    week's mean (yellow);
+  - (0.2) a campaign of the tenant's short-link service (RFC-0144) whose
+    last pulled day (UTC, the daily pull) had at least 50 calls and three
+    times its daily mean of the 14 days before (info, kind `campaign.up`,
+    link `/tenant/shortlinks`); of a campaign and its parent only the
+    topmost that qualifies (the parent counts the child); with no calls
+    before: „ist angelaufen“. Silent when the store does not reach the day
+    before yesterday.
 - **happened:** the audit actions of 7 days the picture names (instance
   actions — maintenance on/off, restart, rebuild, wake, standby,
   promotion, delivery, rollback, install, remove, login required, AI
@@ -59,9 +67,17 @@ keeps — it collects nothing new.
   yellow, green, grey), views_today, views_usual, views_week,
   views_week_usual, days7 [(day, views)], cpu, mem, check {red, yellow,
   at, lights}}`.
+- **campaigns** (0.2, RFC-0144 §4): per tenant id `{label, through,
+  last7, prev7, arrived7, stayed7, rows[], more}` -- the top-level
+  campaigns (each counts its sub-campaigns), at most five rows `{key,
+  title, last7, prev7, arrived7, stayed7}` by calls of the last 7 full
+  days, the rest counted in `more`; the totals over all top-level
+  campaigns. Only from a store that reaches the day before yesterday.
 - **Scopes:** `node` holds everything; a tenant's view its instances, its
-  matters and actions, and the planned reboot. `tenants` (id → label) only
-  in the node's view of a node with more than one tenant.
+  matters and actions, its campaigns, and the planned reboot. `tenants`
+  (id → label) only in the node's view of a node with more than one tenant.
+  A bound person's cut (`situation.only`) carries no `campaigns` and no
+  campaign deviation: they are the tenant's numbers, no instance's.
 
 Nothing in the view is a secret: no content of an app, no address of a
 visitor, no secret value — the sentence-level facts a mail carries.
@@ -92,3 +108,13 @@ Zertifikat) und eine Zeile je Instanz. Der server_admin liest den Knoten,
 ein tenant_admin seinen Mandanten. Am Ort eines Mandanten liest jeder
 dessen Sicht, und ein fremder tenant_admin nichts. Die Regel steht in einer
 Funktion. `oaap metrics situation` schreibt das Lagebild sofort.
+
+### Nachtrag 0.2 — Kampagnen (RFC-0144 §18)
+
+Das Lagebild eines Mandanten nennt seine Kampagnen: je oberste Kampagne die
+Aufrufe der letzten 7 vollen Tage, die Vorwoche, angekommen und geblieben
+(höchstens fünf Zeilen). Unter „Anders als üblich“ steht eine Kampagne,
+deren letzter Tag mindestens 50 Aufrufe und das Dreifache ihres Mittels
+der 14 Tage davor hatte; von Kampagne und Elternteil nur die oberste.
+Zuständige sehen beides nicht, es sind Zahlen des Mandanten. Ist der
+Speicher älter als vorgestern, schweigt das Lagebild.
