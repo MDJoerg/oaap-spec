@@ -31,6 +31,11 @@
   the screen *Kampagnen* (RFC-0144 §4), a link paused, resumed or
   retargeted with the fingerprint, bound Verantwortliche make links for
   their instance. The chat's reading tools are the second part.
+  **Stage 4, second part, built 2026-12-04 (§21, reference 0.1.423):**
+  the picture as the platform's MCP source `lage` (four reading tools,
+  the phone's rule) and „Frag den Assistenten“. Stage 4 is built; waits
+  for the measurement on oaap-test („Was war heute los?“ answered from
+  the picture, §8).
   **Amended 2026-11-28 (§4a):** several identities on one phone
   (Jörg's addition); D9–D12 decided as recommended the same day.
 - **Date:** 2026-11-28
@@ -940,6 +945,83 @@ stage 4's second half); campaign deviations in the picture and the
 two notifications wait for RFC-0144 stage 3 (`link.surge`, `link.dead`).
 The measurement on oaap-test with Jörg's phone covers stages 2 to 4.
 
+## 21. Stage 4, second part: the chat reads the picture (2026-12-04, reference 0.1.423)
+
+Jörg: „mach weiter“. The second half of stage 4 (§7, §8): the chat's
+reading tools and „Frag den Assistenten“.
+
+**What was built:**
+
+- **The source `lage`.** The platform names it to every MCP gateway of a
+  tenant, as it names the twin (oaap.data.twin §2.16): app
+  `oaap.core.situation`, channel `platform`, the door on the gateway's
+  site is its address (no agent key), the discovery door beside it. The
+  door asks identity with the gateway's tenant and scope and the roles
+  `admin, keyuser, server_admin, tenant_admin, user`, goes to the portal
+  (`/situation/mcp`) and SETS `X-OAAP-Lage-Tenant`. An instance called
+  `lage` with a door keeps the name; a rehearsal gateway has no sources.
+- **Four reading tools** (portal `lage_door.py`, pure): `lage_heute`,
+  `lage_woche`, `instanz_lage(name)`, `kampagnen(suche)` -- the names of
+  §7, all `readOnlyHint: true`, fixed descriptions. A result is the
+  picture of the person who asks, in German words (`auffaellig`,
+  `anders_als_ueblich`, `steht_an`, `heute_passiert`, per instance
+  `ampel`, `zustand`, calls against the usual), every entry with `wo`:
+  the portal's page at this place, or the phone. The instructions and
+  every result say that the assistant proposes and the person acts.
+- **The phone's rule, through the phone's functions.** The portal reads
+  with `_mobile_reader_view` (situation.pick_for and situation.only) and
+  `_mobile_campaigns` -- one rule, two surfaces. The gateway's tenant is
+  the place and only narrows.
+- **„Frag den Assistenten“.** `/m/api/lage` names the tenant's chat
+  (`who.chat`); Lage, Woche, an instance and *Kampagnen* end with a card
+  that opens the chat with a started question (`?frage=…&kontext=lage`,
+  the chat's draft since RFC-0118 P5) -- no change to the chat app.
+
+**Tests:** `test_lage_mcp.py`, 84 checks (the source on the gateway's
+site, its door and the header it sets, the name kept by an instance,
+rehearsal, port and tenant id; the catalogue, the person rule, the four
+tools and their refusals; the portal's door header, who reads what --
+a tenant_admin at their own and at another tenant's door, a server_admin
+at a tenant's door, a bound person and a foreign instance, an unbound
+person -- and the chat on the phone). Twelve mutations make each at
+least one check red (the person rule; today's filters; the door's place;
+`only` for bound persons; the campaigns per person; the door header;
+the chat's rehearsal and production rules; the header the door sets;
+the source named; the name kept). `test_mcp_sources.py` and
+`test_twin_mcp.py` now leave the platform's own sources out of their
+lists (one new check: `lage` is named last); the MCP, mobile, push,
+devices and situation tests green.
+
+**Decisions made while building:**
+
+- **B34 — The picture is a platform source served by the portal, named
+  to every gateway of a tenant.** Like the twin, but without the profile
+  `store`: every node has a portal and a picture. Not a tool inside the
+  gateway that reads the view files: that would be a second rule for who
+  reads what.
+- **B35 — The door's tenant is a place, and a place only narrows.** At a
+  tenant's door a `server_admin` reads that tenant's picture, never the
+  node's (a chat is a tenant's); a `tenant_admin` at another tenant's door
+  reads nothing. A header sent by a client cannot widen anything: the
+  portal applies the phone's rule to the person either way.
+- **B36 — Results name places, never actions.** `wo` is an address the
+  person opens; the phone's switches and link ids stay out. A changed
+  description would lock a tool in the gateway, so what changes is in
+  the result.
+- **B37 — Who did it and who saw it stay in the result, as on the phone.**
+  „Wer hat heute neu gestartet?“ is a question the chat should answer;
+  whether a name may reach a model outside is the tenant's egress rule
+  (RFC-0068), not the source's.
+- **B38 — „Frag den Assistenten“ names the chat whenever the tenant has
+  one.** Production first, never a rehearsal. The question is a draft.
+  Whether the assistant reaches `lage` is the tenant administrator's
+  approval in the gateway; the platform approves nothing for them.
+
+**Open:** the measurement on oaap-test -- the gateway lists `lage`, its
+tools approved and in an assistant's view, „Was war heute los?“ answered
+from the picture (§8, stage 4 done); with stages 2 and 3 on Jörg's phone.
+Campaign deviations and their notifications wait for RFC-0144 stage 3.
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht:** Wer für einen Server, einen Mandanten oder eine Webseite
@@ -1135,3 +1217,18 @@ das Handy ihn sah. **Verantwortliche legen Kurzlinks an**, für ihre eigene
 Instanz. Fünf Entscheidungen (B29–B33). 59 Prüfungen, zehn Mutationen machen
 jede mindestens eine rot. **Offen:** die Lesewerkzeuge des Chats (zweiter
 Teil), Ausreißer und Meldungen der Kampagnen (RFC-0144 Stufe 3), die Messung.
+
+**Stufe 4, zweiter Teil gebaut (04.12., §21, Referenz 0.1.423):** Jörg: „mach
+weiter“. Die Lage wird eine **Quelle der Plattform für den Chat** (`lage`):
+Jedes MCP-Gateway eines Mandanten bekommt sie genannt, wie den Zwilling. Vier
+Werkzeuge lesen nur -- `lage_heute`, `lage_woche`, `instanz_lage`, `kampagnen`
+-- und antworten, was dieselbe Person am Handy sieht (dieselben Funktionen).
+Jede Antwort nennt, wo der Knopf ist; der Assistent schlägt vor, die Person
+handelt. Am Handy öffnet **„Frag den Assistenten“** den Chat des Mandanten mit
+einer angefangenen Frage. Fünf Entscheidungen (B34–B38); zu B37: Namen (wer
+neu gestartet hat, wer gesehen hat) stehen wie am Handy in der Antwort -- ob sie
+zu einem Modell außer Haus dürfen, regelt der Abfluss des Mandanten. 84
+Prüfungen, zwölf Mutationen machen jede mindestens eine rot. Stufe 4 ist
+gebaut. **Offen:** die Messung auf oaap-test (Quelle im Gateway freigeben, in
+die Sicht eines Assistenten, „Was war heute los?“ fragen), dazu die Stufen 2
+und 3 mit Jörgs Handy.
