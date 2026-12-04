@@ -21,9 +21,12 @@
   the switches on the phone with the second confirmation. Waits for the
   measurement on oaap-test (maintenance on and off, `via: mobile`).
   **Stage 3, second part, built 2026-12-04 (§18, reference 0.1.420):**
-  promotion and rollback on the phone, with from → to. „Lage gesehen“,
-  postponing a reboot, short links and the bound persons follow in a
-  third part.
+  promotion and rollback on the phone, with from → to.
+  **Stage 3, third part, built 2026-12-04 (§19, reference 0.1.421):**
+  the bound persons see their instances, „Lage gesehen“ (D7), the
+  planned reboot one day later. Stage 3 is built; short links on the
+  phone for bound persons come with the campaigns (stage 4). Waits for
+  the measurement on oaap-test.
   **Amended 2026-11-28 (§4a):** several identities on one phone
   (Jörg's addition); D9–D12 decided as recommended the same day.
 - **Date:** 2026-11-28
@@ -782,6 +785,86 @@ the „from → to“ of §6. The rest of the second part moves into a third
 **Open for stage 3's „done when“:** unchanged -- maintenance on and off
 from Jörg's phone on oaap-test, after stage 2's measurement.
 
+## 19. Stage 3, third part: bound persons, „Lage gesehen“, the reboot (2026-12-04, reference 0.1.421)
+
+Jörg: „mach weiter“ (after pushing the second part). What B19 left: the
+bound persons' picture, „Lage gesehen“ (D7), postponing a planned reboot
+-- which needed a door at the node first. Short links on the phone stay
+with the campaigns (stage 4, B19).
+
+**Built:**
+
+- **Bound persons** (`oaap.core.portal` 0.3.83): `situation.pick_for`
+  answers a person who administers nothing but is bound to instances
+  (`bindings.working`: bound, active, the instance's tenant -- the same
+  judgment as every door) with their tenant's view, cut down by
+  `situation.only` to those instances; on a node without a tenant view,
+  the node's, cut down the same way. Their instances and the entries
+  about them; the planned reboot stays (no instance, no tenant: it stops
+  theirs too); nothing about another instance, nothing of the node's
+  own, no list of tenants. `switches` carries `may` per instance
+  (`bindings.ACTIONS` of the binding): the app shows only those
+  buttons, an observer reads. They get *Geräte* in the menu and pair a
+  phone (B4 closed). The role in the top bar: „zuständig“.
+- **„Lage gesehen“** (D7): a matter in the picture carries its key and
+  who has seen this opening (`seen`). The app shows the names and a
+  button „Gesehen“; `POST /m/api/gesehen` checks that the matter stands
+  in the person's picture and queues `matter-seen` with `via: mobile`.
+  The node asks `situation.may_ack` (whoever the picture shows it to),
+  writes `data/notify/seen.json` (root, 0600), files `matter.seen` in
+  the tenant's log and rewrites the picture at once. It mails nothing
+  and closes nothing.
+- **The planned reboot one day later** (`oaap.core.updates` 0.16): a new
+  spool door `care-reboot` `op: postpone {at, to}`, the server_admin's.
+  The node moves the stored plan to the same hour of its own clock one
+  day later (`host_care.postpone_plan`) as a hand-made plan and
+  announces `reboot.moved` like the command line. On the phone the Lage
+  screen shows „Neustart um einen Tag verschieben (at → to)“ for the
+  server_admin, confirmed with the fingerprint like every action.
+- **`mobile_actions`** (`oaap.core.identity` 0.6.26): `reboot-postpone
+  {at, to}`, an action of the node -- its digest names no instance
+  (`instance_of`, for identity and portal alike).
+- `test_mobile_part3.py`: 88 checks, among them real worker runs of
+  `matter-seen` (permitted and refused, closed matter, `via: mobile`)
+  and `care-reboot` (refused for a tenant_admin, for a plan that moved,
+  for another target; done for the server_admin). Seven mutations make
+  14 checks red (the filter of `only`, the tenant in `may_ack`, the
+  opening in `seen_of`, the foreign place in `pick_for`, the plan's
+  comparison at the node, the role at the portal's node action, the
+  `may` list). `test_mobile_actions.py`, `test_devices.py` and
+  `test_nav_view.py` follow the new menu flag and button gate.
+
+**Decisions made while building:**
+
+- **B24 — A bound person reads a cut-down view, never a new one.** The
+  host computes no view per person: the portal cuts the tenant's view
+  with one function. The planned reboot stays in it; the node's own
+  matters do not.
+- **B25 — „Gesehen“ asks for no fingerprint.** It mails nothing, closes
+  nothing, changes nothing at an instance -- the second confirmation is
+  for acts. Whoever the picture shows a matter to may mark it, an
+  observer too: D7 says „anyone who receives it“.
+- **B26 — The acknowledgement has its own file and belongs to one
+  opening.** The minute job rewrites the matters' state; a file only the
+  worker writes cannot lose an acknowledgement to that race. A matter
+  that closed and opened again starts with nobody; a closed matter's
+  names leave the file on the next write. At most 20 names.
+- **B27 — Postponing is one day, as a hand-made plan.** The same hour
+  on the node's clock (across the switch night too); urgency, reason
+  and the announcement time stay, so no shorter lead comes through a
+  side door. A computed plan would come back at its own time the next
+  minute, so the moved one is kept as hand-made. Making or cancelling a
+  plan stays at the command line.
+- **B28 — An action of the node in the phone's catalogue.** Its digest
+  names the instance "" -- whatever the phone sent -- so a
+  confirmation cannot be replayed onto an instance and back.
+
+**Open:** push for bound persons (`devices.push_choices` offers push to
+administrators; the binding's mails stay theirs); „Gesehen“ from a
+foreign pairing (its node's own app). Stage 3's „done when“ unchanged --
+maintenance on and off from Jörg's phone on oaap-test, after stage 2's
+measurement.
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht:** Wer für einen Server, einen Mandanten oder eine Webseite
@@ -954,3 +1037,15 @@ der Hülle bestätigt man nur im Portal. Fünf Entscheidungen (B19–B23).
 gibt es noch keinen Weg zurück. „Lage gesehen“, Neustart verschieben (dafür
 fehlt noch eine Tür am Knoten), gebundene Personen und Kurzlinks kommen in
 einem dritten Teil.
+
+**Stufe 3, dritter Teil gebaut (04.12., §19, Referenz 0.1.421):** Jörg:
+„mach weiter“. **Gebundene Personen** koppeln ihr Handy und sehen die Lage
+genau ihrer Instanzen, mit den Knöpfen ihrer Rolle; Beobachter lesen nur.
+**„Lage gesehen“:** Eine offene Meldung zeigt, wer sie gesehen hat, und einen
+Knopf „Gesehen“ -- ohne Fingerabdruck, sie mailt nichts und schließt nichts;
+der Knoten prüft, wer die Meldung erhält. **Neustart verschieben:** Der
+server_admin schiebt einen geplanten Neustart um einen Tag, mit Fingerabdruck
+und von → nach; dafür gibt es jetzt eine Tür am Knoten. Fünf Entscheidungen
+(B24–B28). 88 Prüfungen, sieben Mutationen machen 14 rot. Stufe 3 ist damit
+gebaut. **Offen:** Push für Gebundene, Kurzlinks am Handy (mit Stufe 4), die
+Messung auf oaap-test.

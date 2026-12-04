@@ -1,7 +1,7 @@
 # oaap.core.updates — Platform Updates
 
 - **ID:** `oaap.core.updates`
-- **Version:** 0.15 (**the images that wait for the grace** -- the plan and `oaap node care space` say how many images without an instance are still inside the 7 days, how large, and from which day the first is class C; before, they were invisible and class C read 0, 2.10; reference 0.1.404). 0.14 (**the portal's section „Updates“** on the health page -- server_admin at the node's own address only: the waiting packages by kind, a tick for Docker, „Jetzt einspielen“ as a spool order `upgrade` that starts the very run of 2.12, the running unit's log and the last result, §2.13; RFC-0139 stage 3, reference 0.1.394). 0.13 (**installing on the administrator's word** -- `oaap node care upgrade [--docker]`: backup first, apt in its own unit `oaap-upgrade`, only upgrades and never a removal, a check that every container runs again, audit and the notification `host.upgraded`, §2.12; RFC-0139 stage 2, reference 0.1.393). 0.12 (**the packages that wait** -- host care counts what `apt list --upgradable` offers (waiting, of them security, Docker, other; Docker by package name), a line in `oaap status` and on the health page, the daily matter `host.updates`, a line in the weekly report, and `oaap node care upgrade --dry-run` naming the packages; nothing is installed beyond what unattended-upgrades does, §2.11; RFC-0139 stage 1, reference 0.1.392). 0.11 (**freeing disk space** -- a care measure that removes images the node no longer needs, in classes: build cache, older versions of an image it built, images without an instance after seven days; foreign images only by a person one by one; data never; nightly after the backup, on disk pressure before the mail, by hand in the portal and with `oaap node care space`; journald capped at 2 GB, 2.10; RFC-0128, reference 0.1.387). 0.10 (the node door of a cases inbox also carries a tenant's **request to the operator** -- `object: request`, `from` naming tenant and person -- and answers `op: read` with state and replies, never an internal entry, 2.7.6, `oaap.core.tenant` 1.14, RFC-0109 §13; reference vorgaenge 0.12.0). 0.9
+- **Version:** 0.16 (**the planned reboot one day later, from the phone** -- the spool action `care-reboot` `op: postpone {at, to}`, the `server_admin`'s: the plan that stands moves to the same hour of the node's clock one day later, as a hand-made plan, filed and announced as `reboot.moved`; refused when the plan moved meanwhile, 2.7.1, RFC-0142 §19; reference 0.1.421). 0.15 (**the images that wait for the grace** -- the plan and `oaap node care space` say how many images without an instance are still inside the 7 days, how large, and from which day the first is class C; before, they were invisible and class C read 0, 2.10; reference 0.1.404). 0.14 (**the portal's section „Updates“** on the health page -- server_admin at the node's own address only: the waiting packages by kind, a tick for Docker, „Jetzt einspielen“ as a spool order `upgrade` that starts the very run of 2.12, the running unit's log and the last result, §2.13; RFC-0139 stage 3, reference 0.1.394). 0.13 (**installing on the administrator's word** -- `oaap node care upgrade [--docker]`: backup first, apt in its own unit `oaap-upgrade`, only upgrades and never a removal, a check that every container runs again, audit and the notification `host.upgraded`, §2.12; RFC-0139 stage 2, reference 0.1.393). 0.12 (**the packages that wait** -- host care counts what `apt list --upgradable` offers (waiting, of them security, Docker, other; Docker by package name), a line in `oaap status` and on the health page, the daily matter `host.updates`, a line in the weekly report, and `oaap node care upgrade --dry-run` naming the packages; nothing is installed beyond what unattended-upgrades does, §2.11; RFC-0139 stage 1, reference 0.1.392). 0.11 (**freeing disk space** -- a care measure that removes images the node no longer needs, in classes: build cache, older versions of an image it built, images without an instance after seven days; foreign images only by a person one by one; data never; nightly after the backup, on disk pressure before the mail, by hand in the portal and with `oaap node care space`; journald capped at 2 GB, 2.10; RFC-0128, reference 0.1.387). 0.10 (the node door of a cases inbox also carries a tenant's **request to the operator** -- `object: request`, `from` naming tenant and person -- and answers `op: read` with state and replies, never an internal entry, 2.7.6, `oaap.core.tenant` 1.14, RFC-0109 §13; reference vorgaenge 0.12.0). 0.9
 - **Maturity:** draft — accepted by Jörg 2026-08-06 (CLI trigger
   implemented and validated on real hardware); 0.1.1 (2026-08-07)
   updates the reserved portal-trigger role to `server_admin` per
@@ -409,6 +409,21 @@ hand-made one, with a reason; the act is filed in every tenant's log on
 the node. A cancelled computed plan returns the next minute when the
 kernel still waits, with a fresh 24 h lead. No backup is taken by the
 plan: 2.6.3 put the window after the backup on purpose.
+
+**One day later, from the phone** (0.16, RFC-0142 §6): the spool action
+`care-reboot` with `op: postpone`, `at` (the plan's `at_local` as the
+phone saw it) and `to` (`YYYY-MM-DD HH:MM`, one day later). The
+`server_admin`'s, judged from the actor's record. The node moves the
+stored plan to the same hour of its own clock one day later
+(`host_care.postpone_plan`) and keeps it as a **hand-made** plan -- a
+computed one would come back at its own time the next minute. Urgency,
+reason and the announcement time stay (no shorter lead through a side
+door); `postponed_from` records the old time. Refused, with nothing
+moved, when there is no plan or the reboot runs, when `at` is not the
+stored plan's or `to` not one day later. Filed as `reboot.moved` in
+every tenant's log and announced as the command line's act; the care
+facts are measured again at once. Only `postpone` exists at this door:
+making or cancelling a plan stays at the command line.
 
 #### 2.7.5 What everyone is told
 
@@ -1364,3 +1379,13 @@ startet denselben Lauf wie `sudo oaap node care upgrade` — Sicherung, eigene
 Unit, Prüfung, Meldung. Während des Laufs zeigt der Abschnitt das Ende des
 Protokolls und lädt sich neu. Mandanten sehen den Abschnitt nie; die
 Paketnamen stehen nur in `apps/upgrade.json`, nicht in der Pflegedatei.
+
+## Deutsche Zusammenfassung (0.16 — Neustart vom Handy verschieben, RFC-0142 §19)
+
+Der server_admin kann einen geplanten Neustart am Handy um einen Tag
+verschieben -- mit Fingerabdruck, von → nach. Am Knoten ist das eine neue
+Tür im Spool (`care-reboot`, nur `postpone`): derselbe Plan, dieselbe
+Uhrzeit am nächsten Tag, als Plan von Hand gespeichert, damit der
+berechnete ihn nicht in der nächsten Minute zurückholt. Dringlichkeit und
+Grund bleiben, die Ankündigung auch. Hat sich der Plan inzwischen bewegt,
+geschieht nichts. Alle Mandanten hören es wie bei der Kommandozeile.
