@@ -33,7 +33,7 @@
   0.1.426 (the gateway's access log dropped the campaign key).
   **Stage 2 complete, built 2026-12-04 (§18)** — reference 0.1.427: the
   twin mirror (§11) and the campaigns in the picture of the situation;
-  not yet measured on oaap-test.
+  **measured on oaap-test the same day** — stage 2's „done when“ holds.
 - **Date:** 2026-11-28
 - **Authors:** Jörg (the need: „apps shortlinks erzeugen können und wir
   dadurch eine messbarkeit und den Erfolg von kampagnen … messen, informiert
@@ -769,8 +769,8 @@ still 0.8.3):
 
 ## 18. Stage 2, the rest: the twin's mirror and the picture (2026-12-04, reference 0.1.427)
 
-**Built**, not yet measured on oaap-test. With it every piece of stage 2
-(§6) is built.
+**Built and measured on oaap-test** (below). With it every piece of
+stage 2 (§6) is built.
 
 **The twin's mirror (§11, D11)** — `oaap.data.twin` 0.16.6:
 
@@ -834,11 +834,27 @@ the plan). Green in the Linux runner with `test_situation.py`,
 `test_shortlinks_stats.py`, `test_lage_mcp.py`, `test_mobile_part3.py`,
 `test_mobile_part4.py`, `test_shortlinks.py`, `test_shortlinks_portal.py`.
 
-**To measure on oaap-test:** `twin` once by hand (types registered, the
-campaigns `sonde-fest`/`sonde-druck` with their relation, the two links,
-the series with the clicks of §17); the twin's REST door reading them with
-a client that may read `Campaign`; the night's pull mirroring by itself;
-the phone's tab *Woche*.
+**Measured on oaap-test, 2026-12-04** (backed up, `oaap update` 0.1.426 →
+0.1.427, core services 10/10):
+
+| # | What | Result |
+|---|---|---|
+| Z1 | the mirror by itself | the minute after the update: `twin_through` 2026-12-03, no error -- nobody ran it by hand |
+| Z2 | the types | `Campaign` and `ShortLink` registered and activated for the tenant |
+| Z3 | objects and relations | `campaign:sonde-fest`, `campaign:sonde-druck` `shortlinksPartOf` `sonde-fest`; two links (owner `slprobe`, print and social) `shortlinksBelongsTo` their campaigns; key, state, depth, channel as in the provider |
+| Z4 | the series | 8 series (`calls` per link and campaign, `arrived`/`stayed` per campaign), policy `long`, one point per day 11-14 … 12-03 (20 days, all the store holds); links 7 and 2 calls, `sonde-druck` 7, `sonde-fest` 9 = its own 2 + 7 -- the same as the store |
+| Z5 | `twin` by hand afterwards | 1.0 s, 0 rows and 0 points: nothing written twice |
+| L1 | the picture | the tenant's view and the node's: `sonde-fest` 9 calls in 7 days (week before 0), through 12-03; no `campaign.up` (rightly: under 50); every other tenant's view without campaigns |
+| L2 | the portal's image | `campNums` in the phone page, `lage_woche` answers `kampagnen_7_tage` from the real view |
+
+- The two links made on 12-04 (`A3k8dY`, `Y4NawF`, §17) are not in the
+  twin yet: the store's link list is from the pull of 12-04 00:20 UTC,
+  before they existed. The night's pull lists them, and with day 12-04
+  the arrival of §17 (1 arrived, 1 stayed).
+- **Not measured here:** the twin's REST door with a client (no key made
+  for it -- the door reads the same tables), the phone's tab in a browser
+  (it needs a person's sign-in), a live `campaign.up` (the test covers
+  it), the night's run itself.
 
 ## Deutsche Zusammenfassung
 
@@ -1064,3 +1080,14 @@ es kein Objekt je Instanz. Im Lagebild stehen die Kampagnen der letzten 7
 Tage und eine Abweichung, wenn eine Kampagne am letzten Tag mindestens 50
 Aufrufe und das Dreifache ihres Mittels hatte. Befehl: `oaap tenant
 shortlinks <mandant> twin`.
+
+### Nachtrag §18 — Messung (2026-12-04)
+
+Auf oaap-test gemessen (0.1.427). Der Spiegel lief eine Minute nach dem
+Update von selbst: zwei Kampagnen mit „Teil von“, zwei Links mit „gehört
+zu“, acht Tagesreihen über 20 Tage, Zahlen gleich dem Speicher
+(`sonde-fest` 9 = eigene 2 + `sonde-druck` 7). Ein zweiter Lauf schrieb
+nichts doppelt. Das Lagebild zeigt `sonde-fest` mit 9 Aufrufen in 7 Tagen,
+keine Abweichung (unter 50). Die zwei Links vom 4.12. kommen mit dem
+nächtlichen Abruf. Nicht gemessen: die REST-Tür mit einem Schlüssel, der
+Handy-Reiter im Browser, eine echte Abweichung.
