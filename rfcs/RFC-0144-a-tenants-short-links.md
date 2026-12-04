@@ -24,8 +24,8 @@
   Verantwortliche make links for their instance (RFC-0142 §20, B29–B33).
   **The chat half built 2026-12-04** — reference 0.1.423 (RFC-0142 §21).
   **Stage 3 built 2026-12-04 (§16)** — reference 0.1.424: `link.surge`,
-  `link.dead`, the daily check of the targets; not yet measured on
-  oaap-test. The rest of stage 2 is open.
+  `link.dead`, the daily check of the targets; **measured on oaap-test the
+  same day** — stage 3's „done when“ holds. The rest of stage 2 is open.
 - **Date:** 2026-11-28
 - **Authors:** Jörg (the need: „apps shortlinks erzeugen können und wir
   dadurch eine messbarkeit und den Erfolg von kampagnen … messen, informiert
@@ -662,8 +662,30 @@ after two days, no reminder, kept while the service is silent, closed with
 it red. Green in the Linux runner with the 28 files that touch the
 catalogue, the bound people, the short links, the phone and the situation.
 
-**Not measured yet:** on oaap-test — a link to a removed page, two daily
-checks, the mail to a bound person, the retarget from the phone.
+**Measured on oaap-test** (2026-12-04, backed up first, 0.1.423 → 0.1.424,
+10/10 core services):
+
+| Step | Result |
+|---|---|
+| the first minute after the update | the minute job started the daily check for both tenants with a service, one unit each, 1 s each |
+| what it found | `slprobe`'s two probe links from stage 1 point to `example.org` pages that answer **404** — failure day 1, a real finding; the link of `vuebung-go` to the node's own name answers **303** (sign-in), alive |
+| the check's day set back by one, `oaap tenant shortlinks default check` | 2 targets in 1.1 s, „dead (two days in a row): BYcTeH, RXCBKr“ |
+| the next minute | two matters `link.dead/<id>` on `slprobe`, two mails to *Serverbesitzer* („accepted for 1“) |
+| retarget RXCBKr to `https://example.org/` (the worker's function) | 0.19 s, „-- the target answers“; **one** *Behoben* mail 70 s later |
+| pause BYcTeH | 0.11 s; the matter gone **without** a mail |
+| 52 calls with an iPhone User-Agent on RXCBKr (mean of the 14 days before: 0) | 52 × 302; the view counts 52 calls, 1 visitor; **`link.surge`** mailed 51 s later, the mark `told` set |
+| two more minutes | still one `link.surge`; no error in the journal |
+
+- **The bound person's mail is not measured:** nobody is bound to `slprobe`
+  on oaap-test, and a test binding would mail a real address. The path is
+  RFC-0143's (`_notify_bound`), measured there with `instance.down`; a real
+  mail to a real person stays open as in RFC-0143.
+- **IPv4 was right:** a `curl` on the node without `-4` reached the router's
+  self-signed certificate over IPv6 (M2) and counted nothing; the check asks
+  over IPv4 and got its answers.
+- **Left on oaap-test:** RXCBKr points to `https://example.org/` with 52
+  probe calls today, BYcTeH paused — so the probe links no longer open
+  `link.dead` every day.
 
 ## Deutsche Zusammenfassung
 
@@ -837,3 +859,12 @@ gemessen:**
 **Als Nächstes:** auf oaap-test messen (ein Link auf eine entfernte Seite, zwei
 Prüfungen, Mail an eine Zuständige, Umleiten am Handy); danach der Rest von
 Stufe 2 (Rücklauf über `utm_`, Spiegel im Zwilling, Zahlen im Lagebild).
+
+**Gemessen auf oaap-test (04.12., 0.1.424):** Die erste Prüfung lief eine
+Minute nach dem Update von selbst und fand einen echten Befund: Die beiden
+alten Sondenlinks von `slprobe` zeigen auf Seiten, die 404 antworten. Mit
+einem zurückgestellten Prüftag öffneten sich zwei Meldungen „führt ins
+Leere“, die Mails gingen raus. Umleiten schloss eine davon nach 70 s mit
+„Behoben“, Pausieren die andere ohne Mail. 52 Aufrufe mit iPhone-Kennung
+lösten nach 51 s „hebt ab“ aus, genau einmal. Nicht gemessen ist die Mail an
+eine gebundene Person, weil an `slprobe` niemand gebunden ist.
