@@ -22,7 +22,10 @@
   **Stage 4, phone half, built 2026-12-04** — reference 0.1.422: the
   screen *Kampagnen*, pause/resume/retarget with the fingerprint, bound
   Verantwortliche make links for their instance (RFC-0142 §20, B29–B33).
-  The chat half and stages 2 (rest) and 3 are open.
+  **The chat half built 2026-12-04** — reference 0.1.423 (RFC-0142 §21).
+  **Stage 3 built 2026-12-04 (§16)** — reference 0.1.424: `link.surge`,
+  `link.dead`, the daily check of the targets; not yet measured on
+  oaap-test. The rest of stage 2 is open.
 - **Date:** 2026-11-28
 - **Authors:** Jörg (the need: „apps shortlinks erzeugen können und wir
   dadurch eine messbarkeit und den Erfolg von kampagnen … messen, informiert
@@ -609,6 +612,59 @@ channel). Mutation (count `bot` as a call again) fails 2 of them.
 | the other probe link, a WhatsApp preview and an iPhone click | 302, 302; calls 6 → 7, `bots` 0 → 1, visitors 4 → 4 (the same phone had clicked today already) |
 | the store | no stored day had calls yet (all probe clicks were today), so nothing to pull again; tomorrow's pull fetches today with the new counting |
 
+## 16. Stage 3: being told (2026-12-04, reference 0.1.424)
+
+**What was built** (`oaap.core.notifications` 0.21, `oaap.core.tenant` 1.33):
+
+- **Two types** in the catalogue, both operations and tenant, both among the
+  types the people bound to an instance hear (RFC-0143 §5): **`link.surge`**,
+  an event, and **`link.dead`**, a matter without reminder. The mail points
+  to the instance's tab *Kurzlinks*.
+- **Which instance.** The link's owner, while it is an instance of the
+  tenant. A link made in the provider's own UI has no owner — its matters
+  go to the short-link service itself, so its Verantwortliche hear them.
+- **`link.surge`** is judged every minute from the node's short-link view
+  (today's calls, the provider's UTC day — people only since W5) against the
+  14 days before today in the daily pull's store; a day not kept counts 0.
+  ≥ 50 and ≥ 3 × the mean, once per link and day (the marks live in
+  `apps/shortlinks/<tenant>.watch.json`, 0600), never for a paused link.
+- **The daily check** (D7): after 01:00 UTC the minute job starts one unit
+  per tenant (`oaap tenant shortlinks <tenant> check`, also by hand), once
+  per UTC day, again after two hours when it did not finish. It reads the
+  active links from the view — at most 200, the oldest first, the rest
+  counted and named — and asks each target once: `HEAD`, a `GET` of at most
+  1 KiB where `HEAD` is refused (405/501), no redirect followed, IPv4, the
+  site check's User-Agent, 0.2 s apart, 10 s each. **2xx and 3xx are alive**
+  (a redirect to a sign-in is a page that exists); 4xx, 5xx and no answer
+  are not.
+- **The record per link:** target, day, answer, failures in a row, since
+  when. A second check on the same day does not count twice; a new target
+  starts afresh; an answer resets. **`link.dead` opens after two failed days
+  for the target the link points to now.**
+- **Closing.** A retarget or resume (tab, phone, app door through the
+  portal's job) checks the new target at once — when it answers, the matter
+  closes in the next minute with *Behoben*, and the form says „the target
+  answers“. Pausing or removing the link closes it **without** a mail
+  (nothing was fixed). While the tenant's service does not answer, an open
+  `link.dead` stays as it is — a provider down for a minute neither fixes nor
+  breaks a printed link.
+- Only counts and the answer's status are kept; the check reads no page and
+  keeps no content.
+
+**Tests.** `test_shortlinks_watch.py`: the rules (mean, the bar at 50/3×,
+once a day, a paused link; the record over days, a same-day check, a new
+target, an answer; at most 200, https, the oldest first; the condition for
+the current target), the catalogue, the bound people, the page; the node
+(surge to the owner, without owner to the service; the check starts after
+01:00 UTC once and after two hours again; HEAD and GET); the matter (open
+after two days, no reminder, kept while the service is silent, closed with
+*Behoben* after a retarget, without after a pause). Eight mutations each turn
+it red. Green in the Linux runner with the 28 files that touch the
+catalogue, the bound people, the short links, the phone and the situation.
+
+**Not measured yet:** on oaap-test — a link to a removed page, two daily
+checks, the mail to a bound person, the retarget from the phone.
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht:** Die Seitenstatistik zeigt, *dass* Besucher kommen, ein
@@ -757,3 +813,27 @@ Handy gibt es den Bildschirm *Kampagnen* mit den Zahlen je Link und Kampagne.
 Pausieren, Fortsetzen und Umleiten gehen mit Fingerabdruck, und Verantwortliche
 legen Links für ihre eigene Instanz an. Offen sind die Chat-Hälfte, der Rest von
 Stufe 2 und Stufe 3.
+
+**Stufe 3 gebaut (04.12., Referenz 0.1.424, §16), noch nicht auf oaap-test
+gemessen:**
+
+- **„Kurzlink hebt ab“** (`link.surge`): Ein Link hat heute mindestens 50
+  Aufrufe von Menschen und mindestens dreimal so viele wie im Mittel der 14
+  Tage davor. Einmal je Link und Tag, nie für einen pausierten Link.
+- **„Kurzlink führt ins Leere“** (`link.dead`): Der Knoten prüft jeden Tag
+  nach 01:00 UTC jedes aktive Ziel einmal (höchstens 200 je Mandant, mit der
+  Kennung des Seiten-Checks). Antwortet es zwei Tage hintereinander mit 4xx,
+  5xx oder gar nicht, geht die Meldung auf. Eine Weiterleitung (3xx) gilt als
+  lebendig.
+- Nach dem Umleiten oder Fortsetzen prüft der Knoten das neue Ziel sofort;
+  antwortet es, endet die Meldung eine Minute später mit „Behoben“.
+  Pausieren beendet sie ohne Mail. Antwortet der Kurzlinkdienst gerade
+  nicht, bleibt sie offen.
+- Beide Meldungen gehen an die Zuständigen der Instanz, der der Link gehört.
+  Hat der Link keinen Besitzer (im Wegweiser selbst angelegt), gehen sie an
+  die Zuständigen des Kurzlinkdienstes.
+- `sudo oaap tenant shortlinks <mandant> check` prüft sofort von Hand.
+
+**Als Nächstes:** auf oaap-test messen (ein Link auf eine entfernte Seite, zwei
+Prüfungen, Mail an eine Zuständige, Umleiten am Handy); danach der Rest von
+Stufe 2 (Rücklauf über `utm_`, Spiegel im Zwilling, Zahlen im Lagebild).
