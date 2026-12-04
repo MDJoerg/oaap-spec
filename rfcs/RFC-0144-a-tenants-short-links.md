@@ -28,7 +28,9 @@
   same day** — stage 3's „done when“ holds.
   **Stage 2, follow-through, built 2026-12-04 (§17)** — reference 0.1.425,
   Wegweiser 0.9.0 (contract 0.2): `utm_campaign`/`utm_source`, arrivals
-  in the page statistics, the tenant page and the weekly report. Still
+  in the page statistics, the tenant page and the weekly report;
+  **measured on oaap-test the same day**, with one finding fixed in
+  0.1.426 (the gateway's access log dropped the campaign key). Still
   open in stage 2: the twin mirror (§11) and numbers in the picture of
   the situation.
 - **Date:** 2026-11-28
@@ -732,7 +734,37 @@ D5 built: a campaign's visitors are counted again where they arrive.
   sub-campaign is not counted twice.
 - **Tests.** `test_shortlinks_follow.py` (statistics, store, node,
   portal) and the Wegweiser's section 0.9 (308 green); twelve mutations
-  all caught. **Not yet measured on oaap-test.**
+  all caught.
+
+**Measured on oaap-test, 2026-12-04** (reference 0.1.425, then 0.1.426;
+Wegweiser 0.9.0 on the tenant's service, `vuebung-go` of the other tenant
+still 0.8.3):
+
+| # | What | Result |
+|---|---|---|
+| F1 | the node tells the hosts | first minute `follow: set`, 28 automatic hosts of the tenant; the other tenant's 0.8.3 provider `unsupported`, nothing else changed |
+| F2 | link with campaign `sonde-druck`, channel `print`, to an own instance | `302`, `Location: …/?utm_campaign=sonde-druck&utm_source=print` |
+| F3 | the same campaign, target `https://example.org/` | `302`, `Location: https://example.org/` -- unchanged |
+| F4 | arrival counted (0.1.425) | **no**: views went up by two, `arr` stayed empty -- **finding M1** |
+| F5 | arrival counted (0.1.426), extra `&token=geheim` on the address | log line `/?utm_campaign=sonde-druck` (token, `utm_source` gone), next minute `arr {sonde-druck: 1}` |
+| F6 | the visit with a second page ends (30 min idle) | `arrm {sonde-druck: 1}` |
+| F7 | the node's roll-up of that day (what the night's pull keeps) | `{sonde-druck: [1, 1]}`; the summary gives `sonde-druck` and its parent `sonde-fest` 1 arrived / 1 stayed (7 and 90 days); the owner `slprobe`'s rows carry no arrival fields |
+
+- **M1 — the access log dropped the campaign key.** Since 0.1.103 the
+  gateway's access log filter removes the whole query string, before the
+  page statistics read the line; the tests had fed log lines with a query
+  string. Fixed in 0.1.426 (`oaap.core.gateway` 0.2.31): the filter keeps
+  exactly one `utm_campaign=<key>` of the provider's form and drops every
+  other parameter as before; the update rewrites the sites of 0.1.103 to
+  0.1.425 (one reload), the one-time scrubber follows the same rule.
+  The pattern carries no `{n,m}` -- braces in a Caddyfile token belong to
+  placeholders; the length is enforced where the key is read. Caddy
+  2.11.4 took it (10/10 core services, every logging site rewritten).
+- **Not measured here:** the night's pull itself (it takes yesterday,
+  after 00:20 UTC -- the roll-up was run on a copy) and the portal pages
+  in a browser.
+- **Left on oaap-test:** link `A3k8dY` → market-test, `Y4NawF` →
+  `https://example.org/`, both in `sonde-druck`, owner `slprobe`.
 
 ## Deutsche Zusammenfassung
 
@@ -930,3 +962,17 @@ Abruf rollt das im Kampagnenbaum hoch. Sichtbar ist es auf der
 Mandantenseite, in der Seitenstatistik der Instanz und im Wochenbericht,
 nie in den Zeilen einer Instanz. Offen in Stufe 2 bleiben der Spiegel im
 Zwilling und die Zahlen im Lagebild.
+
+### Nachtrag §17 — Messung (2026-12-04)
+
+Auf oaap-test gemessen. Der Wegweiser hängt bei eigenen Zielen
+`utm_campaign` und `utm_source` an, fremde Ziele bleiben unverändert. Die
+erste Messung fand einen Fehler: Das Zugriffsprotokoll des Gateways
+schneidet seit 0.1.103 den ganzen Query-Teil ab, also auch den
+Kampagnen-Kurznamen, und die Seitenstatistik sah nie eine Ankunft. Seit
+0.1.426 bleibt genau `utm_campaign=<Kurzname>` stehen, alles andere fällt
+weiter weg (Gateway-Spec 0.2.31). Danach zählte die Seitenstatistik die
+Ankunft und, nach dem Ende des Besuchs mit zwei Seiten, auch „geblieben“.
+Der Knoten rollt das zur übergeordneten Kampagne hoch und zeigt es nicht
+in den Zeilen des Besitzers. Der nächtliche Abruf selbst und die
+Portalseiten im Browser sind noch nicht gesehen.
