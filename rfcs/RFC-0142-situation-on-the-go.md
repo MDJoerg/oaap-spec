@@ -20,6 +20,10 @@
   **Stage 3, first part, built 2026-12-03 (§17, reference 0.1.419):**
   the switches on the phone with the second confirmation. Waits for the
   measurement on oaap-test (maintenance on and off, `via: mobile`).
+  **Stage 3, second part, built 2026-12-04 (§18, reference 0.1.420):**
+  promotion and rollback on the phone, with from → to. „Lage gesehen“,
+  postponing a reboot, short links and the bound persons follow in a
+  third part.
   **Amended 2026-11-28 (§4a):** several identities on one phone
   (Jörg's addition); D9–D12 decided as recommended the same day.
 - **Date:** 2026-11-28
@@ -712,6 +716,72 @@ reboot, short links and the bound persons (RFC-0143).
 phone on oaap-test, the audit says `via: mobile` -- after stage 2's
 measurement (pairing, passkey) on oaap-test.
 
+## 18. Stage 3, second part: versions with from → to (2026-12-04, reference 0.1.420)
+
+Jörg: „Weiter mit RFC-0142 Stufe 3 Teil 2“. This part is the two version
+actions of §6 -- both exist as spool requests the node judges, both need
+the „from → to“ of §6. The rest of the second part moves into a third
+(B19).
+
+**Built:**
+
+- **`mobile_actions`** (`oaap.core.identity` 0.6.25): `promote {from,
+  version, now}`, `rollback {artifact, version, now}`, `rebuild-back`.
+  The title is the from → to: „Test → Produktion: 1.3 statt 1.2 (aus
+  shop-test)“, „Zurück auf 1.1 statt 1.2“ -- the passkey's question
+  shows it, and the digest binds it.
+- **Portal** (`oaap.core.portal` 0.3.82): the card *Aktionen* shows
+  „Test → Produktion (1.2 → 1.3)“ on a production instance whose test
+  instance (`promoted_from`, the same known tenant, tested bytes) runs
+  another version; „Zurück auf 1.1“ where a retained package that does
+  not run exists (the newest -- the command line's choice without a
+  name); „Zurück auf das vorige Abbild“ right after a rebuild. Before
+  sending, the portal compares the confirmed versions with the registry;
+  a version that moved is 409, nothing sent. Promotion goes as the
+  portal's `promote` (target by its tenant-local name) with `confirmed:
+  false`.
+- **Node**: unchanged -- `via: mobile` is generic since §17, so the
+  promotion, the rollback and the rebuild's way back carry it in their
+  audit lines.
+- `test_mobile_actions.py`: 107 checks, among them a real worker run of
+  the way back to the previous image from the phone (`instance.rebuild`
+  with `via: mobile`). Six mutations make 14 checks red (the version
+  comparison, the unknown-tenant guard, the envelope tick, the newest
+  package only, the rebuild's state, the permission before the
+  comparison).
+
+**Decisions made while building:**
+
+- **B19 — A third part.** „Lage gesehen“ is new data (an acknowledgement
+  per matter, kept and shown), postponing a reboot needs a door at the
+  node first (today only `oaap node care reboot at … | cancel` at the
+  command line), the bound persons need their own picture, and short
+  links on the phone belong with the campaigns (stage 4). This part is
+  what exists as a request already.
+- **B20 — The phone promotes only along an existing line.** Into the
+  production instance the test instance was promoted into -- for
+  administrators too, not only for bound persons (RFC-0143 §13). A new
+  production instance or another target is the portal's form, at a
+  screen.
+- **B21 — The versions are fields of the confirmation.** What the phone
+  showed (from, to) is hashed with the action; the portal sends only
+  while it is still true. A deployment of the test instance between the
+  two taps cannot ship a version nobody saw. (Between the portal's
+  comparison and the node's run there is the spool's moment; the node
+  promotes what the test instance runs then.)
+- **B22 — A widening of the envelope is never confirmed on the phone.**
+  The tick of the portal's form stays at the screen; the node refuses
+  such a promotion, and the phone says so.
+- **B23 — The way back is the newest package that does not run.** An
+  older one is chosen at the portal's list. A Git or store instance has
+  no retained package; its only way back is the image a rebuild kept.
+  **F1 stays partly open:** an update from the store or from Git keeps
+  no predecessor yet, so after such an update the phone has no way back
+  to offer.
+
+**Open for stage 3's „done when“:** unchanged -- maintenance on and off
+from Jörg's phone on oaap-test, after stage 2's measurement.
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht:** Wer für einen Server, einen Mandanten oder eine Webseite
@@ -871,3 +941,16 @@ Portal; das Audit sagt `via: mobile`. Fünf Entscheidungen beim Bauen
 Wartung an und aus von Jörgs Handy auf oaap-test, nach der Messung von
 Stufe 2. Der zweite Teil (Test → Produktion, Rollback, „Lage gesehen“,
 Neustart verschieben, Kurzlinks, gebundene Personen) folgt.
+
+**Stufe 3, zweiter Teil gebaut (04.12., §18, Referenz 0.1.420):** Jörg:
+„Weiter mit RFC-0142 Stufe 3 Teil 2“. Am Handy gibt es jetzt **Test →
+Produktion** (nur in die Produktion, aus deren Test-Instanz sie stammt),
+**Zurück auf die vorige Version** (das neueste behaltene Paket) und
+**Zurück auf das vorige Abbild** (gleich nach einem Neubau). Knopf und Frage
+des Fingerabdrucks zeigen von → nach. Die Versionen gehören zur Bestätigung:
+Hat sich inzwischen etwas bewegt, wird nichts geschickt. Eine Erweiterung
+der Hülle bestätigt man nur im Portal. Fünf Entscheidungen (B19–B23).
+**Offen bleibt F1 zum Teil:** Nach einem Update aus dem Store oder aus Git
+gibt es noch keinen Weg zurück. „Lage gesehen“, Neustart verschieben (dafür
+fehlt noch eine Tür am Knoten), gebundene Personen und Kurzlinks kommen in
+einem dritten Teil.
