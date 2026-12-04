@@ -27,6 +27,10 @@
   planned reboot one day later. Stage 3 is built; short links on the
   phone for bound persons come with the campaigns (stage 4). Waits for
   the measurement on oaap-test.
+  **Stage 4, first part, built 2026-12-04 (§20, reference 0.1.422):**
+  the screen *Kampagnen* (RFC-0144 §4), a link paused, resumed or
+  retargeted with the fingerprint, bound Verantwortliche make links for
+  their instance. The chat's reading tools are the second part.
   **Amended 2026-11-28 (§4a):** several identities on one phone
   (Jörg's addition); D9–D12 decided as recommended the same day.
 - **Date:** 2026-11-28
@@ -865,6 +869,77 @@ foreign pairing (its node's own app). Stage 3's „done when“ unchanged --
 maintenance on and off from Jörg's phone on oaap-test, after stage 2's
 measurement.
 
+## 20. Stage 4, first part: campaigns on the phone (2026-12-04, reference 0.1.422)
+
+Jörg: „mach weiter“. Stage 4 (§8) has two halves: the campaigns in the
+PWA (RFC-0144 §4) and the chat's reading tools (§7). This part builds
+the first, with what stage 3 left for it (B19: short links on the phone
+for bound persons).
+
+**What was built:**
+
+- **The screen *Kampagnen*** replaces *Kurzlink*: what the links and
+  campaigns a person may read did -- today, the last 7 days against the
+  7 before, the best day, 14 days as bars, per campaign (rolled up the
+  tree, indented by depth) and per link (address, target, channel,
+  campaign, paused). `GET /m/api/kampagnen`, from the node's short-link
+  view: nothing is collected that the portal's tab does not show already.
+  The tenant's administrators read their tenant in one group; a bound
+  person -- any role, an observer too -- the links their instances own
+  and the campaigns of those links, one group per instance.
+- **Pause, resume, retarget** as actions with the fingerprint
+  (`shortlink-pause`, `shortlink-resume`, `shortlink-retarget`): the
+  instance is the link's owner, the address (and for a retarget the old
+  and the new target) are fields of the confirmed action, and the portal
+  sends the spool action `shortlinks` only while they are still true.
+  The tenant's administrators and a bound Verantwortliche of the owner
+  may; the node judges again.
+- **A bound Verantwortliche makes links** for one of their instances,
+  chosen on the phone; the link belongs to that instance. An
+  administrator's link still comes from the service itself.
+
+**Tests:** `test_mobile_part4.py`, 59 checks (the catalogue's three
+actions and their refusals; who reads which group and may change which
+link; pause, resume and retarget through `/m/api/aktion` with every
+refusal -- an old target, another address, another instance's link, a
+caretaker, an observer, an unbound person, a digest of another target;
+making a link for the own instance and never for another, a rehearsal,
+another tenant or the service). Ten mutations make each at least one
+check red (the owner, the old target and the address at the portal; the
+role and the rehearsal for `may` and for making; the instance when
+making; the administrators' owner rule; the bound person's filter; the
+https rule of the catalogue). `test_mobile_part3.py`,
+`test_mobile_actions.py`, `test_devices.py`, `test_push.py`,
+`test_shortlinks_portal.py`, `test_nav_view.py` green unchanged.
+
+**Decisions made while building:**
+
+- **B29 — One screen, *Kampagnen*; making a link is a button on it.**
+  The phone's bar keeps four entries. The screen shows when there is
+  something to read or a link can be made.
+- **B30 — Fetched when the screen opens, not with the minute's picture.**
+  A tenant may have 500 links with their series; the picture stays small.
+  The phone shows 14 days, the portal's tab 30.
+- **B31 — Who reads follows the instance, not the creator.** RFC-0144 §4
+  names the link's creator as a reader too; the provider's creator name
+  is no person of the platform, so the creator reads through their
+  binding or role. The node's view shows no campaigns: short links are
+  per tenant.
+- **B32 — A link is changed on the phone only through its owner.** A
+  link made in the provider's own UI has no owner instance and is
+  changed there; a rehearsal's link is never changed from the phone.
+  The node's door would refuse both anyway; the phone does not offer
+  them.
+- **B33 — A bound Verantwortliche's link belongs to their instance.**
+  RFC-0144 §2: the owner instance is what the follow-through and the
+  rights are measured by. The service as source stays for
+  administrators, who may make links for the whole tenant.
+
+**Open:** the chat's reading tools and „Frag den Assistenten“ (§7,
+stage 4's second half); campaign deviations in the picture and the
+two notifications wait for RFC-0144 stage 3 (`link.surge`, `link.dead`).
+The measurement on oaap-test with Jörg's phone covers stages 2 to 4.
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht:** Wer für einen Server, einen Mandanten oder eine Webseite
@@ -1049,3 +1124,14 @@ und von → nach; dafür gibt es jetzt eine Tür am Knoten. Fünf Entscheidungen
 (B24–B28). 88 Prüfungen, sieben Mutationen machen 14 rot. Stufe 3 ist damit
 gebaut. **Offen:** Push für Gebundene, Kurzlinks am Handy (mit Stufe 4), die
 Messung auf oaap-test.
+
+**Stufe 4, erster Teil gebaut (04.12., §20, Referenz 0.1.422):** Jörg:
+„mach weiter“. Aus dem Bildschirm *Kurzlink* wird **Kampagnen**: Er zeigt,
+was Kurzlinks und Kampagnen taten -- heute, 7 Tage gegen die 7 davor, den
+besten Tag, 14 Tage als Balken. Verwalter sehen ihren Mandanten, Zuständige
+die Links ihrer Instanzen, auch Beobachter. **Pausieren, Fortsetzen,
+Umleiten** mit Fingerabdruck, nur für einen Link der Instanz und nur so, wie
+das Handy ihn sah. **Verantwortliche legen Kurzlinks an**, für ihre eigene
+Instanz. Fünf Entscheidungen (B29–B33). 59 Prüfungen, zehn Mutationen machen
+jede mindestens eine rot. **Offen:** die Lesewerkzeuge des Chats (zweiter
+Teil), Ausreißer und Meldungen der Kampagnen (RFC-0144 Stufe 3), die Messung.

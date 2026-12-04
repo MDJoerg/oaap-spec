@@ -19,6 +19,10 @@
   report; measured on oaap-test; W5 found.
   **W5 closed, 2026-11-28 (§15)** — Wegweiser 0.8.2: automated fetchers are
   no calls; measured on oaap-test.
+  **Stage 4, phone half, built 2026-12-04** — reference 0.1.422: the
+  screen *Kampagnen*, pause/resume/retarget with the fingerprint, bound
+  Verantwortliche make links for their instance (RFC-0142 §20, B29–B33).
+  The chat half and stages 2 (rest) and 3 are open.
 - **Date:** 2026-11-28
 - **Authors:** Jörg (the need: „apps shortlinks erzeugen können und wir
   dadurch eine messbarkeit und den Erfolg von kampagnen … messen, informiert
@@ -747,3 +751,9 @@ Der Link aus dem Befund zeigt 2 statt 4 Aufrufe.
 
 **Als Nächstes:** der Rest von Stufe 2 (Rücklauf, Zwilling) oder Stufe 3
 (`link.surge`, `link.dead`).
+
+**Stufe 4, Handy-Hälfte gebaut (04.12., Referenz 0.1.422, RFC-0142 §20):** Am
+Handy gibt es den Bildschirm *Kampagnen* mit den Zahlen je Link und Kampagne.
+Pausieren, Fortsetzen und Umleiten gehen mit Fingerabdruck, und Verantwortliche
+legen Links für ihre eigene Instanz an. Offen sind die Chat-Hälfte, der Rest von
+Stufe 2 und Stufe 3.
