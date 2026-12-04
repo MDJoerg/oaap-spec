@@ -1,4 +1,4 @@
-# OAAP App Deployment Contract (draft v0.10)
+# OAAP App Deployment Contract (draft v0.11)
 
 **Audience:** developers and AI coding agents (Codex, Claude Code, …)
 building an app that will be deployed on an OAAP platform.
@@ -43,7 +43,7 @@ image on a security notice, and **closed tenants** whose instances
 reach the outside only through a destination (RFC-0068). It also says
 plainly that the **instance name is not the app id**. Found while
 preparing an external app (again BDT) for a rebuild: the briefing and
-the starter package handed to app agents still described September. v0.9.1 (2026-11-18): guarantee 1 names all **six** identity headers, says **no other `X-OAAP-*` header is identity** (no `X-OAAP-Groups`, no `X-OAAP-Tenant` — the gateway strips both since reference 0.1.296), and what an app receives with an **API key** and through an **MCP door**. v0.10 (2026-11-26) catches up with **manifest 0.16 to 0.23**: an app's own sign-in through its tenant's realm (`identity.oidc_client`), the **help it brings** (`docs`), the **setup door** (`setup`), **foreign content** behind an MCP door (`mcp_content`), **assistant templates** (`assistant_templates`), **events** published and received (`events`), **inviting people** (`people`) and the MCP door as a **store connector** (`mcp_store`); the seventh identity header `X-OAAP-User-Idp` in guarantee 1; plus the facts every instance is told (`OAAP_EGRESS`, `OAAP_IDENTITY_HEADERS`, `OAAP_PORTAL_URL`). Found when Jörg asked whether the Studio's briefing and starter package were current: they stopped at 0.18, the schema at 0.19, and the starter's own `docs.readers` value was one the node refuses.
+the starter package handed to app agents still described September. v0.9.1 (2026-11-18): guarantee 1 names all **six** identity headers, says **no other `X-OAAP-*` header is identity** (no `X-OAAP-Groups`, no `X-OAAP-Tenant` — the gateway strips both since reference 0.1.296), and what an app receives with an **API key** and through an **MCP door**. v0.10 (2026-11-26) catches up with **manifest 0.16 to 0.23**: an app's own sign-in through its tenant's realm (`identity.oidc_client`), the **help it brings** (`docs`), the **setup door** (`setup`), **foreign content** behind an MCP door (`mcp_content`), **assistant templates** (`assistant_templates`), **events** published and received (`events`), **inviting people** (`people`) and the MCP door as a **store connector** (`mcp_store`); the seventh identity header `X-OAAP-User-Idp` in guarantee 1; plus the facts every instance is told (`OAAP_EGRESS`, `OAAP_IDENTITY_HEADERS`, `OAAP_PORTAL_URL`). Found when Jörg asked whether the Studio's briefing and starter package were current: they stopped at 0.18, the schema at 0.19, and the starter's own `docs.readers` value was one the node refuses. v0.11 (2026-12-04) catches up with **manifest 0.24 and 0.25** — short links at the tenant's service (`shortlinks`, `provides`) and where a person enters from the portal (`open`) — names `OAAP_INSTANCE_NAMES` as the fourth fact, and adds **Operating on OAAP**: what the gateway already does for every instance (compression, base headers, `noindex` on test, the AI-fetcher switch, page statistics without a cookie, the history of CPU, memory and restarts) and what only the app can do, in the words of the **site check** (RFC-0141). Found when Jörg noted that more and more AI-built web applications are deployed and asked whether tuning, monitoring and optimisation belong in the starter package.
 
 Give this document to your coding agent as a working instruction:
 "Make the app deployable on OAAP according to this contract."
@@ -543,7 +543,7 @@ both live in or next to your repository, not in chat sessions:
    artifact you tested, unchanged, so make sure the package you hand
    over is the one you mean.
 
-## What the platform offers your app (manifest 0.3–0.23)
+## What the platform offers your app (manifest 0.3–0.25)
 
 Every section below is **optional** and follows one rule: **the app
 declares, a person in the tenant grants, the app checks.** A
@@ -571,6 +571,8 @@ or nobody has granted it yet.
 | Publish and receive events | `events: {publishes, subscribes, endpoint}` (≥ 0.21) | `OAAP_EVENTS_URL`, `OAAP_EVENTS_KEY` (`OAAP_EVENTS_SECRET` with an endpoint) | `oaap.apps.runtime` 2.42, `oaap.events.bus` |
 | Invite people into the tenant | `people: {invite: true}` (≥ 0.22) | `OAAP_PEOPLE_URL`, `OAAP_PEOPLE_KEY` | `oaap.apps.runtime` 2.43 |
 | Authenticate non-browser clients yourself (Git over HTTPS) | `identity: {oidc_client: …}` (≥ 0.16) | `OAAP_OIDC_ISSUER`, `OAAP_OIDC_CLIENT_ID`, `OAAP_OIDC_CLIENT_SECRET` | `oaap.apps.runtime` 2.35 |
+| Make short links and QR codes at the tenant's short-link service | `shortlinks: {create: true}` (≥ 0.24) | `OAAP_SHORTLINKS_URL`, `OAAP_SHORTLINKS_KEY` — only your own links; 404 when the tenant has no service | `oaap.apps.runtime` 2.44 |
+| Open the portal tile somewhere else than `/` (a public start page) | `open: [{path, roles}]` (≥ 0.25), 1–8 entries, roles of `admin`, `keyuser`, `user` | — display only, the routes still decide | `oaap.apps.runtime` 2.45 |
 
 Sections for platform-near apps (`mcp_sources`, `mcp_client`,
 `ui_sandbox`, `link_state`, `assets`, `docs_sources`, `ai_client`,
@@ -579,12 +581,15 @@ Sections for platform-near apps (`mcp_sources`, `mcp_client`,
 reserved and refused. A block added after 0.18 is a top-level block of
 its own, so an older node skips it instead of refusing the app.
 
-Three facts every instance is told, without declaring anything:
+Four facts every instance is told, without declaring anything:
 `OAAP_EGRESS` (`closed` or `open` — stop offering what cannot work in a
 closed tenant, and say why), `OAAP_IDENTITY_HEADERS` (the identity
-headers this platform sets; believe no others) and `OAAP_PORTAL_URL`
+headers this platform sets; believe no others), `OAAP_PORTAL_URL`
 (the instance's own page in the portal, for a link from your admin
-page).
+page) and — once the instance has a public name — `OAAP_INSTANCE_NAMES`
+(comma-separated origins, always `https`, **the first is the canonical
+one**). An app that offers the short-link service itself adds
+`provides: [shortlinks]`.
 
 ### The digital twin
 
@@ -686,6 +691,71 @@ role list.
 - **Assistant templates** (`assistant_templates`, ≥ 0.20): one JSON
   recipe per file that builds an assistant on your MCP tools; an invalid
   template is dropped with a reason and never fails the install.
+
+## Operating on OAAP: speed, observation, web sites
+
+The platform watches every instance from outside and does part of the
+work for you. **Do not rebuild it in the app** — and do the part only
+the app can do.
+
+**What the gateway already does** (`oaap.core.gateway`, RFC-0140, I-81):
+
+- **Compression** (zstd, gzip) of text, JSON, JS, CSS and SVG from 512
+  bytes. An answer that already carries `Content-Encoding` is left alone.
+  Images are never compressed — ship them small.
+- **Base headers** `Strict-Transport-Security`, `X-Content-Type-Options:
+  nosniff`, `Referrer-Policy` — each only where the app set none. If you
+  set one, do not set a weaker value.
+- **Test stays out of search engines:** every test instance and
+  rehearsal sends `X-Robots-Tag: noindex, nofollow`; a production
+  instance never. No `noindex` switch of your own and no
+  `<meta name="robots" content="noindex">` — it would go to production.
+- **AI fetchers:** whether training crawlers (or all AI fetchers) are
+  kept out is the tenant's switch in the portal; the gateway then
+  answers `/robots.txt` itself and refuses those fetchers with 403.
+- **Aliases** may redirect (301) to the canonical name — a switch too.
+- **Page statistics without a cookie:** views, visits, pages, referrers,
+  device classes, 404s and search engines, counted from the gateway's
+  access log (portal → instance → *Seitenstatistik*). **No analytics
+  script, no tracking pixel** — and so no cookie banner for them.
+- **Observation:** CPU, memory and data size per instance as a history
+  (tab *Diagnose*), every restart with its cause, the picture on the
+  operator's phone. Your part: a **health path** that answers quickly
+  without a login, and **logs on stdout**, one line per event, never a
+  secret.
+
+**What only the app can do** — the points of the **site check**
+(RFC-0141, weekly, from outside, reading only, on a production instance
+whose administrator switched it on); each is yellow or red there:
+
+- **Addresses only from `OAAP_INSTANCE_NAMES`** (first = canonical):
+  `<link rel="canonical">`, `og:url`, an absolute `og:image` on the
+  canonical name, the sitemap. Never a hard-coded domain, never `http://`.
+- **Your own `Content-Security-Policy`** — the gateway sets none because
+  it cannot know what you load. It **must allow `'self'`** for
+  `style-src` and `script-src`, or the browser silently blocks the kit
+  and frame script under `/platform/` (the Studio itself shipped like
+  that until 0.9.1). Add `frame-ancestors`.
+- **Findability** (web sites): `<title>` (≤ 70 characters), `meta
+  description` (≤ 160), `<html lang>`, a `robots.txt` that does not
+  disallow `/` for everybody, a sitemap on the canonical name, structured
+  data (`application/ld+json`) where it fits.
+- **Speed:** first byte of `/` under 1 s, the start page with its
+  images, scripts and styles under 2 MB, no image over 500 KB, AVIF/WebP
+  only with a fallback in `<picture>`; hashed asset names with
+  `Cache-Control: public, max-age=31536000, immutable`, HTML short-lived
+  or `no-cache`.
+- **Legal hints, not legal advice:** links *Impressum* and *Datenschutz*
+  on the start page, **no third-party resources** (web fonts, embedded
+  maps or videos pass the visitor's address on — serve fonts yourself),
+  cookies only where technically needed.
+- No version in `Server` or `X-Powered-By`.
+
+Public routes are braked at 300 requests per minute and client address
+(`429` with `Retry-After`); if your app needs more, say so in the
+mailbox. The node builds your image itself and removes images no
+instance uses after seven days — keep it small (multi-stage, no test data,
+no caches in the image).
 
 ## Recommendations (SHOULD)
 
@@ -825,3 +895,5 @@ dem Knoten, bei Sicherheitsmeldungen selbst neu zu bauen. Und: Die
 er ist umbenennbar; nie Namen oder Adressen in den Code schreiben.
 
 **Neu in v0.10 — Manifest 0.16 bis 0.23 nachgetragen:** eigene Anmeldung über den Realm des Mandanten für Clients ohne Browser (`identity.oidc_client`), **Hilfe mitbringen** (`docs`; `readers` nur end-user, power-user, admin, developer, consultant, operator), die **Einrichtungstür** (`setup`, `OAAP_SETUP_KEY`), **fremder Inhalt** hinter einer MCP-Tür (`mcp_content`), **Assistenten-Vorlagen** (`assistant_templates`, nur mit MCP-Tür), **Ereignisse** senden und empfangen (`events`, `OAAP_EVENTS_URL`/`_KEY`, Abo gewährt der Mandanten-Admin), **Personen einladen** (`people.invite`, Schalter des Mandanten standardmäßig aus) und die MCP-Tür als **Ablage-Anschluss** (`mcp_store`). Dazu drei Tatsachen, die jede Instanz bekommt: `OAAP_EGRESS`, `OAAP_IDENTITY_HEADERS`, `OAAP_PORTAL_URL`. Lesende MCP-Werkzeuge tragen `readOnlyHint: true` — ohne nimmt das MCP-Gateway sie seit 0.53.0 als schreibend. Anlass: Jörgs Frage, ob Briefing und Starter-Paket des Studios aktuell sind — sie endeten bei 0.18, das Schema bei 0.19.
+
+**Neu in v0.11 — Manifest 0.24/0.25 und der Betrieb:** **Kurzlinks** beim Dienst des Mandanten anlegen (`shortlinks: {create: true}`, `OAAP_SHORTLINKS_URL`/`_KEY`, nur eigene Links; wer den Dienst selbst anbietet, schreibt `provides: [shortlinks]`) und **wo man hineinkommt** (`open`, 1–8 Pfade mit Rollen admin/keyuser/user, nur Anzeige). `OAAP_INSTANCE_NAMES` ist die vierte Tatsache (erste Adresse = kanonisch, immer https). Neuer Abschnitt **Betrieb**: Das Gateway komprimiert, setzt HSTS/nosniff/Referrer-Policy (nur wo die App keine setzt), schickt auf Test-Instanzen `noindex`, sperrt auf Wunsch KI-Abrufer per robots.txt und 403, leitet Zweitnamen um, zählt eine Seitenstatistik ohne Cookie und führt CPU-, Speicher- und Neustart-Verlauf. Die App baut davon nichts nach (kein eigenes noindex, kein Analytics-Skript) und erfüllt den Rest des **Seiten-Checks**: Adressen nur aus `OAAP_INSTANCE_NAMES`, eigene CSP **mit `'self'`** (sonst blockiert der Browser Kit und Rahmenskript — so erging es dem Studio bis 0.9.1), Titel/Beschreibung/robots.txt/Sitemap, Startseite unter 1 s und 2 MB, Bilder unter 500 KB, Cache-Header für Dateien mit Prüfsumme, Impressum/Datenschutz, keine fremden Ressourcen.
