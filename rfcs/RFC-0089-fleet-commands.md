@@ -3,7 +3,7 @@
 - **Status:** **Accepted (2026-11-16, D1–D6 as recommended — Jörg: „Weiter
   wie empfohlen“).** **Stage 1 built 2026-12-05** (reference 0.1.431,
   `oaap.events.broker` 0.7), §7. **Stage 2 built 2026-12-05** (reference
-  0.1.435), §8.
+  0.1.435), §8. **Stage 3 built 2026-12-05** (reference 0.1.436), §9.
 - **Date:** 2026-11-16
 - **Authors:** Jörg (the need: reboot, backup, later a service portal for
   tenant owners, "on the same event-broker path the health data comes to
@@ -320,6 +320,68 @@ a verb without action) and `test_fleet_cmd_stage2.py` (the host's
 actions, the card, the view without secrets); mutations of the status
 reset, the time limit and the 24-hour rule each turn a check red.
 
+## 9. Stage 3 as built (2026-12-05)
+
+Reference 0.1.436. The four verbs inside one tenant run: `backup.tenant`
+(`tenant`), `instance.restart`, `instance.standby`, `instance.wake`
+(`instance`). Still only the hub's server_admin sends them (D5); the
+node's own list decides which it takes (§2.4).
+
+**Scope.** A command carries `scope: "node"` (any tenant on the node, the
+default) or `"tenant:<label>"`. The rule is one function on both ends
+(`fleet_cmd.scope_problem`, in `make` and `judge`): a node verb
+(`backup.run`, `reboot.*`, `ping`, `status.send`) is never sent in a
+tenant's scope — a tenant's command never reboots the node; `backup.tenant`
+only for the scope's own tenant. Whether an *instance* belongs to the
+tenant only the node knows: the sender asks its host (`actions["scope"]`)
+after the signature and before anything runs, and outside the scope the
+answer is `refused`. An instance of another tenant and an instance that
+does not exist get **the same sentence**, so a tenant's scope learns
+nothing about the others — the shape stage 4 gives a tenant owner. The
+scope is inside the signed body; widening it breaks the signature.
+
+| Verb | What the node does | Answer |
+|---|---|---|
+| `backup.tenant` | starts the unit the tenant's own timer starts (`oaap-tenant-backup@<id>`, RFC-0081 stage 2) — same lock, same record; only for a tenant with its own archive (class `node`: „its data is in the node backup, backup.run“) | `accepted`, then `done`/`failed` from the tenant's backup record |
+| `instance.*` | the same function as the portal's buttons and `oaap app restart\|standby\|wake`, in a transient unit of its own (`oaap-fleet-command-<id>`, runner `oaap fleet command run <id>`) — a wake waits up to 3 min, the sender has 20 s | `accepted`, then `done`/`failed` from the file the unit writes |
+
+- The job file the unit reads (verb, instance, person) is 0600 beside the
+  sender's configuration; the person never stands on a command line.
+- The unit acts as `server_admin` in the name of „<person> -- Kommando
+  <id>“; the functions file their own line in the tenant's log
+  (`instance.restarted`, …), a refused run is filed `denied`.
+  `backup.tenant` adds a line `fleet.command` (§2.6); the situation picture
+  names it „Kommando der Zentrale“.
+- A wake whose app does not answer within its wait is `failed`. A unit
+  that ended without writing a result (killed, node rebooted) is reported
+  `failed` after a 90-second grace, not after the half hour's limit.
+- A deployment in flight refuses an instance verb at once (`failed`).
+- **CLI:** `oaap fleet command send <node> backup.tenant --tenant <label>`,
+  `… instance.restart|standby|wake --instance <name> [--scope tenant:<label>]`.
+  **Card „Kommandos“:** per node a form „Mandant oder Instanz“ (only the
+  tenant verbs the node accepts), with „nur innerhalb dieses Mandanten“;
+  the list shows target and scope.
+
+Not yet: the operator's per-tenant list of allowed verbs (§2.7) and who
+issues a tenant command on the hub — both stage 4.
+
+**Measured 2026-12-05 on the real path:** the hub oaap-demo (still
+0.1.434, the commands made with the 0.1.436 rules from a one-off script)
+to oaap-test (0.1.436). `instance.restart` of `vuebung-aprobe` in scope
+`tenant:vuebung`: `accepted` after 50 s, the unit done in 4 s, `done`
+after 105 s; the same in scope `tenant:zzz-probe`: `refused` „Instanz
+außerhalb des Geltungsbereichs“ after 70 s, nothing ran; `standby`
+`done` after 125 s, `wake` `done` („is running“) after 120 s;
+`backup.tenant zzz-probe`: `accepted` after 55 s, `done` „0.21 GB in
+18 s“ after 120 s. Each act stands in the tenant's log with „<person> --
+Kommando <id>“. The instance is a test-channel one, so no
+`instance.down` was opened.
+
+Tested without a broker: `test_fleet_cmd_stage3.py` (rules, the sender's
+scope question, the host's check, `backup.tenant`, the unit, card);
+mutations of the scope question, the node-verb rule, the grace and the
+tenant check each turn a check red.
+
 ## Zusammenfassung (deutsch)
 
 **Kommandos auf dem Flottenweg zum Knoten.** Heute fließen Gesundheitsdaten
@@ -385,3 +447,16 @@ den Server-Admin. Die Zentrale hat dort Knöpfe je Knoten, aber nur für
 die Verben, die der Knoten annimmt, und eine Liste der letzten
 Kommandos. Jeder Knoten hat dort seine eigene Liste zum Umschalten.
 Einschalten und Schlüssel tragen bleiben an der Kommandozeile.
+
+**Stufe 3 gebaut (05.12.2026, Referenz 0.1.436), §9:** Vier Verben
+innerhalb eines Mandanten: `backup.tenant` (eigenes Archiv des Mandanten,
+dieselbe Unit wie sein Timer), `instance.restart`, `instance.standby`,
+`instance.wake` (dieselben Funktionen wie die Knöpfe, in einer eigenen
+Unit; Antwort „angenommen“, Ergebnis nachgereicht). Ein Kommando trägt
+den Geltungsbereich `node` oder `tenant:<kürzel>`. Ein Knotenverb geht nie
+im Bereich eines Mandanten. Ob eine Instanz zum Mandanten gehört, prüft
+der Knoten; außerhalb lehnt er ab, und für eine fremde wie für eine
+unbekannte Instanz mit demselben Satz. Das ist die Form, die Stufe 4
+einem Mandanten-Besitzer gibt. Noch offen (Stufe 4): die Liste je
+Mandant, was der Betreiber erlaubt, und wer auf der Zentrale für einen
+Mandanten sendet.
