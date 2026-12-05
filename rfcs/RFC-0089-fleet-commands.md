@@ -1,7 +1,8 @@
 # RFC-0089: Commands to a Node over the Fleet Path — Signed, Named Verbs the Node Accepts, Answers on the Way Back
 
 - **Status:** **Accepted (2026-11-16, D1–D6 as recommended — Jörg: „Weiter
-  wie empfohlen“).** Nothing is built; stage 1 is next.
+  wie empfohlen“).** **Stage 1 built 2026-12-05** (reference 0.1.431,
+  `oaap.events.broker` 0.7), §7.
 - **Date:** 2026-11-16
 - **Authors:** Jörg (the need: reboot, backup, later a service portal for
   tenant owners, "on the same event-broker path the health data comes to
@@ -204,6 +205,53 @@ Remote software updates (their own RFC), free commands or scripts, file
 transfer, commands between nodes (only hub → node), a live connection with
 sub-second latency.
 
+## 7. Stage 1 as built (2026-12-05)
+
+Reference 0.1.431: `services/fleet_cmd.py` (the rules), the sender
+(`metrics_sender.handle_commands`), `mqtt_acl` (§2.1 grant, principal
+`oaap.command`), the fleet service (answers into `state.json`
+`commands`), CLI `oaap fleet command …`. Where it differs from §2:
+
+- **The secret is made by the node, not at pairing.** The claim answer
+  passes the entry, and the entry must not know it (§3). `oaap fleet
+  command enable` on the node makes it (0600, `command.secret` beside the
+  sender's configuration) and `oaap fleet command key` prints a key text
+  `OAAP-CMD1.…`; a person carries it to the hub (`oaap fleet command add`,
+  stdin), as with a pairing file. It also works for nodes paired by hand
+  before RFC-0085 stage 3.
+- **The node subscribes `oaap-fleet/control/+/cmd/<node>/#`**, any
+  entry: it need not know through which entry its hub reaches it. The hub
+  takes the entry from where the fleet service last saw the node (`--via`
+  overrides).
+- **The publisher is a platform principal `oaap.command`**
+  (`BROKER_COMMAND_KEY`), not an operator key: an operator key expires
+  within a year and would silence commands without a word (the reason
+  `oaap.watch` is a principal).
+- **An id the node has already judged gets no answer** (logged as
+  `ignored`): a QoS-1 redelivery must not overwrite the first answer, and
+  a replay learns nothing. The journal is written before the verb runs.
+- **The persistent session is only on while commands are enabled**
+  (clean start off, session expiry 7 days = the brokers'
+  `persistent_client_expiration`). With commands off the sender connects
+  as before.
+- `alive` carries `commands`: the verbs the node accepts (§2.4); the
+  verbs of stage 2 can be accepted already and are answered „noch nicht“.
+
+CLI — node: `oaap fleet command enable | show | accept <verb> | refuse
+<verb> | key | disable`; hub: `oaap fleet command add | send <node> <verb>
+[--ttl 15m] [--wait 120] [--via <entry>] | list [<node>]`. The hub's list
+says `wartet` before expiry and `keine Antwort` after it, never
+`abgelehnt` (§2.5).
+
+**Measured 2026-12-05 on oaap-test** with a simulated node `simcmd`
+(its own node key, the node's own broker): ping answered with version,
+uptime and clock; `status.send` answered „Stufe 2“, `backup.run` „nicht
+angenommen“; a foreign or wider subscription refused in the SUBACK; two
+commands sent before a broker restart arrived after it, the one with a
+1-minute expiry was answered „abgelaufen“; a second run sent no second
+answer. The path hub oaap-demo → oaap-test and → oaapx01 through the
+entry is measured with the fleet update (§5 stage 1).
+
 ## Zusammenfassung (deutsch)
 
 **Kommandos auf dem Flottenweg zum Knoten.** Heute fließen Gesundheitsdaten
@@ -242,3 +290,12 @@ genau einen Baum nach außen, `oaap-fleet/control/<entry>/#`, ungenutzt.
 
 **Stufen:** 1 Transport und `ping`, 2 Sicherung und Neustartplan, 3 Mandanten-
 und Instanzverben, 4 Serviceportal.
+
+**Stufe 1 gebaut (05.12.2026, Referenz 0.1.431), §7:** Das Geheimnis macht
+der Knoten selbst (`oaap fleet command enable`). Ein Mensch trägt es als
+Schlüsseltext zur Zentrale (`oaap fleet command add`), damit der Eingang es
+nie sieht. Veröffentlicht wird mit dem Plattform-Konto `oaap.command`. Eine
+schon bearbeitete Nummer bekommt keine zweite Antwort. Gemessen an einem
+simulierten Knoten auf oaap-test: `ping` kommt an und wird beantwortet,
+Wartendes übersteht einen Broker-Neustart, Abgelaufenes wird abgelehnt.
+Der echte Weg über oaap-demo kommt mit dem Flottenupdate.
