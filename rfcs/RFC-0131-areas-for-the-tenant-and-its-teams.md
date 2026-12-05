@@ -2,7 +2,8 @@
 
 - **Status:** **Accepted (2026-11-25)** — D1–D8 decided by Jörg the same day,
   one at a time (§8): D1–D7 as recommended, D8 (b): every team also gets a
-  realm group. Nothing built; stage 0 (measure the Forgejo route) comes first.
+  realm group. **Stages 0–2 built (2026-12-05, §10):** reference 0.1.430,
+  forgejo 15.0.11+oaap.4, chat 0.32.0; stage 0 and 1 measured on `oaap-test`.
 - **Date:** 2026-11-25
 - **Authors:** Jörg (the need, 2026-11-25: "wenn ich jetzt für das Unternehmen
   oder für einzelne Teams eine eigene Organisation anlegen würde … Das
@@ -158,6 +159,53 @@ person may create a repository there.
 3. Further products (BookStack shelves, BDT projects) as their connectors
    declare `create_area`.
 
+## 10. Stages 0–2 (2026-12-05)
+
+**Stage 0, measured on `ws375-git`:** `POST /admin/users/{owner}/orgs` makes a
+private organisation whose only member is the owner in *Owners*; the
+technical account is in none. Name taken 422, unknown user 404, bad name 422.
+The key needs `write:admin` for it and `read:organization` to read an
+organisation and its owners (without it 403 -- found only in stage 1, the
+stage-0 key had `write:organization`). `GET /users/{login}` shows an admin
+`source_id` and `login_name`: a realm account is told from a local one.
+
+**Stage 1, built:**
+- The verb is **not** an MCP tool: only the tenant admin creates (D3), so it
+  lives in the connector's **setup door** (RFC-0104) as the kind `area`
+  (`{kind, id, title, owner, visibility}`; `GET ?kind=area` lists with
+  owners; `present` is never changed; `remove` refused). `about` declares
+  `create_area` and `area_word`. Forgejo: route `/oaap` (admin) to the
+  service `oaap` so the gateway's internal listener reaches the door (an
+  account or organisation named `oaap` is hidden by it).
+- Platform: `services/teams.py` (rules, rows), `tenant_org_apply` (team with
+  realm group through `realm_groups_ensure`, factored out of `oaap authz
+  setup`; area through the setup door), `org-view.json` (written after a
+  change and on „Neu lesen“), spool `tenant-org` (`acting_tenant`), CLI
+  `oaap tenant org <t> show|refresh`. Portal `/tenant/org`.
+- Realm persons are `<tenant>.<name>` on the platform and `<name>` in
+  Forgejo; the platform drops the prefix before the call.
+- A team whose realm group cannot be made (no connector) is still kept, with
+  the reason on the page.
+
+**Stage 2, built:** the gateway and the chat's server already carried
+`area`; chat 0.32.0's „Neu…“ asks `stores_areas` and offers „unter dir“ or an
+organisation.
+
+| Measured on `oaap-test` (ws375, 0.1.430, forgejo +oaap.4) | Result |
+|---|---|
+| team with owner `ws375.anna375` | kept, owner `anna375`, group `/Teams/vertrieb` made |
+| same slug again; a plain user | refused with a sentence |
+| area for the team, then again | made (private, owner only, description names the admin); present, unchanged |
+| company area | `ws375`, owner `bert375` |
+| owner without account; local account `fjadmin` | refused with a sentence, in the tenant log |
+| an app whose door does not know `area` (wiki) | its sentence |
+| setup door without or with a wrong key; route from outside without sign-in; forged headers | 403; 403; 303 to sign-in; 401 |
+| page `/tenant/org` as tenant admin / plain user | renders with groups, owners, buttons / 403 |
+
+Tests: `test_teams.py` (reference), `test_setup.py` 11 (connector), chat
+`test_chat.py`. **Not measured:** „Neu…“ into an organisation in a real chat
+(ws375 has none); the page in a browser.
+
 ## Deutsche Zusammenfassung
 
 Ein Mandant soll in seinen Ablagesystemen eine **Organisation für das
@@ -182,3 +230,11 @@ im Realm** `/Teams/<kurzname>` (über das Verb `groups` aus RFC-0045, nur
 angelegt, nicht befüllt — die Gruppe ist für Rechte, die andere Apps später
 daran hängen; sie vergibt keine Plattformrolle). Nichts gebaut; zuerst
 Stufe 0, die Messung.
+
+**Nachtrag 05.12.2026 -- Stufen 0–2 gebaut:** Der Admin-Weg in Forgejo ist
+gemessen. Das Anlegen läuft über die Einrichtungstür des Konnektors (Art
+`area`), nicht als MCP-Werkzeug: Nur der Mandanten-Admin legt an. Die Seite
+„Organisation“ im Portal legt Teams samt Realm-Gruppe `/Teams/<kurzname>` an
+und die Organisationen in Forgejo für den ersten Owner. „Neu…“ im Chat
+0.32.0 wählt „unter dir“ oder eine Organisation. Der Konnektor braucht dafür
+`write:admin` und `read:organization` (Forgejo +oaap.4).

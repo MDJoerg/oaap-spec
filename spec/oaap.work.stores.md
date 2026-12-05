@@ -1,7 +1,9 @@
 # oaap.work.stores — The Store Contract: a Few Verbs, Answered as the Person
 
 - **ID:** `oaap.work.stores`
-- **Version:** 0.2 (`stores_move` and `stores_remove` defined, declared in `about`;
+- **Version:** 0.3 (`about` may declare `create_area` and `area_word`; creating an area
+  is not a tool but the connector's setup door, kind `area`, for the tenant admin --
+  RFC-0131, reference `forgejo` 15.0.11+oaap.4). 0.2 (`stores_move` and `stores_remove` defined, declared in `about`;
   second connector Forgejo, reference package `forgejo` 15.0.11+oaap.2 — RFC-0121 §10.5).
   0.1 (RFC-0121 stage 1: the verbs, the levels, what a connector
   declares, identity `assertion`, the profile `oaap.work.stores/1` as fixed MCP
@@ -89,6 +91,14 @@ how much of `stores_may` the product can answer before a write), `origin`
 (`author`|`trailer`|`summary`: what the product keeps of a write's origin),
 `identity` (§3.2). The store door offers only what is declared; nothing is
 emulated silently.
+
+Since 0.3: `create_area` (bool) and `area_word` (the product's word, e.g.
+„Organisation“). An area is created only through the connector's setup door
+(`oaap.apps.runtime`, RFC-0104), kind `area` with `id`, `title?`, `owner` (the
+login of a person who has signed in to the product), `visibility?`
+(`private` default); an existing area is `present` and never changed; the
+door removes none. The platform checks the tenant's name rule before (RFC-0131
+D5).
 
 These fields stand at the top level of the answer (Forgejo). A connector may
 also put them into an object `capabilities` (BDT-TEAM 0.903); the gateway
@@ -181,3 +191,8 @@ technischer Benutzer für Inhalte.
 
 **Reife.** Ein Konnektor (BookStack, Paket 0.2.0), am 23.11.2026 auf oaap-test
 durch die Ablagetür des Gateways gemessen (27/27).
+
+**Nachtrag 0.3 (05.12.2026, RFC-0131):** `about` kann `create_area` und
+`area_word` nennen. Einen Bereich (bei Forgejo eine Organisation) legt nur der
+Mandanten-Admin über die Einrichtungstür des Konnektors an (Art `area`), nicht
+ein Werkzeug im Gespräch.
