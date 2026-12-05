@@ -1,8 +1,11 @@
 # oaap.apps.stacks — Guest Stacks: Found, Adopted, Exposed
 
 - **ID:** `oaap.apps.stacks`
-- **Version:** 0.5
-- **Maturity:** draft. 0.5 is RFC-0122 stage 4, what is already there
+- **Version:** 0.6
+- **Maturity:** draft. 0.6 is RFC-0122 stage 5 in part (oaap-reference 0.1.452-0.1.454,
+  §12): mode `hook`, a remote access into one network of a stack, the reading
+  tool `gast_stacks`; templates are not built (RFC-0122 D17). 0.5 is RFC-0122
+  stage 4, what is already there
   (oaap-reference 0.1.450/0.1.451, §11): an existing Portainer registered with a
   token, own names of an exposure, Nginx Proxy Manager read and its ports
   taken over with a way back. 0.4 is RFC-0122 stage 3, the eye (oaap-reference
@@ -371,7 +374,70 @@ Only an **adopted** stack is watched; a found one gets nothing (RFC-0122
     read. A stack redeployed in Portainer later may bring NPM back if its
     Compose file says so; OAAP does not watch for that.
 
-## 12. Conformance
+## 12. Later, built (0.6, RFC-0122 §9, stage 5)
+
+1. **Mode `hook`.** `oaap stacks backup <project> --mode hook
+   --hook-service <service> --hook '<command>'` (root, or the page). The
+   command is one line of at most 400 characters, split as a shell would
+   split it and never given to one: whoever wants a pipe writes
+   `sh -c '...'` and sees that they did. The service is one of the stack's
+   own. A hook already declared is kept when neither is named again;
+   another mode drops it. Written to the tenant's log with the command.
+2. **The hook in the copy.** Before the copy, the command runs with
+   `docker exec -i` in the first RUNNING container of that service (by
+   name), at most 900 s. Its standard output becomes
+   `tenants/<tenant>/stacks/<project>/hook/<service>.out` (0600); the
+   stack is not stopped, its ticked volumes are copied as they lie (as in
+   `live`). A command that ends with another exit code, runs out of time,
+   or finds no running container leaves no file (a half dump is no dump)
+   and a note in the archive's report; the command's own error text is
+   never shown or logged -- it is foreign content and may carry secrets.
+   Each run is written as `stack.hook` (command, container, start,
+   seconds, bytes or the exit code). `stack.json` and the manifest say
+   whether the hook succeeded.
+3. **The hook in a restore.** `oaap stacks restore` puts a successful
+   hook's output beside the definition (`<dest>/hook/<service>.out`,
+   0600) and names it; playing it back once the stack runs is the
+   admin's act, like deploying (D14). A failed hook brings nothing back.
+4. **The second exception.** Running the declared command is, with the
+   stop and start of `stop` (§9) and the switch of NPM (§11), one of the
+   only things OAAP does to a guest stack (RFC-0122 §10.6), each declared
+   by the admin and logged with times.
+5. **A remote access into a stack's network.** `oaap stacks access
+   <project> open --shape forward --service <s> --port <p>` or
+   `--shape wireguard --endpoint <address> [--service <s>]` (root),
+   `list`, `close --id <id>`. The access is RFC-0044's, with the key
+   `stack.<project>` as its subject (instance names carry no dot): same
+   durations, same record, same holder's key at the connect service, same
+   fence. It reaches exactly ONE network: the service's own, or without a
+   service the stack's only network; Docker's shared networks never.
+   The record carries the network; the connect service leaves a network
+   only when no open forward needs it any more.
+6. **WireGuard into a stack.** A peer reaches the whole network, so it is
+   refused while a container that is neither the stack's own nor the
+   gateway or the connect service is attached to it -- running or
+   stopped (an NPM joined to the network, say). A stopped one counts:
+   `docker network inspect` lists running containers only, so the check
+   reads every container's networks (RFC-0122 §1.7 M19). Without the gateway on that network (a stack without an
+   exposure) the fence has no rule for it; the other rules, and the rule
+   that keeps the peer off the host, are unchanged.
+7. **Retiring closes.** A stack no longer adopted keeps no access into its
+   network: `retire` closes them.
+8. **The reading tool.** The MCP source `lage` (0.2) has a fifth tool,
+   `gast_stacks`, read-only: the adopted stacks of the door's tenant from
+   the stacks view the page reads. The `server_admin` reads state,
+   troubles, exposures with addresses, images (newer upstream, open
+   fixes) and the backup; a `tenant_admin` state, troubles and exposures
+   -- never the open fixes (D13); nobody else, and no bound person. The
+   answer carries the mark and says that names, titles, images and
+   trouble texts are foreign content (RFC-0122 §10.8).
+9. **Not built.** Templates in Portainer's format (RFC-0122 §9): a
+   template of type stack points at a Git repository; where OAAP publishes
+   its Compose files is RFC-0122 D17, open. A `hook` that runs longer
+   than 900 s is cut off at the client; whether the process inside the
+   container ends with it is Docker's matter and not measured.
+
+## 13. Conformance
 
 Covered (test `test_guest_stacks`, 0.1, `test_guest_stacks_portainer`,
 0.2, and `test_guest_stacks_backup`, 0.3, each line with a bait):
@@ -396,7 +462,14 @@ files, the targets (an ambiguous service name is no target), the
 proposals and their lines, every refusal of the switch, the order
 "restart policy no, then stop", the way back by itself and by hand, the
 own names refused in both directions, `http` only to this machine, the
-environment by Docker's id, the token in no output.
+environment by Docker's id, the token in no output. 0.6
+(`test_guest_stacks_stage5`): §12 -- the hook's checks, kept and dropped,
+run without a shell in the running container, the file at 0600, no file
+and no error text on failure, timeout, no container; the restore only
+with a successful hook; one network per access, the key, the fence
+without a gateway, the forward's record and the connect service's leave,
+WireGuard refused with a foreign container, retire closes; the tool's
+roles (D13) and its read-only annotations.
 
 ## Deutsche Zusammenfassung
 
@@ -478,5 +551,21 @@ der Weg zurück aufgezeichnet. Dann bekommt NPM die Neustart-Regel `no` und
 wird angehalten, und das Gateway kommt auf 80/443. Antwortet es nicht,
 läuft der Weg zurück von selbst. `sudo oaap stacks npm back` ist der Weg
 zurück von Hand. `OAAP_HTTPS_PORT` erlaubt die Installation neben NPM.
-**Offen:** ein Scanner mit Schweregraden (D12), Anmeldung in Portainer über
-den Anmeldedienst, Modus `hook`, Vorlagen, private Netze (Stufe 5).
+
+**Seit 0.6 (0.1.452–0.1.454) auch gebaut: Stufe 5 zum Teil (§12).** **Modus `hook`:**
+`sudo oaap stacks backup <projekt> --mode hook --hook-service db --hook
+'pg_dump -U app app'` (oder auf der Seite). Vor der Kopie läuft der Befehl im
+laufenden Container des Dienstes, ohne Shell. Seine Ausgabe kommt als
+`hook/<dienst>.out` (0600) ins Archiv. Der Stack läuft dabei weiter. Scheitert
+der Befehl, bleibt keine halbe Datei, und sein Fehlertext erscheint nirgends.
+Jeder Lauf steht als `stack.hook` im Protokoll. Die Rücksicherung legt die
+Ausgabe neben die Definition, einspielen tut sie der Betreiber.
+**Private Netze:** `sudo oaap stacks access <projekt> open` öffnet einen
+Fernzugang (RFC-0044) in genau ein Netz des Stacks, als Port-Weiterleitung oder
+WireGuard. WireGuard wird abgelehnt, solange ein fremder Container im Netz
+hängt. Wird der Stack abgegeben, schließen seine Zugänge. **Chat:** Die Quelle
+`lage` hat das lesende Werkzeug `gast_stacks`. Der server_admin sieht
+Abbilder und Sicherung, der tenant_admin Zustand und Freigaben, sonst niemand.
+**Offen:** Vorlagen (D17: wo die Compose-Dateien veröffentlicht werden), ein
+Scanner mit Schweregraden (D12), Anmeldung in Portainer über den
+Anmeldedienst.

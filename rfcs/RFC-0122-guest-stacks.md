@@ -38,6 +38,12 @@
   back. Measured on oaap-test (§1.6). **Not built:** a scanner with severities (D12 is
   still open: Trivy or another, as part of the platform or as a package) -- §7's "count by
   severity and the names of the critical ones" waits for it.
+  **Stage 5 built in part 2026-12-05:** reference 0.1.452-0.1.454, `oaap.apps.stacks` 0.6
+  §12 -- mode `hook` (a declared dump in a running container, its output in the archive,
+  the stack keeps running), a remote access (RFC-0044) into one network of a stack, and the
+  reading MCP tool `gast_stacks` in the source `lage`. Measured on oaap-test (§1.7).
+  **Not built:** templates in Portainer's format -- D17 (where OAAP publishes the Compose
+  files a template points at) is open.
 - **Date:** 2026-11-23
 - **Authors:** Jörg (the idea, 2026-11-23: "lieber eine besondere Unterstützung
   für Portainer Stacks bauen anstatt alles selbst zu machen … die Rolle des
@@ -194,6 +200,22 @@ guest stack `gastdb`; a second Portainer CE 2.45.4 as a single container on
 | M14 | Read from a copy of the database: host 1 (`gastdb-web-1:80`) became "bereit" with the exact `expose` line; host 2 (`192.168.178.50:5000`) "nicht übernehmbar". After the exposure with `--address`, host 1 "übernommen". | §8: proposals, the admin makes each exposure. |
 | M15 | Gateway on 8080/8443 and NPM on 80/443 (the state of a node where NPM was first). `switch` without `--leave 2` refused, naming host 2. With it: NPM's policy `unless-stopped` → `no`, stopped, gateway on 80/443; a probe every 0.3 s saw openresty, then **15.5 s** nothing, then Caddy. `back`: 10.3 s nothing, then openresty, policy `unless-stopped` again. Second switch on 0.1.451: 21.4 s by the probe, 21.6 s by the command (0.1.450 had started its clock after NPM's stop and said 12.3 s for 15.5). An update kept `OAAP_HTTPS_PORT=8443`. | One planned step of 15-25 s without an answer on port 80; the way back works and restores the policy. |
 | M16 | The existing Portainer: setup token from its log, first admin, local environment, an access token, a stack `vorhprobe` -- as an admin does. `register` refused `http://10.10.10.96:19443` and a wrong token (401); with the token from standard input it pinned the certificate and found the environment by Docker's id; `status`, the stack's Portainer id and `definition` over the pinned https. A changed pin in the file: "Portainer nicht erreichbar (PortainerPinError)". The token appears in no file but the adapter's and in no OAAP log. | §8 "already there" holds without a Portainer password. Pitfall of the measurement itself: a secret passed as an argument to `sudo` lands in the journal (sudo logs the command line) -- the check for the token did exactly that. |
+
+
+### 1.7 Measured in stage 5 (2026-12-05, oaap-test, 0.1.452-0.1.454)
+
+The guest stack `gastdb` (Postgres 16 Alpine and nginx, tenant gast122) and the stack
+`gastdeb` (one Debian container) of the earlier stages; a real WireGuard peer on the LAN
+(oaap-bernd, 10.10.10.95) in a throwaway container.
+
+| # | Measured | Follows |
+|---|---|---|
+| M17 | `gastdb` in mode `hook` with `pg_dump -U postgres postgres` in `db`, a tenant archive: "hook 189883 bytes in 0s", `…/stacks/gastdb/hook/db.out` at `-rw-------` beginning with the dump's header; `gastdb-db-1` kept its start time (not stopped). With `pg_dump -U niemand postgres`: "hook NOT in this archive -- Exit-Code 1", no file, pg_dump's error text in no output and no log. The tenant's log holds both runs as `stack.hook` (command, container, start, seconds, bytes or exit code). | §6.3 `hook` holds for a database that must not stop; a failed dump is said, not hidden in a half file. |
+| M18 | `oaap stacks access gastdb open --service db --port 5432`: the connect service joined `gastdb_default` and reached `gastdb-db-1:5432`; `close` took it out again. | The forward works into a stack's network as into an instance's. Through `oaap-expose.py` with a holder's key it was not run -- the connect service's part is unchanged code. |
+| M19 | WireGuard into `gastdb` on 0.1.453 **opened** while the stopped NPM of stage 4 was still attached to `gastdb_default`: `docker network inspect` lists running containers only. Fixed in 0.1.454 (every container whose networks name the network); then "gastdb_default also holds npm-app-1". | A check of who is in a network must read the containers, not the network. |
+| M20 | A real peer into `gastdeb` (only the stack in its network), the `.conf` exactly as printed: handshake, `gastdeb-app-1` answered ping; the host's address on that network (port 22) and a container of another stack's network stayed closed. After `close` no namespace and no fence rule were left. | The fence holds for a stack's network without a gateway on it. |
+| M21 | The tool `gast_stacks` called at the portal with the headers a door sets (not through an MCP gateway): the `server_admin` got both stacks, `gastdeb` with "newer" and 8 open fixes, `gastdb` with mode `hook` and its service; a `tenant_admin` of another tenant got "Dieser Ort gehört zu einem anderen Mandanten." | D13 and the place's narrowing hold for the tool. The way through the MCP gateway and a chat is still to measure. |
+| M22 | Found by the first update to 0.1.452: a second option `--endpoint` in `oaap stacks` made argparse fail while building the parser -- every `oaap` command line on the node broke until 0.1.453. The stage-5 test now builds the whole parser. | A test that imports the module but never builds the command line does not see this. |
 
 ## 2. Words
 
@@ -434,7 +456,7 @@ over in one planned step with a way back.
 | **2 — backup** | the backup set, modes `stop` and `live`, the archive and the tenant archive, restore as in §6.4. |
 | **3 — the eye** | twin objects, state and notifications, image age, vulnerability scan, the weekly report. |
 | **4 — what is already there** (built 2026-12-05, §1.6) | registering an existing Portainer; reading Nginx Proxy Manager and taking over its ports. |
-| **5 — later** | templates in Portainer's format, private networks (RFC-0044), mode `hook`, reading MCP tools. |
+| **5 — later** (built in part 2026-12-05, §1.7) | templates in Portainer's format (not built: D17), private networks (RFC-0044), mode `hook`, reading MCP tools. |
 
 ## 12. Conformance (described; every line gets a bait)
 
@@ -510,6 +532,20 @@ still to be made.
 - **D16 — The package `portainer` carries the Community Edition only?**
   *Recommendation: yes.* An admin with a Business licence registers their own
   installation (§8).
+
+### 13.3 Open since 2026-12-05 (stage 5)
+
+- **D17 — Where does OAAP publish the Compose files its templates point at?**
+  A Portainer template of type "stack" names a Git repository and a file in it;
+  Portainer fetches it itself (P6, `version: "3"` lists). The list alone is not
+  enough. *Options:* (a) a public repository of the project (GitHub), read by
+  every Portainer anywhere; (b) the node's own Forgejo, where there is one;
+  (c) no list -- Portainer's "custom templates", written through the API with a
+  token that may write (D14 keeps tokens reading). *Recommendation: (a)*, one
+  public repository `oaap-stack-templates` with shapes that fit §5 and §6 (no
+  published port, named volumes, a health check), the list served by every
+  node with the profile `stacks` at a fixed path. Not built before Jörg decides:
+  a public repository is a publication.
 
 ## Deutsche Zusammenfassung
 
@@ -621,6 +657,16 @@ und je Eintrag gibt es einen Vorschlag. Die Ports 80/443 wechseln in einem Schri
 Gateway, mit Weg zurück; schlägt der Wechsel fehl, läuft der Weg zurück von selbst.
 Gemessen auf oaap-test (§1.6): NPM 2.17.1 hat keine Vorgabe-Anmeldung mehr; der Wechsel
 dauert 15–22 s ohne Antwort auf Port 80, zurück 10 s.
+
+**Stufe 5 zum Teil gebaut (05.12., 0.1.452–0.1.454, Spec `oaap.apps.stacks` 0.6 §12):**
+Modus `hook` -- ein festgelegter Befehl (etwa `pg_dump`) läuft vor der Kopie im laufenden
+Container, seine Ausgabe kommt ins Archiv, der Stack läuft weiter. Fernzugang (RFC-0044) in
+genau ein Netz eines Stacks, als Port-Weiterleitung oder WireGuard; WireGuard nicht, solange
+ein fremder Container im Netz hängt. Das lesende Chat-Werkzeug `gast_stacks` in der Quelle
+`lage`. Gemessen auf oaap-test (§1.7). Beim Messen gefunden und in 0.1.453 behoben: eine
+doppelte Option `--endpoint` ließ die ganze Befehlszeile `oaap` scheitern. **Offen: D17** --
+wo OAAP die Compose-Dateien veröffentlicht, auf die Vorlagen zeigen (Empfehlung: ein
+öffentliches Repository); ohne diese Entscheidung keine Vorlagen.
 
 **Stufen (§11).** 0 Messen auf oaap-test · 1 Übernehmen und Freigeben, Paket
 `portainer` · 2 Sicherung · 3 Beobachtung · 4 vorhandene Installation und
