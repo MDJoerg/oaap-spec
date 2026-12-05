@@ -6,7 +6,9 @@
   forgejo 15.0.11+oaap.4, chat 0.32.0; stage 0 and 1 measured on `oaap-test`.
   **Stage 3 for the wiki built (2026-12-05, §11):** D9 decided by Jörg (the
   first owner goes into the team's realm group once); reference 0.1.456,
-  bookstack 0.3.1; measured on `oaap-test`.
+  bookstack 0.3.1; measured on `oaap-test`. **Rights for a team (2026-12-05, §12):**
+  identity names the teams and what their group gives, the page shows it and links
+  to „Rollen & Rechte“; reference 0.1.457, rollen-rechte 0.5.0.
 - **Date:** 2026-11-25
 - **Authors:** Jörg (the need, 2026-11-25: "wenn ich jetzt für das Unternehmen
   oder für einzelne Teams eine eigene Organisation anlegen würde … Das
@@ -257,6 +259,33 @@ made with the subjects, as BookStack makes them at the first sign-in, and the
 team role was given as its group sync would); the page in a browser. BDT
 projects as areas: BDT-TEAM declares no `create_area` yet.
 
+## 12. Rights for a team (2026-12-05)
+
+The realm group `/Teams/<slug>` was made "for rights other apps may hang on it
+later" (D8). Hanging one was already possible: a mapping of
+`oaap.core.authorization` §2.9 gives a collection to a group, read at every
+sign-in. What was missing was that anyone knew the teams: the tenant admin typed
+the path by hand in „Rollen & Rechte“, and the page „Organisation“ did not say
+what a team may do.
+
+**Built (no decision needed: the tenant admin keeps the mapping, RFC-0045
+decision 2):**
+
+- Identity names the tenant's teams with what their group gives
+  (`oaap.core.authorization` 0.6 §2.14, also at the admin door). Read only, own
+  tenant only, no members.
+- The page „Organisation“ has a column „Rechte“ and a link „Paket zuordnen“ to
+  the tenant's admin app with the group filled in (`oaap.core.portal` 0.3.89).
+- „Rollen & Rechte“ 0.5.0 lists the teams under „Gruppen“ with their group and
+  packages, names the team next to a mapping of its group, and offers the teams'
+  groups when a mapping is made. With an older platform it says so and still
+  takes a typed path.
+
+**What a team's right is not:** a context. A group says "is in Vertrieb", not
+"for which customer"; a collection that needs a context still cannot be mapped
+(§2.9). The members are the realm's; who joins gets the package at the next
+sign-in, who leaves loses it then.
+
 ## Deutsche Zusammenfassung
 
 Ein Mandant soll in seinen Ablagesystemen eine **Organisation für das
@@ -301,3 +330,12 @@ Realm. Ein Buch, das „Neu…“ in so ein Regal legt, bekommt die Rechte des
 Regals, sonst wird es wieder entfernt. Gemessen in ws375 auf oaap-test
 (0.1.456, Wiki 0.3.1). Nicht gemessen: eine echte Anmeldung im Wiki über den
 Realm und die Seite im Browser.
+
+**Nachtrag 05.12.2026 -- Rechte für Teams (§12):** Ein Paket an die Gruppe
+`/Teams/<kurzname>` zu hängen ging schon (RFC-0045, Abbildung Gruppe → Paket,
+bei jeder Anmeldung gelesen), nur kannte niemand die Teams. Jetzt nennt Identity
+die Teams samt den Paketen ihrer Gruppe. Die Seite „Organisation“ zeigt sie in
+der Spalte „Rechte“ und verlinkt „Paket zuordnen“ in die App „Rollen & Rechte“,
+mit der Gruppe vorbelegt. Die App 0.5.0 listet die Teams unter „Gruppen“. Keine
+neue Entscheidung nötig: Die Abbildung pflegt der Mandanten-Admin (RFC-0045).
+Plattform 0.1.457.

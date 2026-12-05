@@ -1,9 +1,11 @@
 # oaap.core.authorization — Business Authorization
 
 - **ID:** `oaap.core.authorization`
-- **Version:** 0.5.3 (the confirmation of §2.10 may also be the tick of a tenant
-  build, RFC-0055 §14 item 4)
-- **Previous versions:** 0.5.2 (the operator's confirmation of §2.10 may also be given in the
+- **Version:** 0.6 (**teams**, §2.14: identity names the tenant's teams with what
+  each team's realm group gives -- `GET /internal/authz/teams` and the verb `teams`
+  at the admin door; RFC-0131 §12)
+- **Previous versions:** 0.5.3 (the confirmation of §2.10 may also be the tick of a tenant
+  build, RFC-0055 §14 item 4), 0.5.2 (the operator's confirmation of §2.10 may also be given in the
   portal's store, by a `server_admin` -- judged by the host from the actor's record), 0.5.1 (a delegate finds one person by exact name, §2.12; the reference
   client keeps no empty answer, §2.4; RFC-0067 D7, D8), 0.5 (**delegation**, §2.12: `may_grant` is enforced at a door
   where the signed assertion proves the person; **agents**, §2.13: a machine principal
@@ -286,8 +288,8 @@ of §2.4 cannot be used here.
 
 **The door.** `/authz/admin/<verb>` on the gateway path `/authz/*`, mirroring
 `/internal/authz/<verb>` for `declarations`, `roles`, `collections`,
-`assignments`, `mappings` and the two `retire` verbs, and adding three reads for a
-surface:
+`assignments`, `mappings`, `teams` (0.6, §2.14) and the two `retire` verbs, and
+adding three reads for a surface:
 
 | verb | path | |
 |---|---|---|
@@ -475,6 +477,32 @@ again and no secret was printed. Creating a principal or a key stays with
 `tenant_admin` and `server_admin` (RFC-0027 D4); a delegate may assign to an existing
 agent under §2.12.
 
+### 2.14 Teams (0.6, RFC-0131 §12)
+
+A team of the tenant (RFC-0131, made on the portal page „Organisation“) has the
+realm group `/Teams/<slug>`. Mapping a collection to it was possible since 0.2
+(§2.9) -- but nothing named the teams, so the path was typed by hand.
+
+`GET /internal/authz/teams` (and `GET /authz/admin/teams` at the door of §2.10)
+answers, for the caller's tenant as §2.6 decides it (a `tenant_admin` their own,
+a `server_admin` names it):
+
+```json
+{"teams": [{"slug": "vertrieb", "title": "Vertrieb", "group": "Teams/vertrieb",
+            "group_state": "made", "collections": ["Paket Lesen"]}]}
+```
+
+- `group` is in the form a mapping stores (no leading slash), so a team and the
+  mapping that gives its right never disagree about the name.
+- `group_state` is what the platform recorded when it made the group (`made`,
+  `present`, `none`, `failed`).
+- `collections` are the names of the tenant's collections that a mapping of the
+  tenant gives to that group. A mapping or a collection of another tenant never
+  counts, even in a state that should not exist.
+- Read only. Identity reads the teams from the tenants file, which it never
+  writes. **No members:** the realm keeps them (RFC-0131 D1). Who is in the group
+  gets the collection at their next sign-in, as for every mapping (§2.9).
+
 ## 3. Configuration
 
 None on the node. The instance receives `OAAP_AUTHZ_URL` and
@@ -590,6 +618,17 @@ Draft. Stages 1 and 2 of RFC-0045 (declaration; roles, collections, assignments,
 `effective`, client; first consumer `partnerverwaltung`), stage 3 (provider groups, 0.2),
 the administration door and `retire` (0.3, RFC-0045 A7), setup from the
 declaration (0.4), delegation and agents (0.5, RFC-0067). Nothing of §2.8.
+
+## Deutsche Zusammenfassung (0.6: Teams)
+
+Jedes Team des Mandanten (RFC-0131, Seite „Organisation“) hat im Realm die Gruppe
+`/Teams/<kurzname>`. Ein Berechtigungspaket daran zu hängen ging schon seit 0.2,
+nur kannte niemand die Teams. Jetzt nennt Identity sie: `GET
+/internal/authz/teams` und an der Verwaltungs-Tür `teams`. Die Antwort enthält
+je Team Kurzname, Titel, Gruppe (in der Form, wie eine Abbildung sie speichert),
+den Zustand der Gruppe und die Pakete, die sie gibt. Nur lesen, nur der eigene
+Mandant, keine Mitglieder. Die Mitglieder führt der Realm. Wer in der Gruppe ist,
+bekommt das Paket bei seiner nächsten Anmeldung.
 
 ## Deutsche Zusammenfassung (0.5: Weitergabe und Agenten)
 
