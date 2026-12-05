@@ -381,3 +381,35 @@ einspielen“; der Auftrag geht über den Spool in denselben Lauf wie die
 Kommandozeile. Auf oaap-test über den echten Spool gemessen: gestartet,
 Fortschritt sichtbar, nach 425 s fertig, alle Container zurück. Damit sind alle
 Stufen gebaut; offen bleibt ein erster Lauf auf dem raspberrypi.
+
+## 13. The raspberrypi (D9) and the Docker tick through the portal (2026-12-05)
+
+- **raspberrypi, first run (0.1.430):** apt refused the whole run —
+  „Packages need to be removed but remove is disabled“. One library
+  transition (`libcamera0.7` → `libcamera0.8`) needed a removal, and
+  `install --only-upgrade --no-remove` stops at the first one: 122 packages
+  were held back because of one. Pre-filtering with apt's `upgrade`
+  simulation did not help, because `install` pulls kept-back packages back
+  in as dependencies.
+- **Changed (reference 0.1.433, `oaap.core.updates` 0.17):** the run is
+  `apt-get upgrade --with-new-pkgs`. It still never removes anything, and
+  apt keeps back what would need a removal. The result names those
+  packages and the package that would go, and a person decides at the
+  machine (`apt full-upgrade`). Without the Docker tick, Docker is pinned
+  for this one run (a temporary preferences.d), not by a hold that could
+  outlive a crash.
+- **raspberrypi, measured:** 110 packages including the six Docker
+  packages and kernel 6.18.65 were installed in 683 s. 18 were kept back
+  because of `libcamera0.7`. All 4 containers ran again, and a reboot is
+  waiting for the node's reboot planning. Disk went from 51 % to 54 %.
+- **Docker tick through the portal (oaap-test, 0.1.432):** „Jetzt
+  einspielen“ with the tick, sent through the live portal with the
+  gateway's identity headers, ran the spool order `upgrade`
+  `{docker: true}`. `docker-compose-plugin` went 5.8.0 → 5.8.1.
+- **Not measured:** a click in a real browser session (Jörg).
+
+**Deutsch:** Am Pi brach der erste Lauf ganz ab, weil ein einziges Paket
+hätte entfernt werden müssen. Seit 0.1.433 läuft `apt-get upgrade`: Es
+entfernt weiterhin nie etwas, hält solche Pakete aber zurück und nennt sie.
+Am Pi kamen so 110 Pakete samt Docker und neuem Kernel durch, 18 blieben
+zurückgehalten. Den Docker-Haken im Portal habe ich auf oaap-test gemessen.
