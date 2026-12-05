@@ -1,7 +1,7 @@
 # oaap.net.remote-access — A Person Inside One Instance Network, For a While
 
 - **ID:** `oaap.net.remote-access`
-- **Version:** 0.5
+- **Version:** 0.6
 - **Maturity:** draft (0.1: the access object, its lifecycle, the
   tenant audit trail and the portal card — no traffic yet. 0.2: the
   port forward of §4 — a `forward` access carries real bytes. 0.3
@@ -30,7 +30,9 @@
   fence is not, by itself, a decision to offer this from the portal.
   §4's port forward was unaffected throughout: it does not route into
   a bridge, it dials into one via `docker network connect`, which none
-  of this restricts.)
+  of this restricts. **0.6 (2026-12-05, reference 0.1.435): the
+  apparatus comes back after a reboot on its own** — the minute's
+  `access sweep` rebuilds it, §5.1d.)
 - **Based on:** RFC-0044 (the object, D1–D10, §4 the port forward, §5
   the WireGuard peer), RFC-0038 (the diagnosis window and its sweep —
   the pattern this capability's lifecycle copies exactly, D2 there),
@@ -624,21 +626,39 @@ is measured on a real node.
   profile** (D4, RFC-0011 implementation note) — never as a side
   effect of anything a tenant does.
 
-## 9. What 0.5 explicitly does not do
+### 5.1d Back after a reboot without anyone opening an access (0.6)
+
+The gap §5.1c left: nothing brought an instance's apparatus back on its
+own. Since reference 0.1.435 the minute's `access sweep`
+(`oaap-instance-watch`, which already closes expired accesses) does it:
+for every instance with an open, unexpired `wireguard` access whose
+namespace does not exist, it calls the same rebuild as §5.1c — same
+external port, same WAN index and bridge address from the state file,
+every open peer re-added and fenced against the gateway address of
+**now**. Three conditions, each a lesson of §5.1c:
+
+1. **Only with a state file.** Without one a rebuild would allocate a
+   new port and silently invalidate every `.conf` already handed out;
+   such an instance is left alone (the operator closes and reopens).
+2. **Only once the gateway has an address on the instance network.**
+   Right after a boot the containers are still starting; the sweep
+   tries again the next minute.
+3. **A failed rebuild never fails the sweep**; it is printed, and
+   tried again the next minute. A rebuild that worked is written to the
+   tenant's log as `access.rebuilt`.
+
+Tested without a node (`test_fleet_cmd_stage2.py` F, including a
+mutation that drops condition 1); a real reboot of oaap-test with an
+open peer is the measurement of record (CURRENT_STATE).
+
+## 9. What 0.6 explicitly does not do
 
 - **No portal issuance of a WireGuard `.conf`.** The command line is
   the only door (§7) — a deliberate, not accidental, gap: a fence that
   is now measured working is not, by itself, a decision to offer this
   from the portal. That remains a separate, later question.
-- **No automatic reconciliation after a reboot** (§5.1c) — the
-  apparatus itself, and the addressing/identity a peer already holds a
-  `.conf` for, do survive a reboot correctly (measured); but nothing
-  brings an instance's apparatus back on its own. A peer that was
-  already connected before the reboot stays unreachable until SOME
-  access is opened for that instance again — there is no boot-time or
-  periodic trigger yet, and deciding where one would live (a systemd
-  unit, `oaap update`'s migration step, `access sweep`) is a separate,
-  later question.
+- ~~No automatic reconciliation after a reboot~~ — closed in 0.6,
+  §5.1d (the minute's `access sweep`).
 - **Not measured against a real OUTSIDE peer** — every measurement so
   far, including the third (§5.1c, a real `wg-quick` client), used a
   namespace on the SAME node standing in for "outside," to control
@@ -904,3 +924,12 @@ anderen Gerät aus (alle drei Messungen simulierten „außen" bisher im
 selben Knoten), Namensauflösung für Peers (D6), Warnung vor
 Adressüberlappung mit Heimnetzen, Portal-Ausgabe der `.conf`, QR-Code.
 Gerätezugang (D9) bleibt ein eigenes Objekt.
+
+**0.6 (05.12.2026, Referenz 0.1.435):** Diese Lücke ist geschlossen. Der
+minütliche Aufräumlauf (`access sweep`) baut die Apparatur einer Instanz
+mit offenem WireGuard-Zugang nach einem Neustart selbst wieder auf:
+gleicher Port, alle offenen Peers, gefesselt gegen die heutige
+Gateway-Adresse. Er tut das nur mit Zustandsdatei, damit keine `.conf`
+ungültig wird, und erst, wenn das Gateway eine Adresse hat. Ein
+Fehlschlag wird in der nächsten Minute erneut versucht, ein Erfolg steht
+als `access.rebuilt` im Protokoll des Mandanten (§5.1d).

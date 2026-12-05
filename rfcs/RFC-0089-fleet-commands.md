@@ -2,7 +2,8 @@
 
 - **Status:** **Accepted (2026-11-16, D1–D6 as recommended — Jörg: „Weiter
   wie empfohlen“).** **Stage 1 built 2026-12-05** (reference 0.1.431,
-  `oaap.events.broker` 0.7), §7.
+  `oaap.events.broker` 0.7), §7. **Stage 2 built 2026-12-05** (reference
+  0.1.435), §8.
 - **Date:** 2026-11-16
 - **Authors:** Jörg (the need: reboot, backup, later a service portal for
   tenant owners, "on the same event-broker path the health data comes to
@@ -262,6 +263,63 @@ subscribes its own filter and acknowledges nothing; re-measured on
 oaap-test, a ping sent right after `enable` answered in 30 s. Commands stay
 enabled on oaap-test and oaapx01 (ping, status.send).
 
+## 8. Stage 2 as built (2026-12-05)
+
+Reference 0.1.435. All five verbs of §2.3 stages 1–2 run; which ones a
+node takes is still its own list (§2.4, default `ping`, `status.send`).
+
+| Verb | What the node does | Answer |
+|---|---|---|
+| `status.send` | forgets the digest of the last status sent, so the publish of the same run sends it | `done` |
+| `backup.run` | `systemctl start --no-block oaap-backup.service` — the nightly unit, its lock, its record | `accepted` at once, then `done`/`failed` from `backup-last.json` |
+| `reboot.plan` | a hand-made plan as `oaap node care reboot at` (RFC-0069 2.7.1), urgency `care`, `via: command <id>` | `done` with the time |
+| `reboot.cancel` | the stored plan cleared, as by hand | `done` (also: „Kein gespeicherter Plan.“) |
+
+Where it differs from or adds to §2:
+
+- **A result that comes later.** `backup.run` takes minutes; the sender
+  runs every minute with a 20-second budget. So the host's action
+  returns *later*: the node answers `accepted` with a sentence, keeps the
+  command in `command-pending.json` and asks on every run whether the
+  backup record has moved past the moment it was started. Then it sends a
+  second answer, `done` (size, downtime, duration) or `failed` (the
+  backup's own reason); after four hours without a result, `failed`. The
+  hub shows the last state per id (§2.5), so `accepted` turns into
+  `erledigt`. A backup already running is followed, not started twice;
+  the run of last night is never taken for the result.
+- **`reboot.plan` never sooner than 24 h** (D4 read strictly): a shorter
+  lead, or `now`, is answered `failed` — that is the act of a person on
+  the node (`--critical`, `now` stay CLI-only). `at` is
+  `YYYY-MM-DD HH:MM` on the node's clock, `reason` is required, at most
+  200 characters; the hub (`make`) and the node (`judge`) check the same
+  rule, so a signed command with a bad `at` is refused by the node. The
+  plan is announced exactly like one by hand (tenant logs, inboxes,
+  broker), naming the hub and the person; protections hold it.
+- **The host's verbs are handed to the sender** as plain callables
+  (`appctl.fleet_cmd_actions`); the sender knows no backup and no reboot.
+  A verb accepted but without an action answers `failed`, never silence.
+- **CLI:** `oaap fleet command send <node> reboot.plan --at 'YYYY-MM-DD
+  HH:MM' --reason "…"`, `… reboot.cancel [--reason "…"]`; `--wait` shows
+  `angenommen` and keeps waiting for the final answer.
+- **The hub's command view (§5 stage 2) is the card „Kommandos“ on the
+  portal page „Flotte“** (server_admin only), not a separate FleetView:
+  per node with a key, when it was last seen and the verbs it accepts
+  (from `alive.commands`), a button only for those, „Neustart planen“
+  with time and reason, the verbs it does not accept named with „only
+  the node can switch them on“; the last 30 commands with their state.
+  On every node the same card lists its own accepted verbs with a toggle
+  (§2.4) and the last commands received. The host writes
+  `apps/fleet-command-view.json` every minute (no secret); a click goes
+  through the spool (`fleet-command`) and the host judges the role again.
+  **Enabling and carrying the key stay at the command line**: the key
+  text is the secret and is never on a page.
+
+Tested without a broker: `test_fleet_cmd.py` (stage-2 block: status
+sent again, `accepted` then `done`, no third answer, the four-hour limit,
+a verb without action) and `test_fleet_cmd_stage2.py` (the host's
+actions, the card, the view without secrets); mutations of the status
+reset, the time limit and the 24-hour rule each turn a check red.
+
 ## Zusammenfassung (deutsch)
 
 **Kommandos auf dem Flottenweg zum Knoten.** Heute fließen Gesundheitsdaten
@@ -313,3 +371,17 @@ Echter Weg gemessen über die Zentrale oaap-demo: Ping an oaap-test in
 nach dem Freischalten ging verloren, weil die Sitzung beim Broker erst mit
 dem nächsten Senden entstand. Ab 0.1.434 legt `enable` sie sofort an,
 nachgemessen: 30 s.
+
+**Stufe 2 gebaut (05.12.2026, Referenz 0.1.435), §8:** Alle fünf Verben
+laufen: `status.send`, `backup.run`, `reboot.plan`, `reboot.cancel` und
+`ping`. `backup.run` startet die nächtliche Sicherungseinheit und
+antwortet sofort mit „angenommen“. Das Ergebnis (Größe, Ausfall, Dauer
+oder der Fehlergrund) folgt als zweite Antwort, spätestens nach vier
+Stunden als „fehlgeschlagen“. Ein Neustart per Kommando ist ein Plan wie
+von Hand, mindestens 24 Stunden voraus und nie „kritisch“. Er wird mit
+Zentrale und Person angekündigt, und der Schutz einer Instanz gilt.
+Im Portal gibt es auf der Seite „Flotte“ die Karte „Kommandos“, nur für
+den Server-Admin. Die Zentrale hat dort Knöpfe je Knoten, aber nur für
+die Verben, die der Knoten annimmt, und eine Liste der letzten
+Kommandos. Jeder Knoten hat dort seine eigene Liste zum Umschalten.
+Einschalten und Schlüssel tragen bleiben an der Kommandozeile.
