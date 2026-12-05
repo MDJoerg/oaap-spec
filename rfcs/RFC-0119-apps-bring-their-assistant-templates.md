@@ -15,6 +15,8 @@
   **Stage 3b built and measured 2026-11-22 (§15):** reference 0.1.345, `oaap.core.tenant` 1.26,
   mcp-gateway 0.43.0 (`oaap.ai.mcp-gateway` 0.38), `vorgaenge` 0.19.0 (template 2.0.0); with it a
   correction to 3a (`commands: true`, §15).
+  **3c D15 built and measured 2026-12-05 (amendment at the end):** reference 0.1.441
+  (template `arbeitsueberblick` 1.0.0), mcp-gateway 0.54.0 (`oaap.ai.mcp-gateway` 0.46.0).
   The facts in §1 were read the same day in `platform/recipes/hilfe-assistent.json`,
   `appctl.py` (`docs_publish_instance`, `SHIPPED_RECIPE_DIR`, `tenant_recipe_path`), the
   manifests of `oaap-apps/apps/*/oaap-app.yaml`, `oaap.ai.mcp-gateway` 0.35 §3.9e and
@@ -805,3 +807,27 @@ beginnen rot, das Profil des Chats reichte bis gelb, darum lehnte das Gateway in
 ab. 1.1.0 fragt die Ampel jetzt ab, ohne Vorgabe und ohne Vorschlag; eine von Hand gesetzte Ampel
 gilt. In bec steht twin von Hand auf gelb. Auf oaap-test 8 von 8. Nicht gemessen: ein Gespräch im
 echten Chat.
+
+**Amendment 2026-12-05 -- 3c, a template over several apps (D15):** reference 0.1.441 ships
+`recipes/arbeitsueberblick.json` 1.0.0: vorgaenge and projekt in ONE view, read only. Its needs
+are `vg`, `pj`, `tools` (mcp-gateway from 0.54.0), `models`, `chat`. Per source a `refresh` and a
+`server_light` with its own light parameter and **no default** (D16 amended: the platform proposes
+no light for a source). The view's tools are a list `[{"server": "{vg_key}", "effect": "read"},
+{"server": "{pj_key}", "effect": "read"}]` -- the new list entry of mcp-gateway 0.54.0 that stands
+for every reading tool of a server; writing tools never enter. A finding while building:
+`_app_server_lights` knew only the need `source` of an app template, so a source named
+`{vg_key}` was never looked up and a light set by hand would have been asked again; it now
+resolves `{<need>_key}` to that need's instance, and a constant light (`green` in the help
+template) asks nothing. Test `test_recipe_arbeitsueberblick` (12, mutation red) also checks that
+no shipped template gives a source light a default. Measured on `oaap-test` (tenant `rzt`, with
+vorgaenge 0.24.0 and projekt 0.3.2 installed for it): preview asks both lights, proposes none;
+run with yellow/green -> view with the 5 reading tools of vorgaenge (+ its MCP App resource) and
+the 2 of projekt, no `create_case`/`comment_case`; lights set per source; a second preview has
+nothing to do; rolled back (view gone, lights red again). Not measured: a session in the chat in
+the browser (scenario R18). With D15 the open part of stage 3 is 3d.
+
+*Deutsch:* Die erste Vorlage über mehrere Apps ist gebaut: „Arbeitsüberblick“ liest Vorgänge und
+Projekte in einer Sicht, nur lesend. Die Ampel jeder Quelle wird einzeln gefragt, ohne Vorschlag;
+von Hand gesetzte Ampeln gelten. Dabei gefunden und behoben: Die Ampel einer Quelle wurde nur bei
+App-Vorlagen nachgeschlagen. Auf oaap-test im Mandanten rzt gemessen und zurückgebaut. Offen
+bleibt 3d.

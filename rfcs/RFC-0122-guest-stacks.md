@@ -8,6 +8,10 @@
   were read the same day in the specs; the Portainer facts in §1.2 come from a
   web search the same day, partly from third-party guides, and from memory —
   each line says which. What was **not** read or measured is listed in §1.4.
+  **Stage 1 built 2026-12-05 (in part):** reference 0.1.440/0.1.441, specified in
+  [`oaap.apps.stacks`](../spec/oaap.apps.stacks.md) 0.1 -- profile, discovery, adoption,
+  exposures, healing, tiles, the page `/stacks`; measured on oaap-test. Not yet: the
+  package `portainer` and the `portainer` adapter; adoption in the portal (command line only).
 - **Date:** 2026-11-23
 - **Authors:** Jörg (the idea, 2026-11-23: "lieber eine besondere Unterstützung
   für Portainer Stacks bauen anstatt alles selbst zu machen … die Rolle des
@@ -551,6 +555,11 @@ eigenen Realm; danach alles entfernt. Die wichtigsten Befunde:
 **Noch offen aus Stufe 0:** Restore auf einer Maschine, die den Stack nie
 hatte; Nginx Proxy Manager (Stufe 4); eine Gruppenprüfung auf der
 Keycloak-Seite.
+
+**Stufe 1 gebaut (05.12., Referenz 0.1.440/0.1.441, Spec `oaap.apps.stacks` 0.1):** Profil,
+Finden, Übernehmen, Freigeben, Heilung im Minutenlauf, Kacheln mit Hinweis, Seite `/stacks`;
+auf oaap-test gemessen. Noch offen aus Stufe 1: Paket und Adapter `portainer`, Übernehmen im
+Portal (bisher nur Kommandozeile).
 
 **Stufen (§11).** 0 Messen auf oaap-test · 1 Übernehmen und Freigeben, Paket
 `portainer` · 2 Sicherung · 3 Beobachtung · 4 vorhandene Installation und
