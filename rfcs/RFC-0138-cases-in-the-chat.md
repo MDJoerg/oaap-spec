@@ -1,7 +1,8 @@
 # RFC-0138: Cases in the Chat — Feedback, a Desk and Decisions on the Go
 
 - **Status:** **Accepted (2026-11-27)** — D1–D8 decided by Jörg, all as
-  recommended (§9). Nothing built.
+  recommended (§9). **Stages 1–3 built (2026-12-05, §10):** vorgaenge 0.24.0,
+  chat 0.31.0, reference 0.1.428.
 - **Date:** 2026-11-27
 - **Authors:** Jörg (the need: cases are no longer only feedback from the
   chat; the multi-agent scenarios run on them too; the cases a person is
@@ -218,6 +219,27 @@ Decided 2026-11-27 by Jörg: **all as recommended**.
   and a second confirmation** (§4).
 - **D8 — Order of the tiles?** Recommended: **as in §3.1**, the decision first.
 
+## 10. Stages 1–3 built (2026-12-05)
+
+- **vorgaenge 0.24.0:** `desk.py` (pure: tiles, lists, card actions from the
+  app's own rules); `GET /platform/cases/desk` (figures), `/list`
+  (`tile`/`queue`/`kind`), `/<number>` (card); `POST /<number>/<action>`
+  with JSON, same origin, the action set `comment`, `status`, `rolle` (take
+  over), `freigabe`, `rat` -- all through `case_act`, the same function the
+  case page's form uses, so the desk cannot allow what the page refuses.
+  Stale after `VORGAENGE_DESK_STALE_DAYS` (default 5, 1–60). MCP tool
+  `my_desk` (read-only, `all_areas` only for tenant admins).
+- **Gateway (reference 0.1.428):** `/platform/cases/desk(/*)` routed like
+  `/platform/feedback`; cases block format 14.
+- **chat 0.31.0:** the old view is „Feedback“ (`#feedback`); „Vorgänge“
+  (`#vorgaenge`) is the desk, shown only when the desk says `works` (D6;
+  a reporter landing on `#vorgaenge` gets Feedback). Badge = tile `decide`.
+  An approval shows the plan (tool, target, arguments) and asks once more
+  (D7). The chat decides nothing itself.
+- Tests: `test_desk.py` (62), `test_mcp.py` (seven tools), chat
+  `test_chat.py` (page checks, `node --check`).
+- Not measured: a real person on a node; the phone.
+
 ## Deutsche Zusammenfassung
 
 **Anlass:** Vorgänge sind nicht mehr nur Feedback aus dem Chat; auch die
@@ -257,3 +279,10 @@ Karte inkl. Freigabe, 3 Werkzeug `my_desk` und Zahl am Bereich.
 `#vorgaenge` wird der Schreibtisch (D3), eigene Bereiche mit Schalter „alle“
 (D4), 5 Tage ohne Bewegung (D5), Bereich nur für Bearbeitende (D6), Freigabe
 im Chat mit zweiter Bestätigung (D7), Reihenfolge der Kacheln (D8).
+
+**Nachtrag 05.12.2026 -- Stufen 1–3 gebaut:** Vorgänge 0.24.0 hat den
+Schreibtisch (`/platform/cases/desk`: Kacheln, Listen, Karte, Aktionen über
+dieselbe Funktion wie die Seite des Vorgangs) und das MCP-Werkzeug `my_desk`.
+Der Chat 0.31.0 zeigt „Feedback“ und „Vorgänge“ getrennt, mit einer Zahl für
+„bei mir zur Entscheidung“. Eine Freigabe zeigt den Plan und fragt noch
+einmal. Die Plattform 0.1.428 leitet die neue Tür weiter.

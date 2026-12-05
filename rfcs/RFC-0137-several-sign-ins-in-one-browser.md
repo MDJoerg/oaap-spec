@@ -251,6 +251,19 @@ from this RFC):** `external.caddy` stays "stale" for
 file and reloads the gateway once more. Harmless, to be fixed in the check.
 Not measured: a provider (realm) sign-in beside a local one; a phone.
 
+## 10. Stage 2 built (2026-12-05, reference 0.1.428)
+
+- identity: `GET /auth/signins` -- this browser's own sign-ins (user,
+  display name, place title, place URL, `current` by `_pick`), the one in
+  use first; 401 without one; a terminal has none. `whoami` keeps its rule 3
+  (no tenant) and only names the link (`links.signins`).
+- The app frame (`static/app.js`) and the portal's user menu read it when
+  the menu opens: „Auch angemeldet“ with links, „Weiteres Konto anmelden“,
+  and „Überall abmelden“ (POST `all=1`) when there is more than one.
+- F1 (§9) was already closed on 2026-11-28 (the check knows the coupling
+  strips and the gate's `copy_headers`).
+- Tests: `test_several_sign_ins.py` (+8).
+
 ## Deutsche Zusammenfassung
 
 **Problem:** Alle Mandanten unter dem Knotennamen (auf oaapx01 also pxx, csa,
@@ -277,3 +290,8 @@ Benutzermenü.
 (D2), für Knotenseiten die zuletzt benutzte (D3), Mitgliedskonto vor
 server_admin (D4), höchstens 8 (D5), Abmelden je Ort plus „Überall abmelden“
 (D6), Terminals bleiben bei einer Anmeldung (D7).
+
+**Nachtrag 05.12.2026 -- Stufe 2 gebaut (0.1.428):** Das Benutzermenü
+in Portal und App-Rahmen zeigt die anderen Anmeldungen dieses Browsers als
+Verweise, dazu „Weiteres Konto anmelden“ und „Überall abmelden“. Quelle ist
+`/auth/signins`; whoami bleibt ohne Mandant.
