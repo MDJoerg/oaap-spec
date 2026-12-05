@@ -1,10 +1,12 @@
 # oaap.apps.stacks — Guest Stacks: Found, Adopted, Exposed
 
 - **ID:** `oaap.apps.stacks`
-- **Version:** 0.6
-- **Maturity:** draft. 0.6 is RFC-0122 stage 5 in part (oaap-reference 0.1.452-0.1.454,
-  §12): mode `hook`, a remote access into one network of a stack, the reading
-  tool `gast_stacks`; templates are not built (RFC-0122 D17). 0.5 is RFC-0122
+- **Version:** 0.6.1
+- **Maturity:** draft. 0.6.1 opens and closes that remote access from the page
+  `/stacks` too (oaap-reference 0.1.455, §12 point 9). 0.6 is RFC-0122 stage 5 in
+  part (oaap-reference 0.1.452-0.1.454, §12): mode `hook`, a remote access into one
+  network of a stack, the reading tool `gast_stacks`; templates are not built
+  (RFC-0122 D17). 0.5 is RFC-0122
   stage 4, what is already there
   (oaap-reference 0.1.450/0.1.451, §11): an existing Portainer registered with a
   token, own names of an exposure, Nginx Proxy Manager read and its ports
@@ -431,7 +433,15 @@ Only an **adopted** stack is watched; a found one gets nothing (RFC-0122
    -- never the open fixes (D13); nobody else, and no bound person. The
    answer carries the mark and says that names, titles, images and
    trouble texts are foreign content (RFC-0122 §10.8).
-9. **Not built.** Templates in Portainer's format (RFC-0122 §9): a
+9. **From the page (0.6.1).** On `/stacks` each adopted stack lists its
+   open accesses with a close button and opens a port forward to one of its
+   services -- the `server_admin` only, the same `access_open` with every
+   check it makes. The page opens a forward and nothing else: the host
+   ignores any shape the request names, so WireGuard stays at the machine
+   (`oaap.net.remote-access` §9, the peer's file is shown once and does not
+   belong in a browser). Closing from the page closes an access of THAT
+   stack only. Measured on oaap-test (RFC-0122 §1.7 M23).
+10. **Not built.** Templates in Portainer's format (RFC-0122 §9): a
    template of type stack points at a Git repository; where OAAP publishes
    its Compose files is RFC-0122 D17, open. A `hook` that runs longer
    than 900 s is cut off at the client; whether the process inside the
@@ -566,6 +576,13 @@ WireGuard. WireGuard wird abgelehnt, solange ein fremder Container im Netz
 hängt. Wird der Stack abgegeben, schließen seine Zugänge. **Chat:** Die Quelle
 `lage` hat das lesende Werkzeug `gast_stacks`. Der server_admin sieht
 Abbilder und Sicherung, der tenant_admin Zustand und Freigaben, sonst niemand.
+**Seit 0.6.1 (0.1.455)** öffnet und schließt die Seite `/stacks` diesen
+Fernzugang auch: Jeder übernommene Stack zeigt seine offenen Zugänge mit
+„Schließen“ und öffnet eine Port-Weiterleitung zu einem seiner Dienste. Das
+darf nur der server_admin. Die Seite öffnet nur Weiterleitungen; WireGuard
+bleibt an der Maschine, weil die Datei für den Partner genau einmal gezeigt
+wird und nicht in einen Browser gehört. Schließen geht nur für Zugänge dieses
+Stacks.
 **Offen:** Vorlagen (D17: wo die Compose-Dateien veröffentlicht werden), ein
 Scanner mit Schweregraden (D12), Anmeldung in Portainer über den
 Anmeldedienst.
