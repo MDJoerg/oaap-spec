@@ -8,7 +8,8 @@
   first owner goes into the team's realm group once); reference 0.1.456,
   bookstack 0.3.1; measured on `oaap-test`. **Rights for a team (2026-12-05, §12):**
   identity names the teams and what their group gives, the page shows it and links
-  to „Rollen & Rechte“; reference 0.1.457, rollen-rechte 0.5.0.
+  to „Rollen & Rechte“; reference 0.1.457/0.1.458, rollen-rechte 0.5.0; measured on
+  `oaap-test`.
 - **Date:** 2026-11-25
 - **Authors:** Jörg (the need, 2026-11-25: "wenn ich jetzt für das Unternehmen
   oder für einzelne Teams eine eigene Organisation anlegen würde … Das
@@ -285,6 +286,21 @@ decision 2):**
 "for which customer"; a collection that needs a context still cannot be mapped
 (§2.9). The members are the realm's; who joins gets the package at the next
 sign-in, who leaves loses it then.
+
+**Measured on `oaap-test` (ws375, reference 0.1.458, rollen-rechte 0.5.0 as
+`ws375-rechte`):**
+
+| step | result |
+|---|---|
+| a collection from `chat`'s template „Assistenten des Teams benutzen“ to `/Teams/doku` | refused: it needs a context (`team`) -- the limit above, as designed |
+| collection „Doku liest Buchladen“ (cap-bookshop, viewer) to `/Teams/doku` | mapped |
+| page „Organisation“ as ws375-ta | column „Rechte“: Dokumentation „Doku liest Buchladen“, the other teams „keine“; „Paket zuordnen“ per team to `https://rechte.ws375.<node>/mappings/new?group=Teams/<slug>` |
+| first run (0.1.457) | no link: the instance has no own name, only the automatic address -- fixed in 0.1.458 |
+| „Rollen & Rechte“ through the real admin door, as ws375-ta | „Teams des Mandanten“ with the four teams, the mapping named „Dokumentation“; the form filled with `Teams/doku` and the teams' groups offered |
+
+**Not measured:** a real sign-in of anna375 that turns the mapping into an
+assignment (the sync at sign-in is older and tested, §2.9); the pages in a
+browser.
 
 ## Deutsche Zusammenfassung
 
