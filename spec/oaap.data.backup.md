@@ -1,8 +1,10 @@
 # oaap.data.backup — Platform Backup & Restore
 
 - **ID:** `oaap.data.backup`
-- **Version:** 0.7
-- **Maturity:** draft (0.7: archives are named by the node's **alias** once set, the manifest carries `alias`/`place`, a restore names the alias it brought -- 2.2/2.3, RFC-0082 stage 1; 0.6: a **tenant's backup class** -- node / own / none, its own archive on its own timer, one backup at a time -- 2.7, RFC-0081 stage 2; 0.5: the node's **backup class** and leaving **test instances** out -- 2.6, RFC-0081 stage 1; 0.4.2: nothing writes into `apps/` while the copy runs -- 2.2; 0.4.1: the node archive does not stop an excluded
+- **Version:** 0.8
+- **Maturity:** draft (0.8: **one instance back** from a tenant or node
+  archive into the same instance, the data of before kept beside it, refused
+  when the disk would fill -- 2.8, RFC-0110 B1; 0.7: archives are named by the node's **alias** once set, the manifest carries `alias`/`place`, a restore names the alias it brought -- 2.2/2.3, RFC-0082 stage 1; 0.6: a **tenant's backup class** -- node / own / none, its own archive on its own timer, one backup at a time -- 2.7, RFC-0081 stage 2; 0.5: the node's **backup class** and leaving **test instances** out -- 2.6, RFC-0081 stage 1; 0.4.2: nothing writes into `apps/` while the copy runs -- 2.2; 0.4.1: the node archive does not stop an excluded
   tenant's containers -- their data is not copied, so they need not stand
   still; found 2026-10-23 when the operator's own desktop was restarted
   at 02:30 every night with a script running in it; 0.4 implements RFC-0029 D5 and D5b: an archive of
@@ -406,6 +408,37 @@ go.
   [--keep N] [--keep-max N] [--reason ...]`; without options it shows the
   class and the last run. `oaap backup status` lists own tenants.
 
+### 2.8 One instance back (0.8, RFC-0110 finding B1)
+
+`oaap backup restore-instance <instance> [--from <archive>] [--yes]
+[--drop-previous]` brings ONE existing instance back to the state of an
+archive. Without `--from` it lists the archives under the backup target
+(the tenant's own directory and the node's), newest first; with `--from`
+it shows the plan; only `--yes` does it.
+
+- **Into the same instance only:** the archive's registry (a tenant
+  archive's `tenant-registry.json` or a node archive's
+  `apps/registry.json`) must name the instance with the **same id and
+  tenant**, so the data goes back into its own directory. An instance
+  removed and installed anew is refused, as is another app. Never a merge.
+- **Versions:** data of a newer app version than the installed one is
+  refused; older data is allowed — the app migrates it at start, as after
+  an update (said in the plan).
+- **Room:** refused unless the archive's bytes for the instance plus
+  1 GiB are free and the disk is at most 90 % full afterwards.
+- **What happens:** the instance's containers stop, its directory
+  (including `instance.env`) is renamed to `<dir>.vor-ruecksicherung`,
+  the archive's subtree is unpacked, the containers are recreated. If the
+  unpacking fails, the directory of before comes back. One copy per
+  instance: a second restore replaces it; `--drop-previous` deletes it.
+  Tenant audit `instance.restored`.
+- A test instance is not in the node archive (2.6); its tenant archive
+  has it — the plan says "holds no data" rather than restoring nothing.
+- Measured 2026-12-05 on oaap-test with BookStack (`vuebung-vuebung-wiki`,
+  tenant archive 5.4 MB): a page changed after the backup had its old text
+  and one revision again, a book made after it was gone, the image read;
+  37 s in all.
+
 ### 2.5 Relocation procedure
 
 The documented Umzug flow, built from the two operations above:
@@ -582,4 +615,16 @@ Mandanten **nicht** an — seine Daten werden nicht kopiert, also müssen
 sie auch nicht stillstehen. Gefunden am 23.10.2026: Jörgs Desktop
 (`joerg-desk`, Mandant `joerg`, ausgenommen) wurde jede Nacht um 02:30
 neu gestartet, mitten in einem laufenden Skript.
+
+## Deutsche Zusammenfassung (Nachtrag v0.8)
+
+Eine Instanz einzeln zurücksichern: `oaap backup restore-instance
+<instanz> --from <archiv> --yes`. Ohne `--yes` zeigt der Befehl nur den
+Plan, ohne `--from` die passenden Archive. Zurück geht nur dieselbe Instanz
+(gleiche Kennung, gleicher Mandant) aus einem Mandanten- oder Knotenarchiv.
+Daten einer neueren App-Version lehnt er ab. Er lehnt auch ab, wenn danach
+nicht mindestens 1 GB frei bliebe oder die Platte über 90 % voll wäre. Die
+Daten von vorher bleiben als `<verzeichnis>.vor-ruecksicherung` liegen, bis
+`--drop-previous` sie löscht. Gemessen am 05.12. mit BookStack auf
+oaap-test.
 

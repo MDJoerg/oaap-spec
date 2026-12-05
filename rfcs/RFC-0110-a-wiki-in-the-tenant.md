@@ -281,7 +281,10 @@ Report: `oaap-lab/wiki-probe/stufe1-paket.md`.
   with no crash recovery, and page, image, rights and realm sign-in were
   exactly as at backup time; the later book was gone. Finding: the platform
   has no command that restores ONE instance (only a whole node, or a tenant
-  onto an empty node), so this was done by hand.
+  onto an empty node), so this was done by hand. **Closed 2026-12-05**
+  (reference 0.1.432, `oaap.data.backup` 0.8 §2.8): `oaap backup
+  restore-instance`, measured with the same wiki — page, revision, image
+  as at backup time, the later book gone, 37 s.
 - **Not yet measured:** a tenant build from a profile with `app.setup`;
   sign-out; arm64.
 
@@ -403,3 +406,8 @@ jedem Aufruf aus der Zusicherung (ja); wer das Wiki nie geöffnet hat,
 wird zunächst mit einem Satz abgewiesen; die KI schreibt in den
 Vorschlagsraum; ein Wiki je Mandant; Name `oaap.data.wiki`; in Stufe 1
 das linuxserver-Abbild mit exaktem Tag.
+
+**Nachtrag 05.12.2026:** Befund B1 (keine Rücksicherung einer einzelnen
+Instanz) ist geschlossen. `oaap backup restore-instance` (Referenz
+0.1.432) wurde am selben Wiki gemessen: Seite, Revision und Bild wie zur
+Sicherung, das später angelegte Buch weg, 37 Sekunden.
