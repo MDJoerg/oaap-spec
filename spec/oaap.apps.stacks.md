@@ -1,15 +1,19 @@
 # oaap.apps.stacks — Guest Stacks: Found, Adopted, Exposed
 
 - **ID:** `oaap.apps.stacks`
-- **Version:** 0.3
-- **Maturity:** draft. 0.3 is RFC-0122 stage 2, the backup (oaap-reference
+- **Version:** 0.4
+- **Maturity:** draft. 0.4 is RFC-0122 stage 3, the eye (oaap-reference
+  0.1.447-0.1.449, §10): state and the matter `stack.down`, image age and
+  advisories through the images' reading, the stack in the tenant's twin,
+  the weekly report. 0.3 is RFC-0122 stage 2, the backup (oaap-reference
   0.1.445/0.1.446, §9): the backup set, modes `stop` and `live`, both archives,
   `oaap stacks restore`. 0.2 completes RFC-0122 stage 1 (oaap-reference
   0.1.442-0.1.444): the package `portainer` with the Docker socket
   (`oaap.apps.runtime` 2.46), the reading adapter `portainer` (§8), and
   adoption and exposure from the page `/stacks` (§7). 0.1 (0.1.440/0.1.441)
   was the profile, discovery, adoption, exposures, healing, tiles and the
-  page as a list. The eye (stage 3) is not part of 0.3.
+  page as a list. The vulnerability scanner of RFC-0122 §7 (D12) is not
+  part of 0.4: the advisories are Debian's, read as for an instance.
 - **Based on:** RFC-0122 (D1–D16), RFC-0011 (node profiles), RFC-0008
   (`server_admin`), `oaap.core.gateway` (the site body of an instance, the
   gate), `oaap.core.tenant` (one name space per tenant)
@@ -46,6 +50,13 @@ der Plattform“.
 4. A foreign container without a compose project is listed as a single and
    cannot be adopted in 0.1.
 5. Everything a stack reports is foreign text and is shown as text.
+6. (0.4) A container removed between listing and inspecting -- a short
+   `docker run --rm`, e.g. of the images' reading -- makes `docker inspect`
+   exit 1 while it still prints every other container. The printed list
+   counts; only output that is no list is no answer. (Measured 2026-12-05
+   on oaap-test: before, every guest stack read „nicht mehr da“ while the
+   images were read.) Per service also: exit code, restart count, restart
+   policy, run time of a finished container, the volumes it mounts.
 
 ## 4. Adoption
 
@@ -209,7 +220,69 @@ portal's view file. Measured: within one minute, nobody touching OAAP.
    M10) — and to adopt it again where the node does not know it. Tenant
    audit `stack.restored`.
 
-## 10. Conformance
+## 10. The eye (0.4, RFC-0122 §7)
+
+Only an **adopted** stack is watched; a found one gets nothing (RFC-0122
+§10.4). The eye never starts, stops, pulls or rebuilds anything.
+
+1. **Trouble.** Every minute, in the notifications' step, the node reads
+   Docker's report of the adopted stacks. A service is in trouble when
+   - it does not run (`exited`, `created`, `dead`, `paused`), except a
+     **finished job**: exit code 0 under a restart policy `no` or
+     `on-failure`, after a run shorter than 10 minutes (Docker's
+     `StartedAt` to `FinishedAt`; an unknown run time is trouble). A
+     service without a policy that ran for hours and ended with 0 -- at a
+     reboot, after `docker stop` -- is down, not finished;
+   - it restarts in a loop: Docker says `restarting`, or its restart
+     count grew by 3 or more within 15 minutes (a recreated container
+     starts at 0; a fall is no growth);
+   - it calls itself unhealthy (`Health.Status` = `unhealthy`).
+   An adopted stack without any container is in trouble (`gone`). When
+   Docker gives no answer at all, there is no reading: what was open stays
+   open, nothing opens, nothing closes.
+2. **The matter `stack.down`** (`oaap.core.notifications` 0.23): health,
+   node scope (the `server_admin` keeps the stack, RFC-0122 D13), one per
+   stack, key `stack.down/<project>`, `kurz` = the project. It opens when
+   a service's trouble has held for **3 minutes** (a redeploy recreates
+   the containers in seconds); the time runs on when the word changes
+   (`down` → `restarting`) and starts from zero when the service is fine.
+   The text names the stack, its tenant, each service with its word and
+   a non-zero exit code, and the mark. It closes when no service is in
+   trouble; a stack no longer adopted gets no closing mail.
+3. **The backup's own stop is no outage.** Mode `stop` (§9) sets a hold
+   on the stack (`stacks-hold.json`) before it stops containers and
+   lifts it after the start; while it holds, the stack has no trouble and
+   its time starts again afterwards. A hold older than 2 hours is a
+   crashed copy and counts no more.
+4. **Age and advisories.** The images of the adopted stacks join the
+   images' reading (`oaap.core.updates` 2.9, `images.py`, once a day per
+   distinct reference; `oaap node care images --read` at once). A guest
+   image is foreign: it is its own base, its local digest is compared
+   with upstream's directly ("neuer Stand verfügbar"). The advisories
+   inside are Debian's (RFC-0070), read with no network, read-only, the
+   image's own user; an image without dpkg (Alpine) is "nicht lesbar",
+   never 0. The reading's summary carries them as a block `stacks` per
+   project -- never as an instance: no `advisory.image`, no "Neu bauen".
+5. **The twin.** The tenant reader (`assets` model 0.3.0, RFC-0088) writes
+   each adopted stack into the twin of **its own tenant**, as the node's
+   entry `stack:<project>`: the `stack` (state, light, title), each
+   `container` (service, state; relations `inStack`, `runs`, `mounts`),
+   each `image` (digest, `newer`) and each `volume` (`inBackup`). An
+   image reference's `/` becomes U+2215 in the name (the twin's source
+   key uses `/`); a pinned digest is cut from the name. No count of
+   advisories goes into the tenant's twin (D13). Only where the tenant's
+   asset universe is on (RFC-0088 D2); a retired stack is `removed`.
+6. **The weekly report** (`oaap.core.notifications` 2.9) gets a section
+   *Gast-Stacks* with the mark: the node's report lists every adopted
+   stack with tenant, state and troubles, the images with a newer
+   upstream and the advisories open inside; a tenant's report lists its
+   own stacks with state only (D13). Names are written as text.
+7. **The page and the tile.** `/stacks` shows per adopted stack the
+   troubles and per service the image, "neuer Stand verfügbar" and the
+   open advisories. The tenant's tile says "gestört" while a service of
+   a running stack is in trouble -- never the advisories.
+
+## 11. Conformance
 
 Covered (test `test_guest_stacks`, 0.1, `test_guest_stacks_portainer`,
 0.2, and `test_guest_stacks_backup`, 0.3, each line with a bait):
@@ -224,7 +297,11 @@ the socket grant (only true, only with the profile, only confirmed, never
 a rehearsal, the `server_admin` door); the adapter (names of variables
 only, the order of the tokens on connect). Line 10 (a database stack
 restored onto a node that never had it starts with its data) is a
-measurement on a node, not a test.
+measurement on a node, not a test. 0.4 (`test_guest_stacks_eye`): §10
+points 1–7 -- trouble and the finished job, the restart loop, the grace,
+the hold, the matter's text and its missing close for a retired stack,
+only adopted stacks read, the guest images' own block, the twin's kinds,
+relations and the absent advisory count, the two reports.
 
 ## Deutsche Zusammenfassung
 
@@ -267,6 +344,23 @@ wiederkommt, steht im Protokoll des Mandanten. Das Auspacken eines Archivs
 (Installer, `tenant adopt`) lässt die Stacks liegen. `sudo oaap stacks
 restore <projekt> --from <archiv> --yes` holt Volumes und Pfade zurück,
 überschreibt nie etwas und legt die Definition daneben; neu ausrollen ist
-der Schritt des Betreibers in Portainer. **Offen:** Beobachtung (Stufe 3),
+der Schritt des Betreibers in Portainer.
+
+**Seit 0.4 (0.1.447–0.1.449) auch gebaut: die Beobachtung (Stufe 3, §10).**
+Nur übernommene Stacks. Ein Dienst ist gestört, wenn er nicht läuft, immer
+wieder neu startet (Docker sagt es, oder 3 Neustarts in 15 Minuten) oder
+sich per Health-Check krank meldet; ein Auftrag, der nach kurzem Lauf
+(unter 10 Minuten) mit 0 endet, ist keine Störung. Hält eine Störung 3
+Minuten, meldet der Knoten `stack.down` an den server_admin, eine Meldung
+je Stack; während die eigene Sicherung den Stack angehalten hat, schweigt
+sie. Die Abbilder der Stacks laufen in der täglichen Abbild-Lesung mit:
+„neuer Stand verfügbar“ und offene Debian-Korrekturen (Alpine: nicht
+lesbar). Der Zwilling des Mandanten bekommt Stack, Container, Abbilder und
+Volumes mit ihren Beziehungen, aber keine Korrekturzahl. Der Wochenbericht
+hat einen Abschnitt Gast-Stacks (Knoten: alles; Mandant: nur Zustand). Die
+Kachel sagt „gestört“. Seit 0.1.449 leert ein Container, der zwischen
+Auflisten und Abfragen verschwindet, die Liste nicht mehr (vorher stand
+während der Abbild-Lesung jeder Stack als „nicht mehr da“); antwortet
+Docker gar nicht, bleiben offene Meldungen, wie sie sind. **Offen:** ein Scanner mit Schweregraden (D12),
 Anmeldung in Portainer über den Anmeldedienst, ein vorhandenes Portainer
 anmelden (Stufe 4), Modus `hook` (Stufe 5).

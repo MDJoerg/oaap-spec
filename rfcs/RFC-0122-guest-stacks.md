@@ -21,6 +21,19 @@
   path removed, restored and deployed again from the restored definition -- 5,000 of 5,000
   rows. Still open from §6.4: the restore onto a machine that never had the stack (needs a
   second node on 0.1.446).
+  **Stage 3 built 2026-12-05:** reference 0.1.447-0.1.449, `oaap.apps.stacks` 0.4 §10 and
+  `oaap.core.notifications` 0.23 -- trouble and the matter `stack.down` (3 minutes, not
+  during the stack's own backup), image age and Debian advisories through the images'
+  reading, the stack in the tenant's twin (assets model 0.3.0), the weekly report. Measured
+  on oaap-test: a service stopped (exit 0, no restart policy, ran 32 min) opened
+  `stack.down` 3:01 after it was first seen and mailed it; started again, "Behoben" within a
+  minute; a Debian stack on an image of March 2024 shows "neuer Stand verfügbar" and 8 open
+  advisories, the Alpine images "nicht lesbar"; the twin holds stack, containers, images,
+  volumes with their relations. Found while measuring, fixed in 0.1.449: a container removed
+  between `docker ps` and `docker inspect` emptied the list (every stack "nicht mehr da").
+  **Not built:** a scanner with severities (D12 is still open: Trivy or another, as part of
+  the platform or as a package) -- §7's "count by severity and the names of the critical
+  ones" waits for it.
 - **Date:** 2026-11-23
 - **Authors:** Jörg (the idea, 2026-11-23: "lieber eine besondere Unterstützung
   für Portainer Stacks bauen anstatt alles selbst zu machen … die Rolle des
@@ -572,6 +585,15 @@ Finden, Übernehmen, Freigeben, Heilung im Minutenlauf, Kacheln mit Hinweis, Sei
 auf oaap-test gemessen. **Stufe 1 fertig (05.12., 0.1.442–0.1.444):** Paket `portainer` mit
 Docker-Socket (Laufzeit 2.46), lesender Adapter, Übernehmen und Freigeben auf der Seite
 `/stacks`; auf oaap-test gemessen.
+
+**Stufe 3 gebaut (05.12., 0.1.447–0.1.449, Spec `oaap.apps.stacks` 0.4 §10):** die
+Beobachtung ohne Scanner. Gestörte Dienste (läuft nicht, Neustart-Schleife, krank) melden
+nach 3 Minuten `stack.down` an den server_admin, nicht während der eigenen Sicherung;
+Abbilder laufen in der Abbild-Lesung mit („neuer Stand verfügbar“, Debian-Korrekturen);
+der Zwilling des Mandanten bekommt Stack, Container, Abbilder, Volumes; Wochenbericht mit
+Abschnitt Gast-Stacks. Gemessen auf oaap-test. **Offen: D12** -- welcher Scanner (Trivy?),
+als Teil der Plattform oder als Paket; erst damit Schweregrade und die Namen der
+kritischen Lücken (§7).
 
 **Stufen (§11).** 0 Messen auf oaap-test · 1 Übernehmen und Freigeben, Paket
 `portainer` · 2 Sicherung · 3 Beobachtung · 4 vorhandene Installation und
