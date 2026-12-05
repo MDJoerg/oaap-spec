@@ -4,6 +4,8 @@
   wie empfohlen“).** **Stage 1 built 2026-12-05** (reference 0.1.431,
   `oaap.events.broker` 0.7), §7. **Stage 2 built 2026-12-05** (reference
   0.1.435), §8. **Stage 3 built 2026-12-05** (reference 0.1.436), §9.
+  **Stage 4 built 2026-12-05** (reference 0.1.437, fix 0.1.438; D7–D10 as recommended —
+  Jörg: „Weiter wie empfohlen“), §10. All stages built.
 - **Date:** 2026-11-16
 - **Authors:** Jörg (the need: reboot, backup, later a service portal for
   tenant owners, "on the same event-broker path the health data comes to
@@ -382,6 +384,75 @@ scope question, the host's check, `backup.tenant`, the unit, card);
 mutations of the scope question, the node-verb rule, the grace and the
 tenant check each turn a check red.
 
+## 10. Stage 4 as built (2026-12-05)
+
+The open part of §2.7 and D5 — who issues a tenant command on the hub,
+and what the node's operator allows per tenant — decided as recommended:
+
+- **D7 — The tenant owner is the hub's own tenant_admin.** No new identity:
+  a person with the role tenant_admin of a tenant **on the hub** (the
+  hub's login, the hub's tenant object of RFC-0088 as the anchor). The
+  hub's server_admin **links** that hub tenant to a tenant label on a node
+  (`oaap fleet command link <node> --tenant <label there> --for <tenant
+  here>`, or the card „Kommandos“). Links live on the hub
+  (`fleet/command-links.json`), one tenant here may hold several.
+- **D8 — The node keeps a second list, per tenant.** Beside the accepted
+  list of §2.4, the operator opens tenant verbs for one tenant's owner
+  (`oaap fleet command accept <verb> --tenant <label>`, or the card).
+  Only the four tenant verbs can be opened. A verb must be both accepted
+  and opened. The hub's server_admin is **not** bound by this list —
+  it was the operator's own choice to accept the verb from the hub at all.
+- **D9 — The role travels signed.** A tenant owner's command carries
+  `role: "tenant_admin"` inside the signed body; one of the hub's
+  server_admin carries no role field. So a node of stage 3 still takes
+  the server_admin's commands and refuses the new kind as „unbekannte
+  Felder“ (fail closed). The node refuses a tenant owner's command
+  outside `tenant:<label>`, with a node verb, or with a verb not opened for
+  that very label („… ist für diesen Mandanten hier nicht freigegeben“).
+  The scope check of §9 still applies on top.
+- **D10 — The hub learns only what was opened.** `alive.command_tenants`
+  names `{label: [verbs]}` only for tenants with something opened, so the
+  hub learns no other label of the node.
+
+**The tenant owner's card „Service auf anderen Knoten“** on the hub's
+page „Flotte“ shows, per link of the caller's own tenant, the verbs that
+are both accepted and opened there: „Mandant sichern“ as a button, the
+instance verbs with an instance field. The host takes node and label only
+to find the link of the **actor's** tenant (from identity, never from the
+request) and fixes the scope to it; there is no scope field. The list
+below shows only the commands sent for this tenant (the view file holds
+all; the portal filters on the server). The sender line reads
+„<person> (tenant_admin <tenant here>, hub <hub>)“; the act stands in
+the node's tenant log with role tenant_admin, and in the hub tenant's own
+log as sent.
+
+**The server_admin's card** gains „Mandanten-Besitzer auf dieser Zentrale“
+(links, with what the node opened, link and unlink) on a hub and „Für
+Mandanten-Besitzer freigegeben“ (per tenant, with a warning where a verb
+is opened but not accepted) on a node.
+
+**Measured 2026-12-05 on the real path,** node side: the hub oaap-demo
+(still 0.1.434; the commands made with the 0.1.437 rules from a one-off
+script, removed afterwards) to oaap-test (0.1.437), where the operator had
+opened only `instance.restart` for `vuebung`. Three tenant-owner commands
+sent at once: `instance.restart vuebung-aprobe` in `tenant:vuebung`
+`done` („restarted“) within 131 s; `instance.wake` in the same scope
+`refused` „instance.wake ist für diesen Mandanten hier nicht
+freigegeben“; `instance.restart` in `tenant:zzz-probe` `refused` with the
+same sentence for that label. The node's log names „oaap-admin
+(tenant_admin oaap-ops, hub oaapi01)“. **Finding:** the hub's fleet
+service (`twin/fleet.py`) keeps only named fields of `alive`, so
+`command_tenants` was dropped on the hub and the card would have shown
+„nothing opened“ for ever; fixed in 0.1.438 and covered by a check. The
+hub half (links, the card, the sender line) is tested without a broker
+and waits for the fleet run to be seen on oaap-demo.
+
+Tested without a broker: `test_fleet_cmd_stage4.py` (rules, the node's
+list and its announcement, the role in the host and the unit, links and
+sending on the hub, the card); mutations of the owner check, the
+card's tenant filter, the fixed scope and the sender's list each turn a
+check red.
+
 ## Zusammenfassung (deutsch)
 
 **Kommandos auf dem Flottenweg zum Knoten.** Heute fließen Gesundheitsdaten
@@ -460,3 +531,26 @@ unbekannte Instanz mit demselben Satz. Das ist die Form, die Stufe 4
 einem Mandanten-Besitzer gibt. Noch offen (Stufe 4): die Liste je
 Mandant, was der Betreiber erlaubt, und wer auf der Zentrale für einen
 Mandanten sendet.
+
+**Stufe 4 gebaut (05.12.2026, Referenz 0.1.437), §10, D7–D10 wie
+empfohlen:** Der Mandanten-Besitzer ist der Mandanten-Admin eines
+Mandanten **auf der Zentrale**, also keine neue Identität. Der Server-Admin
+der Zentrale verknüpft diesen Mandanten mit einem Mandanten auf einem
+Knoten. Der Knoten führt eine zweite Liste je Mandant: Sein Betreiber gibt
+dem Besitzer einzelne Mandantenverben frei. Nur was angenommen **und**
+freigegeben ist, läuft. Das Kommando trägt die Rolle `tenant_admin`
+mitsigniert; ein Knoten der Stufe 3 lehnt es deshalb ab. Der Knoten meldet
+der Zentrale nur die Mandanten, für die etwas freigegeben ist. Auf der
+Zentrale hat der Besitzer die Karte „Service auf anderen Knoten“: Er
+sieht nur die eigenen Verknüpfungen und Zeilen, und der Geltungsbereich
+kommt fest aus der Verknüpfung. Beide Mandantenprotokolle nennen Person
+und Rolle.
+
+Gemessen auf dem echten Weg (Knotenseite, Zentrale oaap-demo noch 0.1.434
+mit Einmalskript, oaap-test 0.1.437, für vuebung nur „Instanz neu
+starten“ freigegeben): Neustart erledigt binnen 131 s; Aufwecken und ein
+Neustart im Bereich zzz-probe abgelehnt („… ist für diesen Mandanten hier
+nicht freigegeben“). Befund: Der Flottendienst der Zentrale verwarf die
+Freigaben aus „alive“; behoben in 0.1.438. Die Zentralen-Hälfte
+(Verknüpfung, Karte „Service“) ist ohne Broker getestet und wird nach dem
+Flottenlauf auf oaap-demo sichtbar.
