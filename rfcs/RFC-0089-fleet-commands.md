@@ -249,8 +249,18 @@ uptime and clock; `status.send` answered „Stufe 2“, `backup.run` „nicht
 angenommen“; a foreign or wider subscription refused in the SUBACK; two
 commands sent before a broker restart arrived after it, the one with a
 1-minute expiry was answered „abgelaufen“; a second run sent no second
-answer. The path hub oaap-demo → oaap-test and → oaapx01 through the
-entry is measured with the fleet update (§5 stage 1).
+answer.
+
+**Measured 2026-12-05 on the real path** (fleet on 0.1.433/0.1.434, hub
+oaap-demo): ping to oaap-test (direct) answered in 27 s, to oaapx01
+through the entry bridge (`oaap-fleet/control/oaapx01/#` out, the answer
+in under `oaap-via/oaapx01/`) in 49 s. **Finding:** the first ping right
+after `enable` was lost on both nodes — the persistent session came into
+being only with the next send, and a broker keeps QoS-1 messages only for
+a session that exists. 0.1.434: `enable` connects once persistently,
+subscribes its own filter and acknowledges nothing; re-measured on
+oaap-test, a ping sent right after `enable` answered in 30 s. Commands stay
+enabled on oaap-test and oaapx01 (ping, status.send).
 
 ## Zusammenfassung (deutsch)
 
@@ -298,4 +308,8 @@ nie sieht. Veröffentlicht wird mit dem Plattform-Konto `oaap.command`. Eine
 schon bearbeitete Nummer bekommt keine zweite Antwort. Gemessen an einem
 simulierten Knoten auf oaap-test: `ping` kommt an und wird beantwortet,
 Wartendes übersteht einen Broker-Neustart, Abgelaufenes wird abgelehnt.
-Der echte Weg über oaap-demo kommt mit dem Flottenupdate.
+Echter Weg gemessen über die Zentrale oaap-demo: Ping an oaap-test in
+27 s, über die Brücke an oaapx01 in 49 s. Befund: Der erste Ping direkt
+nach dem Freischalten ging verloren, weil die Sitzung beim Broker erst mit
+dem nächsten Senden entstand. Ab 0.1.434 legt `enable` sie sofort an,
+nachgemessen: 30 s.
