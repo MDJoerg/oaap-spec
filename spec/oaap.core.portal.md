@@ -1,7 +1,7 @@
 # oaap.core.portal — Web Portal
 
 - **ID:** `oaap.core.portal`
-- **Version:** 0.3.89 (**rights of a team** -- the page „Organisation“ shows per team, in a
+- **Version:** 0.3.90 (**a platform key as a coupling** -- „Schlüssel ausstellen“ has „Kopplung erzeugen“ (default, with the window) and „Schlüssel sofort zeigen“; the ticket page for a platform key; „Kopplungen“ lists both kinds and withdraws a platform-key ticket itself; 2.21, RFC-0136 §13; reference 0.1.459). 0.3.89 (**rights of a team** -- the page „Organisation“ shows per team, in a
   column „Rechte“, the collections its realm group gives (asked of identity as the person,
   `oaap.core.authorization` 0.6 §2.14), and links „Paket zuordnen“ to the tenant's admin app
   (an instance with the admin door open) with the team's group filled in; 2.30, RFC-0131 §12;
@@ -1267,6 +1267,20 @@ Einlösung“ with „Zurückziehen“ (op `withdraw`). The page **Kopplungen**
 tenant's tickets from identity: open (withdraw), redeemed (when, from which
 address, by code or link, which key), expired or withdrawn (30 days). No page
 shows a code after the ticket page, and none a key.
+
+**0.3.90 (RFC-0136 stage 2).** The page **„Schlüssel ausstellen“** gets the
+same two buttons: **„Kopplung erzeugen“** (the first button, so Enter takes
+it; with the window) and **„Schlüssel sofort zeigen“** (the old way). For a
+coupling the portal makes code and link, sends identity only their SHA-256
+(`POST /internal/couplings`), asks the place's certificate (`pin` and `ca`
+only when it is not publicly trusted, `coupling.probe_trust`) and renders
+once the ticket page of a platform key: line, file, browser link with QR
+code, `curl` POST, and the use `Authorization: Bearer`. A refusal returns to
+the form with identity's sentence. **Kopplungen** shows both kinds (column
+„Für“: the gate, or the principal a platform key acts as); an open
+platform-key ticket is withdrawn on that page (`POST /kopplungen/withdraw`,
+to identity), a gate's still through „Tore“; a redeemed platform key links
+to `/keys/<id>`. The page **Zugänge** links „Kopplungen“.
 
 **0.3.67 (RFC-0136 F6).** The ticket page shows the **browser link as a QR
 code** beside it (an SVG made in the portal, no library from outside) with the
@@ -3219,3 +3233,14 @@ der sie erneut prüft. Mitglieder führt die Organisation selbst.
 sonst „Owner nicht darin“ mit dem Grund. Weitere Mitglieder pflegt der
 Mandanten-Admin im Realm. Das Wiki ist eine weitere Spalte: „In wiki anlegen“
 legt ein Regal an, das nur die Gruppe des Teams sieht.
+
+## Deutsche Zusammenfassung (2.21, v0.3.90 — Plattformschlüssel als Kopplung, RFC-0136 Stufe 2)
+
+„Schlüssel ausstellen“ hat jetzt dieselben zwei Knöpfe wie die Tore:
+**„Kopplung erzeugen“** (Standard, mit dem Fenster) und **„Schlüssel sofort
+zeigen“** (wie bisher). Die Kopplung zeigt einmal das Ticket: Zeile, Datei,
+Link mit QR-Code und `curl`-Aufruf. Der Schlüssel entsteht erst beim
+Einlösen und gilt dann als `Authorization: Bearer`. Die Seite
+**Kopplungen** zeigt beide Arten. Ein offenes Ticket für einen
+Plattformschlüssel lässt sich dort direkt zurückziehen. Die Seite
+„Zugänge“ verlinkt die Kopplungen.

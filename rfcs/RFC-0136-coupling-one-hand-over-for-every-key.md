@@ -5,7 +5,9 @@
   (§11)**: curl, Python and Node-RED 4.1 redeem; findings F1–F3. **Stage 1
   built and measured 2026-11-26 (§12)**: reference 0.1.386, identity 0.6.19,
   portal 0.3.66 -- on oaap-test through the edge; findings F4–F6. Not pushed,
-  not rolled out.
+  not rolled out. **Stage 2, first part (platform keys) built and measured
+  2026-12-05 (§13)**: reference 0.1.459, identity 0.6.28, portal 0.3.90 --
+  only on oaap-test; the fleet pairing (`fleet-node`) still open.
 - **Date:** 2026-11-26
 - **Authors:** Jörg (the need, I-76: couplings — destinations, Node-RED, SAP,
   AI gateways in a cascade, across tenants and nodes — "angenehm aber sicher",
@@ -387,6 +389,73 @@ public certificate; the pin form is held by the test against openssl);
 Outlook / Microsoft 365 Safe Links (no such mailbox here -- a customer's);
 ABAP redeeming itself (Jörg).
 
+## 13. Stage 2, first part: platform keys (2026-12-05)
+
+**Built** (reference 0.1.459): ticket kind `platform-key`.
+
+- identity 0.6.28 §2.15.2: `POST /internal/couplings` with the rules of the
+  people's key door (RFC-0027 D4, RFC-0120 §1.6), asked once at issue and
+  **again at redemption** -- a ticket that waits seven days carries the
+  rights its issuer holds then, not the ones they held. The principal is
+  there before the ticket (a person or a machine) and is never made,
+  deactivated or cleaned up by it. Withdraw at
+  `POST /internal/couplings/<id>/withdraw`.
+- The redemption door `/platform/couple/*` now stands at **every** tenant's
+  place, not only where the tenant has a gate (stage 1).
+- `coupling.key_ticket` and `coupling.probe_trust` (the certificate check,
+  shared by the host and the portal).
+- portal 0.3.90: „Schlüssel ausstellen“ with „Kopplung erzeugen“ (default)
+  and „Schlüssel sofort zeigen“, the ticket page of a platform key, the page
+  „Kopplungen“ with both kinds.
+- `test/test_coupling_keys.py` (real identity and portal); nine deliberate
+  faults (the second check at redemption, the tenant boundary, the actor's
+  ceiling, the platform principals, an inactive principal, the withdraw and
+  clean-up guards, the door for tenants without a gate, the pin) each turn
+  it red.
+
+**The ticket of a platform key:**
+
+```json
+{"v": 1, "kind": "platform-key", "address": "https://ws375.<node>",
+ "label": "Node-RED Halle 2", "user": "ws375-nu", "roles": ["user"],
+ "scope": "", "redeem": "https://ws375.<node>/platform/couple/redeem",
+ "code": "c1_…", "until": "…", "key_days": 1,
+ "links": {"browser": "https://ws375.<node>/platform/couple/<uuid>"},
+ "issuer": "ws375-ta", "issued": "…"}
+```
+
+Redemption answers `{"kind": "platform-key", "key", "principal", "roles",
+"instance", "address", "expires", "label", "use": "Authorization: Bearer
+<key>"}`.
+
+**Measured on oaap-test** (tenant `ws375`, which has no gate; the portal in
+its container with the gateway's headers as the tenant admin `ws375-ta`;
+redemption and use from the node through the edge to the public name):
+
+| What | Result |
+|---|---|
+| the coupling door after the update | at all 17 tenant places, `ws375` included (no gate) |
+| „Kopplung erzeugen“ for `ws375-nu`, 15 min | the ticket page: line (697 characters, no `pin`: publicly trusted), file, link, `curl` |
+| POST the code | 200, `oaapk_…`, principal, roles, address, expiry, `use`; `no-store` |
+| the same code again | 410 |
+| the place `/` with the key / without / with a wrong key | 200 / 303 to the login / 401 |
+| `/keys` with the key (`ws375-nu` is no admin) | 403 |
+| the browser link: GET, HEAD | 200, the button, no key, no SM59 |
+| the click / a second click | 200 with the key and „Authorization: Bearer“ / 410 |
+| „Kopplungen“: a third ticket, „Zurückziehen“ | the row says „Plattformschlüssel“ and posts to `/kopplungen/withdraw`; 303 „Kopplung … zurückgezogen.“; its code then 410; `ws375-nu` still active |
+| a principal of another tenant (`vuebung.anna`) | 403 „Dieser Prinzipal gehoert zu einem anderen Mandanten.“, no ticket; `coupling.refused` in `vuebung`'s log |
+| `couplings.json`, the tenant logs | none of the three codes |
+| the tenant log of `ws375` | `coupling.issue`, `.redeem` (via code / via link, from the client's address), `.refused`, `.withdraw` |
+
+Both measurement keys revoked afterwards.
+
+**Not measured:** the second check at redemption on the node (an issuer who
+loses the role between issue and redemption -- held by the test, five
+cases); a ticket with `pin`/`ca` (every place on oaap-test is publicly
+trusted). **Still open in stage 2:** `fleet-node` tickets (the pairing of
+RFC-0085 A3 in this form, which needs a second node on the new version)
+and the coupling across nodes and tenants.
+
 ## Non-goals
 
 - A secret store for the receiver (where Node-RED or SAP keeps the key is
@@ -481,3 +550,23 @@ eigene Domain des Mandanten verwenden.
 Noch nicht gemessen: ein Ticket mit `pin`/`ca` an einer echten nicht
 öffentlichen Adresse; Outlook/Microsoft 365 (kein solches Postfach hier);
 ABAP (du).
+
+**Stufe 2, erster Teil gebaut und gemessen (05.12., Referenz 0.1.459, nur
+oaap-test):** Auch ein gewöhnlicher **Plattformschlüssel** lässt sich jetzt
+als Kopplung übergeben. „Schlüssel ausstellen“ hat dafür „Kopplung erzeugen“
+(Standard) und „Schlüssel sofort zeigen“. Die Regeln sind dieselben wie beim
+angezeigten Schlüssel, und sie werden **beim Einlösen noch einmal
+geprüft**. Wer inzwischen keine Rechte mehr hat, bekommt keinen Schlüssel.
+Die Tür zum Einlösen steht jetzt an jedem Ort eines Mandanten, nicht nur bei
+Mandanten mit Tor. Gemessen in ws375, durch den Edge:
+- Einlösen 200, danach 410.
+- Mit dem Schlüssel öffnet sich die Startseite (200), `/keys` bleibt
+  gesperrt (403). Ohne Schlüssel kommt die Anmeldung, ein falscher Schlüssel
+  bekommt 401.
+- Der Link für Menschen verbraucht bei GET und HEAD nichts, erst der Klick.
+- Zurückziehen auf der Seite „Kopplungen“ geht.
+- Ein Prinzipal eines fremden Mandanten wird abgewiesen.
+- Kein Code steht in der Ablage oder im Protokoll.
+
+Noch offen in Stufe 2: die Kopplung von Flottenknoten (`fleet-node`), die
+einen zweiten Knoten auf neuem Stand braucht.
