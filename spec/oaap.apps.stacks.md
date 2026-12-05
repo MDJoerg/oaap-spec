@@ -1,13 +1,15 @@
 # oaap.apps.stacks — Guest Stacks: Found, Adopted, Exposed
 
 - **ID:** `oaap.apps.stacks`
-- **Version:** 0.2
-- **Maturity:** draft. 0.2 completes RFC-0122 stage 1 (oaap-reference
+- **Version:** 0.3
+- **Maturity:** draft. 0.3 is RFC-0122 stage 2, the backup (oaap-reference
+  0.1.445/0.1.446, §9): the backup set, modes `stop` and `live`, both archives,
+  `oaap stacks restore`. 0.2 completes RFC-0122 stage 1 (oaap-reference
   0.1.442-0.1.444): the package `portainer` with the Docker socket
   (`oaap.apps.runtime` 2.46), the reading adapter `portainer` (§8), and
   adoption and exposure from the page `/stacks` (§7). 0.1 (0.1.440/0.1.441)
   was the profile, discovery, adoption, exposures, healing, tiles and the
-  page as a list. Backup (stage 2) and the eye (stage 3) are not part of 0.2.
+  page as a list. The eye (stage 3) is not part of 0.3.
 - **Based on:** RFC-0122 (D1–D16), RFC-0011 (node profiles), RFC-0008
   (`server_admin`), `oaap.core.gateway` (the site body of an instance, the
   gate), `oaap.core.tenant` (one name space per tenant)
@@ -133,15 +135,96 @@ portal's view file. Measured: within one minute, nobody touching OAAP.
    who made them; OAAP uses the token for reading only (RFC-0122 §8, until
    stage 5) -- the token itself could write.
 
-## 9. Conformance
+## 9. The backup (0.3, RFC-0122 §6)
 
-Covered (test `test_guest_stacks`, 0.1, and `test_guest_stacks_portainer`,
-0.2, each line with a bait): RFC-0122 §12 lines 1 (no foreign container and
-no socket without the profile), 2 (no route before adoption), 3 (list and
-tile), 4, 5 (the gate of a `roles` exposure), 6, 12, 13; the socket grant
-(only true, only with the profile, only confirmed, never a rehearsal, the
-`server_admin` door); the adapter (names of variables only, the order of
-the tokens on connect). Lines 7–11 are backup (stage 2).
+1. **The backup set.** `oaap stacks backup <project>` shows, per adopted
+   stack, the volumes and bind paths Docker reports, ticked or not; with
+   `--volume <v>` (repeated), `--path <p>` (repeated), `--mode stop|live`
+   or `--none` it sets them (`server_admin`, also from the page). Only
+   what the stack itself mounts can be ticked. A path is refused when it
+   is `/`, the Docker socket, `/etc`, `/var/lib/docker`, the platform's
+   data directory, `/proc`, `/sys`, `/dev`, `/boot`, `/usr`, `/bin`,
+   `/sbin`, `/lib`, `/run`, `/var/run`, below one of them, **or above
+   one of them** (`/var` holds Docker's data). The record keeps what was
+   on offer (`seen`); a volume or path that appears later is **reported,
+   not ticked** ("neues Volume, nicht in der Sicherung", D11), a ticked
+   one that is gone is reported too. Default mode `stop` (D10). Tenant
+   audit `stack.backup-set`.
+2. **In the archive.** The node archive carries the adopted stacks of
+   every tenant it carries; a tenant archive carries that tenant's. Under
+   `tenants/<tenant-id>/stacks/<project>/`:
+   - `stack.json`: project, tenant, title, adapter, mode, the volumes and
+     paths it holds (a path by its number, `paths/<n>`, with the host path
+     it came from), what was ticked and is missing, image and **digest
+     per service**, where the definition came from — and **no value of a
+     variable**;
+   - `definition/`: the Compose file and the variables **with their
+     values** (`stack.env`), from the Portainer adapter, else the files
+     Docker names (`config_files`, the working directory's `.env`), 0600
+     like `instance.env` (RFC-0122 §6.2). Without either, `stack.json`
+     says why;
+   - `volumes/<name>/`, `paths/<n>/`: written into the archive straight
+     from Docker's volume directory and the host path (GNU tar
+     `--transform` on members named `./<host path>`, so a stack binding
+     `/data` never moves the platform's own `data/`). No copy in between,
+     so no second disk's worth of room; the room check of the node archive
+     counts the stacks' bytes.
+
+   The archive's manifest lists the stacks (`stacks`: tenant, mode,
+   volumes, paths, missing, definition source). A ticked volume that
+   Docker no longer has is listed as missing and said — it does not fail
+   the archive; a failing copy does, as for platform data. A stack whose
+   containers are gone (Portainer's stop removes them) still has its
+   ticked volumes copied as they lie.
+3. **Mode `stop`.** Exactly the stack's **running** containers stop for
+   the copy, dependents first (`com.docker.compose.depends_on`), and
+   exactly those start again in order — in the `finally` of the copy, so
+   also when it fails (RFC-0122 §12.8). The stacks are written into the
+   archive's tar **first, on their own**, and the platform's members are
+   appended to the same file afterwards (`tar -r`): a stack stands still
+   for its own copy, never for the node's (0.1.446; measured 2026-12-05
+   on oaap-test: 97 s inside the node archive's window before, 1 s after).
+   That time does not count as the apps' downtime. A container that is not running
+   afterwards is printed and written to the owning tenant's audit log
+   (`stack.backup`, result `failed`, `NOT BACK: …`); every stop and start
+   is logged there with its time and duration (§10.6). Mode `live` copies
+   while the stack runs.
+4. **Unpacking an archive leaves stacks in it.** The installer's restore
+   and `oaap tenant adopt` unpack with `--anchored
+   --no-wildcards-match-slash --exclude=tenants/*/stacks`: a stack's
+   volumes are not platform data. The installer says that the archive
+   carries guest stacks and how to bring one back.
+5. **Restore.** `sudo oaap stacks restore <project>` lists the archives
+   (node and tenant, newest first); `--from <archive>` shows the plan;
+   `--yes` does it. Refused while a container of the project runs, when a
+   volume exists with data, when a path exists (a file, or a directory
+   that is not empty), when the archive's path is a refused place, and
+   when the disk lacks the bytes plus 1 GiB. Nothing is ever overwritten.
+   It creates each volume (`docker volume create`, local) and unpacks
+   into it with owner and mode of the original root, puts the paths back,
+   and writes the definition to `/var/lib/oaap/data/stacks/restore/<project>/`
+   (0700, files 0600). **Deploying is the admin's act** (D14): the command
+   says to create the stack in Portainer from that definition under the
+   same name — Compose takes the volumes made beforehand (RFC-0122 §1.5
+   M10) — and to adopt it again where the node does not know it. Tenant
+   audit `stack.restored`.
+
+## 10. Conformance
+
+Covered (test `test_guest_stacks`, 0.1, `test_guest_stacks_portainer`,
+0.2, and `test_guest_stacks_backup`, 0.3, each line with a bait):
+RFC-0122 §12 lines 1 (no foreign container and no socket without the
+profile), 2 (no route before adoption), 3 (list and tile; the archive
+carries only the stacks of its tenants), 4, 5 (the gate of a `roles`
+exposure), 6, 7 (only ticked volumes; a new volume is reported, not
+ticked), 8 (the stopped containers start in the `finally`), 9 (variables
+in `definition/` only, never in `stack.json` or the manifest; image and
+digest per service), 11 (refused places, and their ancestors), 12, 13;
+the socket grant (only true, only with the profile, only confirmed, never
+a rehearsal, the `server_admin` door); the adapter (names of variables
+only, the order of the tokens on connect). Line 10 (a database stack
+restored onto a node that never had it starts with its data) is a
+measurement on a node, not a test.
 
 ## Deutsche Zusammenfassung
 
@@ -166,6 +249,24 @@ Kennwort des lokalen Admins aus dem Geheimnis der Instanz, Telemetrie aus,
 ein Zugangs-Token nur für root. Die Seite zeigt je Stack, was Portainer weiß
 (Nummer, Git, Commit, Namen der Variablen — nie Werte). Übernehmen,
 Freigeben, Entfernen und Nicht-mehr-Übernehmen gehen jetzt auch auf der
-Seite `/stacks`. **Offen:** Sicherung (Stufe 2), Beobachtung (Stufe 3),
+Seite `/stacks`.
+
+**Seit 0.3 (0.1.445) auch gebaut: die Sicherung (Stufe 2).** Der
+server_admin kreuzt je übernommenem Stack Volumes und eingebundene Pfade an
+(`oaap stacks backup <projekt> --volume … --path … --mode stop|live`, oder
+auf der Seite). Verboten sind `/`, `/etc`, Dockers Verzeichnis, der Socket,
+OAAPs Datenverzeichnis und jeder Pfad, der sie enthält (etwa `/var`). Ein
+später aufgetauchtes Volume wird gemeldet, nicht von selbst angekreuzt.
+Knoten- und Mandantenarchiv tragen den Stack unter
+`tenants/<mandant>/stacks/<projekt>/`: angekreuzte Volumes und Pfade, die
+Definition immer (Compose-Datei und Variablen mit Werten, nur in einer
+Datei mit 0600, nie im Manifest), Bild und Digest je Dienst. Im Modus
+`stop` hält OAAP genau die laufenden Container an, abhängige zuerst, und
+startet genau diese wieder — auch wenn die Kopie scheitert; wer nicht
+wiederkommt, steht im Protokoll des Mandanten. Das Auspacken eines Archivs
+(Installer, `tenant adopt`) lässt die Stacks liegen. `sudo oaap stacks
+restore <projekt> --from <archiv> --yes` holt Volumes und Pfade zurück,
+überschreibt nie etwas und legt die Definition daneben; neu ausrollen ist
+der Schritt des Betreibers in Portainer. **Offen:** Beobachtung (Stufe 3),
 Anmeldung in Portainer über den Anmeldedienst, ein vorhandenes Portainer
-anmelden (Stufe 4).
+anmelden (Stufe 4), Modus `hook` (Stufe 5).

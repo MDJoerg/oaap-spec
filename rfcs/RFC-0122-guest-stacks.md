@@ -14,6 +14,13 @@
   **Stage 1 complete 2026-12-05:** reference 0.1.442-0.1.444, `oaap.apps.stacks` 0.2 and
   `oaap.apps.runtime` 2.46 -- the package `portainer` (Docker socket), the reading adapter,
   adoption and exposure from the page `/stacks`; measured on oaap-test.
+  **Stage 2 built 2026-12-05:** reference 0.1.445/0.1.446, `oaap.apps.stacks` 0.3 §9 and
+  `oaap.data.backup` 0.9 -- backup set, modes `stop`/`live`, both archives, `oaap stacks
+  restore`. Measured on oaap-test with Postgres (5,000 rows, volume and bind path): tenant
+  and node archive, the stack still for 1 s in both; stack deleted in Portainer, volumes and
+  path removed, restored and deployed again from the restored definition -- 5,000 of 5,000
+  rows. Still open from §6.4: the restore onto a machine that never had the stack (needs a
+  second node on 0.1.446).
 - **Date:** 2026-11-23
 - **Authors:** Jörg (the idea, 2026-11-23: "lieber eine besondere Unterstützung
   für Portainer Stacks bauen anstatt alles selbst zu machen … die Rolle des
@@ -303,7 +310,9 @@ A restore brings back the ticked volumes and paths and puts the definition
 beside them as files. **Deploying the stack again is the admin's act**, in
 Portainer, from that definition. OAAP says so on the restore page and does
 not claim a guest stack is restored the way an instance is. Stage 2 is not
-done before one restore onto an empty node has been measured.
+done before one restore onto an empty node has been measured. (2026-12-05: measured on
+the same node after stack, volumes and path were removed; a machine that never had the
+stack is still open.)
 
 ## 7. The eye
 

@@ -1,8 +1,10 @@
 # oaap.data.backup — Platform Backup & Restore
 
 - **ID:** `oaap.data.backup`
-- **Version:** 0.8
-- **Maturity:** draft (0.8: **one instance back** from a tenant or node
+- **Version:** 0.9
+- **Maturity:** draft (0.9: the archives carry the adopted **guest
+  stacks** of their tenants under `tenants/<id>/stacks/`, and unpacking
+  leaves them in the archive -- 2.9, `oaap.apps.stacks` §9; 0.8: **one instance back** from a tenant or node
   archive into the same instance, the data of before kept beside it, refused
   when the disk would fill -- 2.8, RFC-0110 B1; 0.7: archives are named by the node's **alias** once set, the manifest carries `alias`/`place`, a restore names the alias it brought -- 2.2/2.3, RFC-0082 stage 1; 0.6: a **tenant's backup class** -- node / own / none, its own archive on its own timer, one backup at a time -- 2.7, RFC-0081 stage 2; 0.5: the node's **backup class** and leaving **test instances** out -- 2.6, RFC-0081 stage 1; 0.4.2: nothing writes into `apps/` while the copy runs -- 2.2; 0.4.1: the node archive does not stop an excluded
   tenant's containers -- their data is not copied, so they need not stand
@@ -439,6 +441,19 @@ it shows the plan; only `--yes` does it.
   and one revision again, a book made after it was gone, the image read;
   37 s in all.
 
+### 2.9 Guest stacks (0.9, RFC-0122 stage 2)
+
+On a node with the profile `stacks`, the node archive and a tenant archive
+carry the adopted guest stacks of the tenants they carry, under
+`tenants/<tenant-id>/stacks/<project>/`, listed in the manifest as
+`stacks`. What is in them, mode `stop`, and how one comes back
+(`oaap stacks restore`, never by the installer) is `oaap.apps.stacks` §9.
+The installer's restore and `oaap tenant adopt` unpack with
+`--anchored --no-wildcards-match-slash --exclude=tenants/*/stacks`: a
+stack's volumes are not platform data and stay in the archive. The
+completeness check (2.2) is unchanged; a ticked volume that is gone is
+reported, not a failure.
+
 ### 2.5 Relocation procedure
 
 The documented Umzug flow, built from the two operations above:
@@ -628,3 +643,14 @@ Daten von vorher bleiben als `<verzeichnis>.vor-ruecksicherung` liegen, bis
 `--drop-previous` sie löscht. Gemessen am 05.12. mit BookStack auf
 oaap-test.
 
+
+## Deutsche Zusammenfassung (Nachtrag v0.9)
+
+Auf einem Knoten mit dem Profil `stacks` tragen Knoten- und Mandantenarchiv
+jetzt auch die übernommenen Gast-Stacks ihrer Mandanten, unter
+`tenants/<mandant>/stacks/<projekt>/`, im Manifest als `stacks` genannt.
+Was darin liegt und wie ein Stack zurückkommt, steht in `oaap.apps.stacks`
+§9. Die Rücksicherung des ganzen Knotens und `oaap tenant adopt` packen
+diese Verzeichnisse **nicht** aus: Die Volumes eines Gast-Stacks sind keine
+Plattformdaten. Sie kommen mit `oaap stacks restore` zurück, wenn der
+Betreiber das will.
