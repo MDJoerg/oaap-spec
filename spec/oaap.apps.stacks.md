@@ -432,7 +432,11 @@ Only an **adopted** stack is watched; a found one gets nothing (RFC-0122
    fixes) and the backup; a `tenant_admin` state, troubles and exposures
    -- never the open fixes (D13); nobody else, and no bound person. The
    answer carries the mark and says that names, titles, images and
-   trouble texts are foreign content (RFC-0122 §10.8).
+   trouble texts are foreign content (RFC-0122 §10.8). Measured through a
+   real MCP gateway, the way a chat calls it (RFC-0122 §1.7 M24). A chat
+   carries only persons of its own tenant (RFC-0074), so through a chat a
+   `server_admin` reads images and the backup only where they are a person
+   of that tenant; elsewhere the page `/stacks` shows them.
 9. **From the page (0.6.1).** On `/stacks` each adopted stack lists its
    open accesses with a close button and opens a port forward to one of its
    services -- the `server_admin` only, the same `access_open` with every
@@ -576,6 +580,9 @@ WireGuard. WireGuard wird abgelehnt, solange ein fremder Container im Netz
 hängt. Wird der Stack abgegeben, schließen seine Zugänge. **Chat:** Die Quelle
 `lage` hat das lesende Werkzeug `gast_stacks`. Der server_admin sieht
 Abbilder und Sicherung, der tenant_admin Zustand und Freigaben, sonst niemand.
+Durch ein echtes MCP-Gateway auf dem Weg des Chats gemessen (M24). Ein Chat
+trägt nur Personen seines eigenen Mandanten; ein server_admin ohne diesen
+Mandanten liest Abbilder und Sicherung darum auf der Seite `/stacks`.
 **Seit 0.6.1 (0.1.455)** öffnet und schließt die Seite `/stacks` diesen
 Fernzugang auch: Jeder übernommene Stack zeigt seine offenen Zugänge mit
 „Schließen“ und öffnet eine Port-Weiterleitung zu einem seiner Dienste. Das
