@@ -10,8 +10,10 @@
   each line says which. What was **not** read or measured is listed in §1.4.
   **Stage 1 built 2026-12-05 (in part):** reference 0.1.440/0.1.441, specified in
   [`oaap.apps.stacks`](../spec/oaap.apps.stacks.md) 0.1 -- profile, discovery, adoption,
-  exposures, healing, tiles, the page `/stacks`; measured on oaap-test. Not yet: the
-  package `portainer` and the `portainer` adapter; adoption in the portal (command line only).
+  exposures, healing, tiles, the page `/stacks`; measured on oaap-test.
+  **Stage 1 complete 2026-12-05:** reference 0.1.442-0.1.444, `oaap.apps.stacks` 0.2 and
+  `oaap.apps.runtime` 2.46 -- the package `portainer` (Docker socket), the reading adapter,
+  adoption and exposure from the page `/stacks`; measured on oaap-test.
 - **Date:** 2026-11-23
 - **Authors:** Jörg (the idea, 2026-11-23: "lieber eine besondere Unterstützung
   für Portainer Stacks bauen anstatt alles selbst zu machen … die Rolle des
@@ -558,8 +560,9 @@ Keycloak-Seite.
 
 **Stufe 1 gebaut (05.12., Referenz 0.1.440/0.1.441, Spec `oaap.apps.stacks` 0.1):** Profil,
 Finden, Übernehmen, Freigeben, Heilung im Minutenlauf, Kacheln mit Hinweis, Seite `/stacks`;
-auf oaap-test gemessen. Noch offen aus Stufe 1: Paket und Adapter `portainer`, Übernehmen im
-Portal (bisher nur Kommandozeile).
+auf oaap-test gemessen. **Stufe 1 fertig (05.12., 0.1.442–0.1.444):** Paket `portainer` mit
+Docker-Socket (Laufzeit 2.46), lesender Adapter, Übernehmen und Freigeben auf der Seite
+`/stacks`; auf oaap-test gemessen.
 
 **Stufen (§11).** 0 Messen auf oaap-test · 1 Übernehmen und Freigeben, Paket
 `portainer` · 2 Sicherung · 3 Beobachtung · 4 vorhandene Installation und

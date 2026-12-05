@@ -1,16 +1,13 @@
 # oaap.apps.stacks — Guest Stacks: Found, Adopted, Exposed
 
 - **ID:** `oaap.apps.stacks`
-- **Version:** 0.1
-- **Maturity:** draft. 0.1 is RFC-0122 stage 1 as built in oaap-reference
-  0.1.440 (0.1.441: the view file goes with the profile; the portal reads a
-  missing view file as empty). Built: the profile, discovery from Docker's
-  own report, adoption with one tenant, exposures with `tenant` / `roles` /
-  `public`, healing in the minute sweep, tiles with the mark, the page
-  `/stacks` for the `server_admin`. **Not built yet** from stage 1: the
-  package `portainer` and the `portainer` adapter (reading); adoption and
-  exposure are command-line only (`oaap stacks`), the portal shows them.
-  Backup (stage 2) and the eye (stage 3) are not part of 0.1.
+- **Version:** 0.2
+- **Maturity:** draft. 0.2 completes RFC-0122 stage 1 (oaap-reference
+  0.1.442-0.1.444): the package `portainer` with the Docker socket
+  (`oaap.apps.runtime` 2.46), the reading adapter `portainer` (§8), and
+  adoption and exposure from the page `/stacks` (§7). 0.1 (0.1.440/0.1.441)
+  was the profile, discovery, adoption, exposures, healing, tiles and the
+  page as a list. Backup (stage 2) and the eye (stage 3) are not part of 0.2.
 - **Based on:** RFC-0122 (D1–D16), RFC-0011 (node profiles), RFC-0008
   (`server_admin`), `oaap.core.gateway` (the site body of an instance, the
   gate), `oaap.core.tenant` (one name space per tenant)
@@ -92,14 +89,59 @@ portal's view file. Measured: within one minute, nobody touching OAAP.
 2. `/stacks` for the `server_admin` only: found stacks, singles, adopted
    stacks with state (`running` / `partial` / `down` / `gone`) and exposures.
    A tenant admin gets 403.
+3. From 0.2 the page adopts a found stack (tenant, title), exposes a service
+   of an adopted one (name, service, port, access, roles, identity, the
+   second confirmation for `public`), removes an exposure and retires a
+   stack (with a tick "wirklich"). The portal hands the request to the host
+   as action `stacks`; the host takes the role from the acting person's own
+   record, never from the request, and runs the same functions as
+   `oaap stacks`, with every check they make.
+4. With a connected adapter the page names Portainer's version and, per
+   stack, Portainer's id, Git reference and commit, and the number of
+   variables.
 
-## 8. Conformance
+## 8. The adapter `portainer` (reading)
 
-Covered in 0.1 (test `test_guest_stacks`, each line with a bait): RFC-0122
-§12 lines 1 (no foreign container without the profile; the package
-`portainer` is not built), 2 (no route before adoption), 3 (list and tile),
-4, 5 (the gate of a `roles` exposure), 6, 12, 13. Lines 7–11 are backup
-(stage 2).
+1. **The package.** `portainer` (Portainer CE, pinned) installs only on a
+   node with the profile `stacks` and only with `--confirm-docker-socket`
+   (runtime 2.46). Its door is the `server_admin`'s; behind it Portainer
+   asks for its own local admin. The first admin is made from the
+   instance's generated secret `PORTAINER_ADMIN_PASSWORD` through
+   `--admin-password-file` at the first start, so there is no window in
+   which someone else could create it (RFC-0122 §1.5 M1). No port is
+   published.
+2. **Connecting.** `oaap stacks portainer connect <instance>` (root):
+   generates the password if it is empty, waits for Portainer, signs in as
+   the local admin, turns Portainer's telemetry off, finds the environment
+   that is this node's Docker (`unix://`), deletes the token it made
+   before (first: a fresh database gives the new token the old number) and
+   makes an access token. The token is kept in
+   `/var/lib/oaap/data/stacks/portainer.json`, mode 0600, never shown and
+   never logged. `status`, `password` (the local admin's, shown to root at
+   the machine on purpose, written to the log as shown) and `disconnect`.
+3. **Reading.** Every minute with the view: `GET /api/stacks` with the
+   token. Per stack of this node's environment: id, name, state, Git (URL,
+   reference, path, commit) and the **names** of its variables. A
+   variable's value never leaves the adapter. A stack's compose project is
+   Portainer's stack name in lower case. Portainer away or refusing is a
+   state on the page, not a failure.
+4. **The definition.** `oaap stacks definition <project>` prints the
+   Compose file Portainer keeps, with the names of the variables.
+5. **Adoption** records `adapter: portainer` when Portainer knows the
+   stack, else `docker`.
+6. **Honest limit.** Portainer's access tokens carry the rights of the user
+   who made them; OAAP uses the token for reading only (RFC-0122 §8, until
+   stage 5) -- the token itself could write.
+
+## 9. Conformance
+
+Covered (test `test_guest_stacks`, 0.1, and `test_guest_stacks_portainer`,
+0.2, each line with a bait): RFC-0122 §12 lines 1 (no foreign container and
+no socket without the profile), 2 (no route before adoption), 3 (list and
+tile), 4, 5 (the gate of a `roles` exposure), 6, 12, 13; the socket grant
+(only true, only with the profile, only confirmed, never a rehearsal, the
+`server_admin` door); the adapter (names of variables only, the order of
+the tokens on connect). Lines 7–11 are backup (stage 2).
 
 ## Deutsche Zusammenfassung
 
@@ -116,7 +158,14 @@ der Stack mit neuem Netz neu ausgerollt, heilt der Minutenlauf das. Der
 Mandant sieht eine Kachel mit dem Hinweis „Gast-Stack — gepflegt vom
 Betreiber“; der server_admin sieht die Seite `/stacks`.
 
-**Noch nicht gebaut:** das Paket `portainer` und der lesende
-Portainer-Adapter. Übernehmen und Freigeben gehen in 0.1 nur über die
-Kommandozeile (`oaap stacks …`). Sicherung (Stufe 2) und Beobachtung
-(Stufe 3) folgen.
+**Seit 0.2 (0.1.442–0.1.444) auch gebaut:** das Paket `portainer`
+(Portainer CE 2.45.4) mit dem Docker-Socket — nur mit Profil `stacks`, nur
+nach `--confirm-docker-socket` an der Kommandozeile, die Tür nur für den
+server_admin. `oaap stacks portainer connect <instanz>` macht OAAP zum Leser:
+Kennwort des lokalen Admins aus dem Geheimnis der Instanz, Telemetrie aus,
+ein Zugangs-Token nur für root. Die Seite zeigt je Stack, was Portainer weiß
+(Nummer, Git, Commit, Namen der Variablen — nie Werte). Übernehmen,
+Freigeben, Entfernen und Nicht-mehr-Übernehmen gehen jetzt auch auf der
+Seite `/stacks`. **Offen:** Sicherung (Stufe 2), Beobachtung (Stufe 3),
+Anmeldung in Portainer über den Anmeldedienst, ein vorhandenes Portainer
+anmelden (Stufe 4).
