@@ -1,7 +1,7 @@
 # oaap.net.remote-access — A Person Inside One Instance Network, For a While
 
 - **ID:** `oaap.net.remote-access`
-- **Version:** 0.6
+- **Version:** 0.7
 - **Maturity:** draft (0.1: the access object, its lifecycle, the
   tenant audit trail and the portal card — no traffic yet. 0.2: the
   port forward of §4 — a `forward` access carries real bytes. 0.3
@@ -28,6 +28,9 @@
   current one the rebuild had just fenced against — see §5.1c. Shape
   `wireguard` is still CLI-only (§9): a working, now reboot-measured
   fence is not, by itself, a decision to offer this from the portal.
+  **0.7 measures a genuinely separate machine as the peer** (§5.1e) and
+  adds a fourth rule, in `INPUT`: the three `DOCKER-USER` rules never
+  saw a packet for the host's own addresses.
   §4's port forward was unaffected throughout: it does not route into
   a bridge, it dials into one via `docker network connect`, which none
   of this restricts. **0.6 (2026-12-05, reference 0.1.435): the
@@ -606,6 +609,8 @@ is measured on a real node.
   services — nothing a laptop client sends can change or widen it. A
   WireGuard peer's reach is the firewall fence (§5.1), decided the
   same way, at open time, from the instance's own network.
+- **A `wireguard` peer never reaches the host itself** (§5.1e) — none
+  of the host's own addresses, on any network, by any port.
 - **The gateway's address on the instance network is excluded from
   every `wireguard` access** (§5.1) — RFC-0044 §2.1's reason: the
   gateway identifies the calling instance by which network a request
@@ -651,7 +656,44 @@ Tested without a node (`test_fleet_cmd_stage2.py` F, including a
 mutation that drops condition 1); a real reboot of oaap-test with an
 open peer is the measurement of record (CURRENT_STATE).
 
-## 9. What 0.6 explicitly does not do
+### 5.1e A real second machine as the peer (0.7, 2026-12-05)
+
+The gap §9 named: every earlier measurement used a namespace on the
+SAME node as "outside". On 2026-12-05 the peer was a separate machine
+on the LAN (oaap-bernd, 10.10.10.95), the node oaap-test (10.10.10.96),
+the instance `wegweiser`, the `.conf` exactly as `access open` printed
+it. The handshake came up, the app container answered through the
+tunnel, forwarding to another LAN machine was dropped — and **the host
+itself answered**: ping and its sshd on the bridge's gateway address
+`192.168.16.1:22`.
+
+The reason: the three rules of §5.1 sit in `DOCKER-USER`, which hangs
+off `FORWARD` and only sees traffic that **crosses** the host. A packet
+for one of the host's **own** addresses (the bridge's gateway address of
+this instance network, any other bridge's, docker0's) is delivered
+through `INPUT` and was never fenced. Since reference 0.1.439:
+
+- **A fourth rule per peer, inserted at the top of `INPUT`:** drop
+  everything from the peer's tunnel address. The peer needs nothing of
+  the host: its app is reached across the bridge (`FORWARD`), and the
+  WireGuard packets themselves arrive with the laptop's own address,
+  never a tunnel address.
+- **All or nothing:** if any of the four rules does not apply, the ones
+  this call already inserted are removed again before the error goes on
+  (and the caller removes the peer). Only those: the tunnel range is
+  reused in every instance's namespace, so an identical rule may belong
+  to another instance's open peer and must stay.
+- Closing removes all four.
+
+Measured again on 0.1.439 from the same machine: app reached; the
+gateway address, ping and port 22, now dropped. A client that widened
+its own `AllowedIPs` by hand (the hostile case) reached neither another
+bridge's host address (`192.168.32.1`) nor a second LAN machine; the
+`INPUT` and final `DOCKER-USER` counters moved accordingly. Not
+measured: a peer from the internet through a router (port forwarding on
+the home router is the operator's, RFC-0044 §5).
+
+## 9. What 0.7 explicitly does not do
 
 - **No portal issuance of a WireGuard `.conf`.** The command line is
   the only door (§7) — a deliberate, not accidental, gap: a fence that
@@ -659,11 +701,10 @@ open peer is the measurement of record (CURRENT_STATE).
   from the portal. That remains a separate, later question.
 - ~~No automatic reconciliation after a reboot~~ — closed in 0.6,
   §5.1d (the minute's `access sweep`).
-- **Not measured against a real OUTSIDE peer** — every measurement so
-  far, including the third (§5.1c, a real `wg-quick` client), used a
-  namespace on the SAME node standing in for "outside," to control
-  exactly what was being tested. A genuinely separate device (a phone,
-  a laptop on a different network) has not yet been tried.
+- **Not measured from the internet.** Since 0.7 a separate machine on
+  the LAN is the peer of record (§5.1e); a phone or laptop on a
+  different network, through the home router's port forward, has not
+  yet been tried.
 - **No names for peers** (RFC-0044 D6) — a WireGuard peer reaches
   containers by address; the page/command line list the addresses
   current at open time, which change on recreate (RFC-0016).
@@ -753,6 +794,10 @@ open peer is the measurement of record (CURRENT_STATE).
     time — so a peer closed after a rebuild that changed the gateway's
     address (a reboot reassigning container addresses, §5.1c) still
     has all three of its rules removed, none left orphaned.
+27. Opening a `wireguard` access also inserts `-s <tunnel ip>/32 -j
+    DROP` at the top of `INPUT` (§5.1e); closing removes it. If any of
+    the four rules fails to apply, exactly the rules this open already
+    inserted are removed again, and the access is not opened.
 
 ## 11. Dependencies
 
@@ -933,3 +978,17 @@ Gateway-Adresse. Er tut das nur mit Zustandsdatei, damit keine `.conf`
 ungültig wird, und erst, wenn das Gateway eine Adresse hat. Ein
 Fehlschlag wird in der nächsten Minute erneut versucht, ein Erfolg steht
 als `access.rebuilt` im Protokoll des Mandanten (§5.1d).
+
+**0.7 (05.12.2026, Referenz 0.1.439):** Zum ersten Mal war ein echtes
+zweites Gerät der Peer: oaap-bernd im LAN gegen oaap-test, mit der
+`.conf`, wie `access open` sie ausgibt. Handschlag und App gingen, ein
+anderer Rechner im LAN blieb zu. Aber der Wirt selbst antwortete: ping
+und sein SSH auf der Gateway-Adresse der Bridge (`192.168.16.1:22`).
+Grund: Die drei Regeln stehen in `DOCKER-USER`, das nur
+durchgeleiteten Verkehr sieht; Pakete an eigene Adressen des Wirts gehen
+durch `INPUT`. Neu ist eine vierte Regel je Peer in `INPUT` („nichts
+von diesem Peer an den Wirt“). Das Setzen ist jetzt ganz oder gar nicht,
+und der Rückbau nimmt nur die eigenen Regeln, weil sich Tunneladressen
+je Instanz wiederholen. Nachgemessen: App erreichbar, Wirt zu, auch mit
+einem Client, der seine `AllowedIPs` absichtlich erweitert. Offen bleibt
+ein Peer aus dem Internet über den Router.
