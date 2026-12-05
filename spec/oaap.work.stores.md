@@ -1,7 +1,10 @@
 # oaap.work.stores — The Store Contract: a Few Verbs, Answered as the Person
 
 - **ID:** `oaap.work.stores`
-- **Version:** 0.3 (`about` may declare `create_area` and `area_word`; creating an area
+- **Version:** 0.4 (a setup door may name `area_fields`, further fields it wants about an
+  area -- `group` and `owner_idp`; the platform sends exactly those and no others; second
+  connector that makes areas: BookStack shelves, `bookstack` 0.3.1, RFC-0131 stage 3,
+  reference 0.1.456). 0.3 (`about` may declare `create_area` and `area_word`; creating an area
   is not a tool but the connector's setup door, kind `area`, for the tenant admin --
   RFC-0131, reference `forgejo` 15.0.11+oaap.4). 0.2 (`stores_move` and `stores_remove` defined, declared in `about`;
   second connector Forgejo, reference package `forgejo` 15.0.11+oaap.2 — RFC-0121 §10.5).
@@ -100,6 +103,22 @@ login of a person who has signed in to the product), `visibility?`
 door removes none. The platform checks the tenant's name rule before (RFC-0131
 D5).
 
+Since 0.4: the door's answer to a GET without a kind may carry `area_fields`, a
+list of further fields it needs about an area. Two are defined: `group` (a
+team's realm group, `/Teams/<slug>`; never for the company) and `owner_idp`
+(`"<issuer> <sub>"` of the owner's binding at the tenant's provider, for a
+product that knows its people only by subject -- never matched by name,
+RFC-0041 K4). The platform sends a field only when the door names it, and a
+door that names none gets the five fields above (Forgejo refuses unknown
+fields). Where `owner_idp` is wanted and the owner has no binding, the
+platform refuses before calling the door. BookStack (`bookstack` 0.3.1): an
+area is a shelf tagged `oaap-area=<name>`; with `group` only the role of that
+group (made like „Editor“ when missing) sees and changes it, everyone else
+nothing (rights hang on roles in BookStack, ownership alone grants none --
+measured 2026-12-05); a book made into such a shelf through
+`stores_create_store` gets the shelf's rights (BookStack does not inherit them
+from the shelf), or is removed again.
+
 These fields stand at the top level of the answer (Forgejo). A connector may
 also put them into an object `capabilities` (BDT-TEAM 0.903); the gateway
 reads both since mcp-gateway 0.49.1, and a field at the top level wins
@@ -196,3 +215,13 @@ durch die Ablagetür des Gateways gemessen (27/27).
 `area_word` nennen. Einen Bereich (bei Forgejo eine Organisation) legt nur der
 Mandanten-Admin über die Einrichtungstür des Konnektors an (Art `area`), nicht
 ein Werkzeug im Gespräch.
+
+**Nachtrag 0.4 (05.12.2026, RFC-0131 Stufe 3):** Eine Einrichtungstür kann in
+`area_fields` nennen, was sie über einen Bereich zusätzlich braucht: `group`
+(die Realm-Gruppe des Teams) und `owner_idp` (die Anmeldung des Owners am
+Realm, `"<issuer> <sub>"`). Die Plattform schickt genau diese Felder und nur an
+diese Tür; Forgejo bekommt weiter die fünf. Zweites System mit Bereichen: das
+Wiki (BookStack 0.3.1), ein Bereich ist ein Regal. Mit Gruppe sieht und ändert
+es nur die Rolle dieser Gruppe; ein Buch, das „Neu…“ in ein solches Regal
+legt, bekommt dieselben Rechte, sonst wird es wieder entfernt -- BookStack
+vererbt die Rechte eines Regals nicht an seine Bücher (gemessen).

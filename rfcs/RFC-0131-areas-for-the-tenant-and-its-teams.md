@@ -4,6 +4,9 @@
   one at a time (§8): D1–D7 as recommended, D8 (b): every team also gets a
   realm group. **Stages 0–2 built (2026-12-05, §10):** reference 0.1.430,
   forgejo 15.0.11+oaap.4, chat 0.32.0; stage 0 and 1 measured on `oaap-test`.
+  **Stage 3 for the wiki built (2026-12-05, §11):** D9 decided by Jörg (the
+  first owner goes into the team's realm group once); reference 0.1.456,
+  bookstack 0.3.1; measured on `oaap-test`.
 - **Date:** 2026-11-25
 - **Authors:** Jörg (the need, 2026-11-25: "wenn ich jetzt für das Unternehmen
   oder für einzelne Teams eine eigene Organisation anlegen würde … Das
@@ -147,6 +150,14 @@ person may create a repository there.
 - **D8 Also a realm group per team?** (a) not now (recommended; RFC-0045 can
   add it); (b) yes, `/Teams/<slug>`. **Decided by Jörg 2026-11-25: (b)** —
   created with the team, not filled by the platform (§4).
+- **D9 How does a team's shelf in the wiki get its rights?** (asked
+  2026-12-05, after measuring that BookStack grants rights only per role and
+  ownership alone grants none) (a) the door makes a wiki role for
+  `/Teams/<slug>`, the shelf is for that role only, and the platform puts the
+  team's first owner into the group once (recommended); (b) the same, the
+  group stays empty (D8 literally); (c) an open shelf. **Decided by Jörg
+  2026-12-05: (a).** This narrows D8: the platform fills the group with the
+  first owner, once, and nobody else.
 
 ## 9. Stages
 
@@ -206,6 +217,46 @@ Tests: `test_teams.py` (reference), `test_setup.py` 11 (connector), chat
 `test_chat.py`. **Not measured:** „Neu…“ into an organisation in a real chat
 (ws375 has none); the page in a browser.
 
+## 11. Stage 3: shelves in the wiki (2026-12-05)
+
+**Measured first (stage 0 for the wiki), `ws375-wiki`, BookStack v26.09.3:**
+a shelf with owner `X` and no rights for anybody else is seen by nobody, not
+even by `X` (404) -- in BookStack rights hang on roles, ownership grants
+none. A book put into a shelf does **not** take the shelf's rights: a book
+in a private shelf was read by everybody (200). Tags on shelves are found by
+the search `[oaap-area]`.
+
+**Built:**
+- Verb `team_owner` at the realm connector (D9, `oaap.core.tenant` 1.34): the
+  first owner into `/Teams/<slug>` once, by the subject of their binding.
+- `area_fields` (`oaap.work.stores` 0.4): the wiki's door wants `group` and
+  `owner_idp`; the platform sends them only to it.
+- `bookstack` 0.3.1: setup door kind `area` -- a shelf tagged
+  `oaap-area=<name>`, owner = the account with that subject; for a team only
+  the group's role (made like „Editor“ with API access when missing) sees and
+  changes it; the company's shelf follows the wiki's usual roles (the company
+  is the tenant). `present` never changed; no removal. „Neu…“ into such a
+  shelf copies its rights onto the new book (done by the service, which only
+  copies), or removes the book again. `about`: `create_area`, `area_word`
+  „Regal“.
+- Portal: „Owner darin“ under the group (`oaap.core.portal` 0.3.88).
+
+| Measured on `oaap-test` (ws375, 0.1.456, bookstack 0.3.1) | Result |
+|---|---|
+| team „Dokumentation“ with owner `ws375.anna375` | group `/Teams/doku` made, anna375 its only member (read in Keycloak), „Owner darin“ |
+| shelf for the team before anna's first wiki sign-in | refused: „Der Owner muss sich einmal im Wiki angemeldet haben.“ |
+| after it (account with her subject, as BookStack makes it) | shelf „Dokumentation“, role „Dokumentation“ for `/Teams/doku`, owner anna375; again: present |
+| company shelf, owner bert375 | made, the wiki's usual roles |
+| Forgejo area for the same team | made with the five fields as before |
+| team whose owner is no person of the tenant | refused before the door, in the tenant log |
+| anna with the team's role / bert (Editor with API, not in the group) | shelf 200 / 404; „Neu…“ by anna into the shelf: book 200 for her, 404 for bert, the book carries the role's rights |
+| first run of „Neu…“ before the fix | bert read the book (200) -- the reason for copying the rights (0.3.1) |
+
+**Not measured:** a real wiki sign-in through the realm (the accounts were
+made with the subjects, as BookStack makes them at the first sign-in, and the
+team role was given as its group sync would); the page in a browser. BDT
+projects as areas: BDT-TEAM declares no `create_area` yet.
+
 ## Deutsche Zusammenfassung
 
 Ein Mandant soll in seinen Ablagesystemen eine **Organisation für das
@@ -238,3 +289,15 @@ gemessen. Das Anlegen läuft über die Einrichtungstür des Konnektors (Art
 und die Organisationen in Forgejo für den ersten Owner. „Neu…“ im Chat
 0.32.0 wählt „unter dir“ oder eine Organisation. Der Konnektor braucht dafür
 `write:admin` und `read:organization` (Forgejo +oaap.4).
+
+**Nachtrag 05.12.2026 abends -- Stufe 3 für das Wiki:** Vorher gemessen: In
+BookStack hängen Rechte nur an Rollen. Ein Regal, das nur seinem Owner gehört,
+sieht niemand, auch der Owner nicht. Bücher erben die Rechte ihres Regals
+nicht. Deshalb entschied Jörg **D9**: Die Tür legt für `/Teams/<kurzname>` eine
+Wiki-Rolle an (wie „Editor“), das Team-Regal sehen nur diese Rolle und die
+Wiki-Admins, und die Plattform nimmt den ersten Owner **einmal** in die Gruppe
+auf (Verb `team_owner`). Weitere Mitglieder pflegt der Mandanten-Admin im
+Realm. Ein Buch, das „Neu…“ in so ein Regal legt, bekommt die Rechte des
+Regals, sonst wird es wieder entfernt. Gemessen in ws375 auf oaap-test
+(0.1.456, Wiki 0.3.1). Nicht gemessen: eine echte Anmeldung im Wiki über den
+Realm und die Seite im Browser.
