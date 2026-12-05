@@ -31,9 +31,13 @@
   advisories, the Alpine images "nicht lesbar"; the twin holds stack, containers, images,
   volumes with their relations. Found while measuring, fixed in 0.1.449: a container removed
   between `docker ps` and `docker inspect` emptied the list (every stack "nicht mehr da").
-  **Not built:** a scanner with severities (D12 is still open: Trivy or another, as part of
-  the platform or as a package) -- §7's "count by severity and the names of the critical
-  ones" waits for it.
+  **Stage 4 built 2026-12-05:** reference 0.1.450/0.1.451, `oaap.apps.stacks` 0.5 §11 --
+  an existing Portainer registered with a token (http only to the machine itself, a
+  self-signed certificate pinned, the environment found by Docker's own id), own names of
+  an exposure, Nginx Proxy Manager read from its own data and its ports switched with a way
+  back. Measured on oaap-test (§1.6). **Not built:** a scanner with severities (D12 is
+  still open: Trivy or another, as part of the platform or as a package) -- §7's "count by
+  severity and the names of the critical ones" waits for it.
 - **Date:** 2026-11-23
 - **Authors:** Jörg (the idea, 2026-11-23: "lieber eine besondere Unterstützung
   für Portainer Stacks bauen anstatt alles selbst zu machen … die Rolle des
@@ -149,7 +153,7 @@ Portainer along as an app, or work with one that is already there (D2).
   (stage 4).
 
 Stage 0 (§11) answers these before anything is built on them. Answered in
-§1.5, except Nginx Proxy Manager.
+§1.5, except Nginx Proxy Manager -- answered in §1.6 (stage 4).
 
 ### 1.5 Measured in stage 0 (2026-11-23, oaap-test)
 
@@ -176,6 +180,20 @@ oaap-test, a realm of its own. Everything was removed afterwards.
 | M10 | Mode **`stop`** done with Docker, not Portainer: containers stopped in reverse dependency order, the volume copied through a helper container (5,000 rows, 7 MB), the bind path copied, started in order — **6.3 s** down, all rows there. Portainer kept showing the stack as active throughout. **Restore** after stack, volume and bind path were removed: volume made and filled first, path back, then the stack deployed again from the saved definition through the API — 5,000 of 5,000 rows, the page served; Compose took the pre-made volume without a label and without complaint. | §6.3 and §6.4 hold. The order of a restore is: volumes and paths first, then the admin deploys. The restore onto a machine that never had the stack is still to measure before stage 2 is done. |
 | M11 | **OAuth in CE works** against our Keycloak: authorization code, user info, `preferred_username` as identifier. CE has **no group or team mapping** (no such field in its settings). With automatic user provisioning **on**, every user of the realm gets in (as a standard user); with it **off**, only users made beforehand in Portainer — and under OAuth those must be made **without a password** (with one: refused). Portainer's local admin keeps working with OAuth on. The client secret is not returned by the settings. | P2 confirmed for CE. "Limited to one group" (§5.3) is: provisioning off, persons made beforehand by the admin; a group check on the Keycloak side was not measured. The local admin stays the way in when the provider is down. |
 | M12 | The Git stack, a popular example, uses `postgres:alpine` without a version — today **Postgres 19**, whose data layout no longer fits the example's volume path: the database restarted in a loop (nine times in a few minutes), and the stack also published port 3000 on all interfaces. | Exactly the cases of §3 ("offen am Gateway vorbei") and §7 ("restarting in a loop", "image age") — met in the first stack taken from the internet. |
+
+### 1.6 Measured in stage 4 (2026-12-05, oaap-test, 0.1.450/0.1.451)
+
+Nginx Proxy Manager **2.17.1** (`jc21/nginx-proxy-manager:latest`, an image of 1.96 GB) as
+a Compose project `npm` with its data in a named volume, joined to the network of the
+guest stack `gastdb`; a second Portainer CE 2.45.4 as a single container on
+`127.0.0.1:19443` (its own self-signed certificate) beside the package.
+
+| # | Measured | Follows |
+|---|---|---|
+| M13 | NPM 2.17 has **no default login** any more: while `/api/` says `"setup": false`, the first user is made without a login. NPM keeps its proxy hosts in SQLite `/data/database.sqlite`, table `proxy_host` (domain names as JSON, forward scheme, host, port, enabled, deleted, access list, certificate, own nginx lines). | Reading from the data, not through the login, needs no NPM password and works the same on every version that keeps this table. A fresh NPM must not stay reachable before its first user is made. |
+| M14 | Read from a copy of the database: host 1 (`gastdb-web-1:80`) became "bereit" with the exact `expose` line; host 2 (`192.168.178.50:5000`) "nicht übernehmbar". After the exposure with `--address`, host 1 "übernommen". | §8: proposals, the admin makes each exposure. |
+| M15 | Gateway on 8080/8443 and NPM on 80/443 (the state of a node where NPM was first). `switch` without `--leave 2` refused, naming host 2. With it: NPM's policy `unless-stopped` → `no`, stopped, gateway on 80/443; a probe every 0.3 s saw openresty, then **15.5 s** nothing, then Caddy. `back`: 10.3 s nothing, then openresty, policy `unless-stopped` again. Second switch on 0.1.451: 21.4 s by the probe, 21.6 s by the command (0.1.450 had started its clock after NPM's stop and said 12.3 s for 15.5). An update kept `OAAP_HTTPS_PORT=8443`. | One planned step of 15-25 s without an answer on port 80; the way back works and restores the policy. |
+| M16 | The existing Portainer: setup token from its log, first admin, local environment, an access token, a stack `vorhprobe` -- as an admin does. `register` refused `http://10.10.10.96:19443` and a wrong token (401); with the token from standard input it pinned the certificate and found the environment by Docker's id; `status`, the stack's Portainer id and `definition` over the pinned https. A changed pin in the file: "Portainer nicht erreichbar (PortainerPinError)". The token appears in no file but the adapter's and in no OAAP log. | §8 "already there" holds without a Portainer password. Pitfall of the measurement itself: a secret passed as an argument to `sudo` lands in the journal (sudo logs the command line) -- the check for the token did exactly that. |
 
 ## 2. Words
 
@@ -415,7 +433,7 @@ over in one planned step with a way back.
 | **1 — adopt and expose** | profile, discovery, found stacks, adoption with one tenant, exposures with `tenant` / `roles` / `public`, tiles with the mark; the package `portainer`; adapter `docker` and `portainer` (reading). |
 | **2 — backup** | the backup set, modes `stop` and `live`, the archive and the tenant archive, restore as in §6.4. |
 | **3 — the eye** | twin objects, state and notifications, image age, vulnerability scan, the weekly report. |
-| **4 — what is already there** | registering an existing Portainer; reading Nginx Proxy Manager and taking over its ports. |
+| **4 — what is already there** (built 2026-12-05, §1.6) | registering an existing Portainer; reading Nginx Proxy Manager and taking over its ports. |
 | **5 — later** | templates in Portainer's format, private networks (RFC-0044), mode `hook`, reading MCP tools. |
 
 ## 12. Conformance (described; every line gets a bait)
@@ -594,6 +612,15 @@ der Zwilling des Mandanten bekommt Stack, Container, Abbilder, Volumes; Wochenbe
 Abschnitt Gast-Stacks. Gemessen auf oaap-test. **Offen: D12** -- welcher Scanner (Trivy?),
 als Teil der Plattform oder als Paket; erst damit Schweregrade und die Namen der
 kritischen Lücken (§7).
+
+**Stufe 4 gebaut (05.12., 0.1.450/0.1.451, Spec `oaap.apps.stacks` 0.5 §11):** Ein
+vorhandenes Portainer wird mit einem Zugangs-Token angemeldet, ohne Kennwort. `http` geht
+nur zu diesem Rechner selbst, ein selbst ausgestelltes Zertifikat hält OAAP fest. Eine
+Freigabe bekommt eigene Namen. Nginx Proxy Manager wird aus seinen eigenen Daten gelesen,
+und je Eintrag gibt es einen Vorschlag. Die Ports 80/443 wechseln in einem Schritt zum
+Gateway, mit Weg zurück; schlägt der Wechsel fehl, läuft der Weg zurück von selbst.
+Gemessen auf oaap-test (§1.6): NPM 2.17.1 hat keine Vorgabe-Anmeldung mehr; der Wechsel
+dauert 15–22 s ohne Antwort auf Port 80, zurück 10 s.
 
 **Stufen (§11).** 0 Messen auf oaap-test · 1 Übernehmen und Freigeben, Paket
 `portainer` · 2 Sicherung · 3 Beobachtung · 4 vorhandene Installation und

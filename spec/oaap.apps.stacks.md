@@ -1,8 +1,11 @@
 # oaap.apps.stacks — Guest Stacks: Found, Adopted, Exposed
 
 - **ID:** `oaap.apps.stacks`
-- **Version:** 0.4
-- **Maturity:** draft. 0.4 is RFC-0122 stage 3, the eye (oaap-reference
+- **Version:** 0.5
+- **Maturity:** draft. 0.5 is RFC-0122 stage 4, what is already there
+  (oaap-reference 0.1.450/0.1.451, §11): an existing Portainer registered with a
+  token, own names of an exposure, Nginx Proxy Manager read and its ports
+  taken over with a way back. 0.4 is RFC-0122 stage 3, the eye (oaap-reference
   0.1.447-0.1.449, §10): state and the matter `stack.down`, image age and
   advisories through the images' reading, the stack in the tenant's twin,
   the weekly report. 0.3 is RFC-0122 stage 2, the backup (oaap-reference
@@ -70,7 +73,7 @@ der Plattform“.
 
 1. `oaap stacks expose <project> --name <n> --service <s> --port <p>
    [--access tenant|roles|public] [--roles ...] [--identity]
-   [--confirm-public]`.
+   [--confirm-public] [--address <full name>]...` (own names: §11.2).
 2. Refused: a service that is not part of the running stack; a service that
    mounts the Docker socket or is Portainer; a service in no network of its
    own (only `bridge`/`host`); `roles` without valid roles (`user`,
@@ -282,7 +285,93 @@ Only an **adopted** stack is watched; a found one gets nothing (RFC-0122
    open advisories. The tenant's tile says "gestört" while a service of
    a running stack is in trouble -- never the advisories.
 
-## 11. Conformance
+## 11. What is already there (0.5, RFC-0122 §8, stage 4)
+
+1. **An existing Portainer.** `oaap stacks portainer register <url>` (root)
+   makes OAAP a reader of a Portainer it did not bring. The access token
+   is one the admin made in Portainer; it is read from standard input
+   (hidden at a terminal), never from the command line, and kept in the
+   same file as the package's (0600). OAAP never asks for a Portainer
+   password. Refused: plain `http` to any host but this machine itself
+   (127.0.0.1, `localhost`, `::1`) -- the token would cross the network
+   in the open; a token Portainer refuses; a Portainer none of whose
+   environments is this node's Docker. The environment is found by
+   Docker's own daemon id (`/api/endpoints/<id>/docker/info` against
+   `docker info`), or named with `--endpoint <id>` when the token may not
+   read it. An `https` address whose certificate no CA vouches for (the
+   self-signed certificate Portainer makes for itself) is **pinned**: its
+   SHA-256 is recorded at registration and every later call refuses any
+   other certificate. Only `GET` requests are made; nothing is written into
+   Portainer. One adapter at a time: registering replaces a connected
+   package and the other way round. The view and the page name the
+   address.
+2. **Own names of an exposure.** `oaap stacks expose ... --address <name>`
+   (repeatable) gives an exposure full host names of its own besides
+   `<name>.<tenant place>` -- the names a reverse proxy served before.
+   Refused exactly where an instance's own name (RFC-0009) is refused:
+   a name at or below the node's external name, a name at or below
+   another tenant's own domain (pending or active), a name under an edge
+   route, a name an instance or another exposure holds. An instance
+   cannot take an exposure's own name either (one rule, both doors). The
+   gateway answers under each name with the exposure's site body; behind
+   an edge, the edge needs a route for it, as for an instance.
+3. **Reading Nginx Proxy Manager.** A container whose image is
+   `*nginx-proxy-manager*` is NPM. OAAP reads its proxy hosts from NPM's
+   own data in the container's `/data` mount -- never through NPM's login:
+   the SQLite database `database.sqlite` (copied with its `-wal`/`-shm`
+   files, the copy opened read-only), or, when there is none (a MySQL
+   installation), the files NPM writes, `nginx/proxy_host/<id>.conf`.
+   Deleted hosts are dropped; a disabled one is shown as such.
+4. **Where a host leads.** Its target in Docker's words: a container name;
+   an address in a Docker network; this machine (`127.0.0.1`,
+   `host.docker.internal`, the node's LAN address) plus a port a
+   container publishes -- then the port inside the container; a service
+   name only when exactly one container of that name shares a network
+   with NPM (RFC-0122 §1.5 M6). NPM itself, OAAP's own containers and a
+   single container are never a target. Anything else (another machine,
+   a name in the LAN) is **not taken**, and the page says so.
+5. **Proposals.** One per host: `übernommen` (every name of the host is an
+   own name of an exposure of that stack), `bereit` (with the exact
+   `oaap stacks expose` line), `Stack erst übernehmen` (with the `adopt`
+   line), `nicht übernehmbar`, `in NPM aus`. Notes: an NPM access list is
+   not carried over (the tenant's login is put in front instead), own
+   nginx lines are not carried over, an `https` target is spoken to in
+   `http` by the gateway. `oaap stacks npm show` and the page `/stacks`
+   show them; the admin makes each exposure.
+6. **The switch.** `oaap stacks npm switch [--leave <ids>]` (root) moves
+   ports 80 and 443 from NPM to the gateway in one step. Refused: no NPM;
+   the gateway holds both already; another container or a process
+   outside Docker holds 80 or 443; a host that is `bereit`, `Stack erst
+   übernehmen` or `nicht übernehmbar` and not named in `--leave` -- what
+   is left behind answers nowhere afterwards, so it is decided, not found
+   out. The way back is recorded first (`apps/stacks-npm-switch.json`:
+   the gateway's ports, each NPM container's restart policy and whether
+   it ran). Then NPM's restart policy is set to `no` (a policy `always`
+   would bring NPM back onto the ports at Docker's next start) and NPM is
+   stopped; the gateway is published on 80/443 and recreated alone; the
+   switch waits until **Caddy** answers on port 80. If it does not, the
+   way back runs by itself and the switch is refused with what happened.
+   The time without an answer on port 80 is counted from NPM's stop.
+7. **The way back.** `oaap stacks npm back` (root): the gateway on its
+   recorded ports, NPM's restart policy as it was, the containers that
+   ran started again, and a check that NPM answers on port 80.
+8. **The ports.** `OAAP_HTTPS_PORT` (install and `.env`, default 443) is
+   the gateway's TLS port beside `OAAP_HTTP_PORT`, so OAAP can be
+   installed beside an NPM that holds 80/443. 443 is written as no line:
+   a node that never moved stays as it was. An update keeps the line.
+9. **The two exceptions.** The switch and the way back are, with the
+   backup's stop and start (§9), the only changes OAAP makes to a
+   foreign container (RFC-0122 §10.6); each is the admin's explicit act
+   and is written to the default tenant's log (`stack.npm-switch`), with
+   what was left behind. The registration is written as
+   `stack.adapter`.
+10. **Honest limits.** Certificates: NPM's are not taken over; the gateway
+    requests its own on the first request (behind an edge: the edge's).
+    NPM's access lists, redirection hosts, streams and 404 hosts are not
+    read. A stack redeployed in Portainer later may bring NPM back if its
+    Compose file says so; OAAP does not watch for that.
+
+## 12. Conformance
 
 Covered (test `test_guest_stacks`, 0.1, `test_guest_stacks_portainer`,
 0.2, and `test_guest_stacks_backup`, 0.3, each line with a bait):
@@ -301,7 +390,13 @@ measurement on a node, not a test. 0.4 (`test_guest_stacks_eye`): §10
 points 1–7 -- trouble and the finished job, the restart loop, the grace,
 the hold, the matter's text and its missing close for a retired stack,
 only adopted stacks read, the guest images' own block, the twin's kinds,
-relations and the absent advisory count, the two reports.
+relations and the absent advisory count, the two reports. 0.5
+(`test_guest_stacks_npm`): §11 -- NPM read from its database copy and its
+files, the targets (an ambiguous service name is no target), the
+proposals and their lines, every refusal of the switch, the order
+"restart policy no, then stop", the way back by itself and by hand, the
+own names refused in both directions, `http` only to this machine, the
+environment by Docker's id, the token in no output.
 
 ## Deutsche Zusammenfassung
 
@@ -361,6 +456,27 @@ hat einen Abschnitt Gast-Stacks (Knoten: alles; Mandant: nur Zustand). Die
 Kachel sagt „gestört“. Seit 0.1.449 leert ein Container, der zwischen
 Auflisten und Abfragen verschwindet, die Liste nicht mehr (vorher stand
 während der Abbild-Lesung jeder Stack als „nicht mehr da“); antwortet
-Docker gar nicht, bleiben offene Meldungen, wie sie sind. **Offen:** ein Scanner mit Schweregraden (D12),
-Anmeldung in Portainer über den Anmeldedienst, ein vorhandenes Portainer
-anmelden (Stufe 4), Modus `hook` (Stufe 5).
+Docker gar nicht, bleiben offene Meldungen, wie sie sind.
+
+**Seit 0.5 (0.1.450/0.1.451) auch gebaut: was schon da ist (Stufe 4, §11).**
+Ein **vorhandenes Portainer** meldet `sudo oaap stacks portainer register
+<adresse>` an. Das Token legt der Admin in Portainer an; OAAP liest es von
+der Eingabe, nie aus der Befehlszeile, und fragt nie nach einem Kennwort.
+`http` geht nur zu diesem Rechner selbst. Bei `https` mit selbst
+ausgestelltem Zertifikat hält OAAP das Zertifikat fest und lehnt später
+jedes andere ab. Die Umgebung dieses Knotens erkennt OAAP an Dockers eigener
+Kennung. OAAP liest nur. Eine Freigabe bekommt **eigene Namen** (`--address`),
+mit denselben Sperren wie der eigene Name einer Instanz, in beide
+Richtungen. **Nginx Proxy Manager** liest OAAP aus dessen eigenen Daten
+(Kopie der SQLite-Datenbank, sonst seine nginx-Dateien), nie über seine
+Anmeldung. Je Eintrag gibt es einen Vorschlag mit dem fertigen Befehl. Ein
+Ziel auf einem anderen Rechner wird ehrlich als „nicht übernehmbar“
+gemeldet. `sudo oaap stacks npm switch` wechselt die Ports 80/443 in einem
+Schritt. Der Wechsel beginnt nur, wenn allein NPM die Ports hält und jeder
+Eintrag übernommen oder mit `--leave` bewusst zurückgelassen ist. Zuerst wird
+der Weg zurück aufgezeichnet. Dann bekommt NPM die Neustart-Regel `no` und
+wird angehalten, und das Gateway kommt auf 80/443. Antwortet es nicht,
+läuft der Weg zurück von selbst. `sudo oaap stacks npm back` ist der Weg
+zurück von Hand. `OAAP_HTTPS_PORT` erlaubt die Installation neben NPM.
+**Offen:** ein Scanner mit Schweregraden (D12), Anmeldung in Portainer über
+den Anmeldedienst, Modus `hook`, Vorlagen, private Netze (Stufe 5).
