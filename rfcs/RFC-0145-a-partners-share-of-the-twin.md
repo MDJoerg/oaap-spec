@@ -629,6 +629,97 @@ Left on `oaap-test`: the live share `client:s0-loesch` → `inv1`/`loesch`
 (hull) in `s0`, their traces on both sides; the measuring person and the
 scripts removed.
 
+## 13. After the end: the erasure note (draft, 2026-12-06, open)
+
+**The gap.** §6 says an erasure reaches the replica „whatever the share's end
+rule says“; D6 keeps the replica after the end. But after the end the share's
+key is revoked, and the partner's bell accepts a ring only while the share
+is live (`ring`: `state = 'live'`). Measured in §12.10: the ended share `pers`
+still held „Raum 4210“ after the provider had erased it.
+
+**What exists already** (read in the code 2026-12-06):
+
+- **Both sides still share a secret after the end.** At redemption the
+  partner registered the doorbell as a webhook of the share's client; the
+  provider's `webhooks` row holds the partner's bell URL and the secret, the
+  partner's `share_in` holds `bell_url` and `bell_secret`. Removing the
+  client stops delivery (`hooks` reads the client's rights at every
+  delivery) but leaves the row: nothing sets `removed_at`.
+- **The provider knows which shares held the object.** An erasure writes
+  `object.erased` into the feed of every share whose scope held it, live or
+  ended (0.1.471; §12.10 counted three ended ones).
+- **The bell's signature:** `X-OAAP-Signature: t=<unix>,v1=hex(HMAC-SHA256(secret,
+  '<t>.<body>'))`, a stale `t` refused; the address checks of `hooks`
+  (internet only, the checked address, no redirect, a closed tenant posts
+  nothing).
+
+**Proposal.**
+
+1. **The provider sends a note.** After an erasure the `hooks` service posts,
+   for every *ended* share in the erasure's list whose webhook row has a URL
+   and a secret, a note to that URL: same signature, same address checks,
+   same backoff. Body: `{"kind": "share.erased", "share": "<client label>",
+   "ids": ["<provider object id>", …], "at": "<time>"}` -- ids only: no type,
+   title, key, value or reason. An erasure of a family sends one note with
+   all ids.
+2. **The partner erases.** Its bell route accepts, for an incoming share with
+   `ended_at` set, this one kind and nothing else; checks the signature with
+   `bell_secret` and the freshness; finds each id by source key among the
+   objects owned by `share:<label>` -- never another share's copy, never the
+   partner's own objects -- and erases it whole with the function
+   `object.erased` already uses (trace by `share:<label>`, reason *beim
+   Anbieter nach Ende der Freigabe gelöscht*, its own `object.erased`).
+   Answer `200 {erased, unknown}`; an id it does not hold (already erased by
+   hand) counts as done, a repeat erases nothing. For a live share the note
+   is refused: the feed carries the erasure.
+3. **The provider sees whether it arrived.** Per note: share, number of ids,
+   sent, answer, failures. Preview, result and the page *Löschungen im
+   Zwilling* say per ended share „Kopie beim Partner gelöscht“ or „nicht
+   erreicht (seit …)“ instead of today's „erfahren von der Löschung nichts“.
+   The outbox drops the ids once delivered or given up.
+4. **Ending a share keeps the path on purpose.** `remove-client` of a share
+   marks its webhook `ended_at` (no changes delivered, notes still sent)
+   instead of leaving the row by accident. The path closes by an explicit
+   act (D11) or when the partner answers that the incoming share is gone
+   (`410`, after the partner removed it with its replica).
+
+**Why this is safe enough.**
+
+- **Who can send a note:** only who holds the bell secret -- the provider's
+  twin and the partner's twin. No person saw it: the partner's twin got it
+  from the registration, the coupling showed it to nobody.
+- **What a forged note can do:** erase copies in that one replica -- data the
+  partner could not refresh after the end anyway. It cannot write, cannot
+  reach another share or the partner's own objects.
+- **What it reveals:** provider ids the partner already holds as source keys;
+  no value.
+- **Replay:** a stale `t` is refused; a fresh repeat erases nothing.
+
+**Limits.**
+
+- A partner whose node is gone or whose bell moved is not reached; the
+  provider sees „nicht erreicht“, there is no second channel. The partner's
+  `tenant_admin` can still erase by hand (0.1.471).
+- A target without OAAP (§4) gets the note only if it registered a webhook;
+  what it does with it is its own business.
+- Shares ended before this version are reachable: the rows on both sides
+  exist (`pers`, `muster`, `muster2` on `oaap-test`).
+
+**Decisions (open, recommendations):**
+
+| | question | recommendation | not chosen |
+|---|---|---|---|
+| **D10** | Which path after the end? | **A signed note to the partner's bell** with the secret both sides already hold (above). | keep a read-only key alive after the end (it could still read the subtree; revocation no longer one act); a note between the platforms with a platform key (RFC-0136 stage 2; not every partner has one, more machinery) |
+| **D11** | How long does the provider keep the path? | **Until the partner answers `410`** (its incoming share removed with the replica) **or the provider's `tenant_admin` closes it explicitly**, with the warning that later erasures will not reach the copy. | a fixed period (e.g. 90 days): the duty to pass an erasure on does not expire |
+| **D12** | May the partner switch notes off? | **No.** §6 and D3 promise that an erasure propagates; it is the provider's duty to tell the recipients (GDPR Art. 17(2), 19). | an opt-in at the partner |
+| **D13** | What does a note carry? | **Ids only.** | id with type or title (more than the partner needs to find its copy) |
+
+**Stage.** Part of stage 3. *Done when* an erasure at the provider after the
+end of a share is gone at the partner -- measured with `pers` on `oaap-test`,
+then across two nodes (`oaap-test` → `oaap-demo`, which needs an update on
+Jörg's word) -- and a note with the wrong secret, a stale `t`, for a live
+share or naming an id of another share erases nothing (the bait).
+
 ## Non-goals
 
 - Letting a partner into the provider's tenant, in any role.
@@ -756,3 +847,32 @@ Löschung im Zwilling.
   erfährt nichts; er darf seine Kopie aber selbst löschen. Dafür bräuchte
   es einen Weg ohne Schlüssel, etwa eine signierte Nachricht an seine
   Klingel.
+
+**Nachtrag: Entwurf für die Lücke nach dem Ende (§13, offen).** Der
+Schlüssel ist nach dem Ende weg, aber beide Seiten haben noch das Geheimnis
+der Klingel. Beim Anbieter bleibt die Webhook-Zeile beim Entfernen des
+Clients stehen, beim Partner `bell_secret` in `share_in`. Darauf baut der
+Vorschlag auf:
+
+- **Anbieter:** Nach einer Löschung schickt er an jede *beendete* Freigabe,
+  die das Objekt hielt, eine signierte Nachricht an deren Klingel. Sie trägt
+  nur die Objekt-IDs, keinen Typ, Titel oder Wert.
+- **Partner:** Die Klingel nimmt bei einer beendeten Freigabe nur diese eine
+  Nachricht an. Sie löscht die passenden Kopien ganz, nur unter
+  `share:<label>`, mit eigener Spur. Wiederholen schadet nicht.
+- **Rückmeldung:** Der Anbieter sieht je beendeter Freigabe „Kopie beim
+  Partner gelöscht“ oder „nicht erreicht“.
+- **Sicherheit:** Fälschen kann nur, wer das Geheimnis hat, und gesehen hat
+  es niemand. Eine gefälschte Nachricht könnte höchstens Kopien dieser einen
+  Freigabe löschen.
+
+Zu entscheiden:
+- **D10:** dieser Weg statt eines weiterlebenden Leseschlüssels.
+- **D11:** Der Weg bleibt offen, bis der Partner die Freigabe entfernt hat
+  oder der Anbieter ihn ausdrücklich schließt; keine feste Frist.
+- **D12:** Der Partner kann die Nachrichten nicht abschalten.
+- **D13:** nur IDs.
+
+Fertig ist es, wenn eine Löschung nach dem Ende beim Partner weg ist (mit
+`pers` auf oaap-test, dann über zwei Knoten) und falsche Nachrichten nichts
+löschen.
