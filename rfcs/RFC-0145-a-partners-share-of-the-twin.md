@@ -13,7 +13,8 @@
   and measured on `oaap-test` (§12.10); the erasure note to the bell of
   an ended share (§13, D10–D13 decided, `oaap.data.twin` 0.21, reference
   0.1.473-0.1.474) measured on `oaap-test` (§13.2) and across two nodes
-  (§13.3).
+  (§13.3); removing an incoming share at the partner (§13.4,
+  `oaap.data.twin` 0.22, reference 0.1.475).
 - **Date:** 2026-12-06
 - **Authors:** Jörg (the need: partners reach no twin data today — „Wäre es
   eine Option, dass wir die relevanten Daten ausleiten analog den
@@ -809,6 +810,41 @@ Cleaned up: the path to `s0-zwei2` closed (`--close-path 6`), the twin of
 `test` on `oaap-demo` dropped with its role, measurement persons and
 scripts removed on both nodes.
 
+### 13.4 Removing an incoming share (2026-12-06, reference 0.1.475, `oaap-test` only)
+
+D11 names the partner's removal as the one way, besides the provider's own
+act, that closes a path -- until now the partner could not remove anything.
+Built as D11 describes it, no new decision: removing takes the replica with
+it, because a copy whose share row is gone would hold the provider's data
+with no path left for an erasure.
+
+`oaap.data.twin` 0.22 §2.31b.
+
+- **Partner:** the `tenant_admin` types the share's name (portal
+  *Integration → Eingehende Freigaben → entfernen*, `POST
+  /internal/twin/incoming/{id}/remove`); refused while the share is being
+  read. A live share first unregisters its bell at the provider (`DELETE
+  /twin/v1/webhooks/{id}` with its key, a failure noted). Then every copy of
+  `share:<label>` goes whole (`twin_erase.erase_all`: the same rows
+  `erase` takes -- both now run through one function -- each object its own
+  `object.erased`, **one** row in the trace with the number), then the row
+  with key and bell secret. The replica's types stay registered.
+- **Provider:** the bell of a removed share answers `410` to a ring too; the
+  `hooks` service stops that webhook at once, dates its end, closes its
+  path and marks waiting notes `gone`.
+- **Limit:** the partner cannot revoke the provider's key; a live share's
+  key stays valid until the provider ends it. The provider's page shows
+  the webhook as stopped with *der Partner hat die Freigabe entfernt
+  (410)*, not the share itself.
+- Tests: `test_twin_share_in` (§13.4: a wrong name, no `tenant_admin`, a
+  read in progress remove nothing; the ended share's copies all gone, the
+  other shares' copies and the partner's own object stay; one trace row
+  by the person with the number, one `object.erased` per object; `410` to
+  note and ring; the provider's webhook stops on the `410`, path closed,
+  notes `gone`; a live share's bell unregistered; the name redeemable
+  again; an empty share without a trace row); `test_twin_erase` unchanged
+  and green on the shared function.
+
 ## Non-goals
 
 - Letting a partner into the provider's tenant, in any role.
@@ -992,3 +1028,12 @@ nach dem Ende vermerkt der Partner es nach 3,0 s. „Raum 9999“ beim
 Anbieter gelöscht: In der Kopie auf oaap-demo war er nach **4,2 s** weg,
 mit Spur. Gefälschte Nachrichten über das Gateway von oaap-demo: 401.
 Danach Weg geschlossen, Zwilling von `test` wieder entfernt.
+
+**Nachtrag: Eingehende Freigabe entfernen** (Referenz 0.1.475, nur
+oaap-test). Der tenant_admin des Partners tippt den Namen der Freigabe ein.
+Die Kopie wird dabei ganz gelöscht, mit einer einzigen Zeile in der Spur. Bei
+einer laufenden Freigabe meldet die Plattform zuerst die Klingel beim
+Anbieter ab. Danach antwortet die Klingel mit 410, auch auf ein Klingeln.
+Der Anbieter hält den Webhook dann sofort an und schließt den Weg. Den
+Schlüssel beim Anbieter kann der Partner nicht widerrufen. Das ist der Weg,
+den D11 schon beschrieben hat; eine neue Entscheidung braucht es nicht.
