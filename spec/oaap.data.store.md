@@ -68,7 +68,9 @@ directly — RFC-0031 §6), replication across nodes (that is
   it is not retrievable afterwards, and it is handed to the consuming
   platform service (`oaap.data.twin`), never to an app.
 - `oaap data store drop <schema>` — refuses without `--yes`; drops
-  schema and role together, so no orphaned role outlives its schema.
+  schema and role together, so no orphaned role outlives its schema --
+  first taking back the grants the role holds outside its schema (a twin
+  role's in `oaap_model`), else `DROP ROLE` refuses (reference 0.1.468).
 - **The prefix `app_` is reserved** (0.2). `create` refuses the purpose
   `app`, `copy` refuses a new name that starts with `app_`: such a name
   belongs to an app's own database (§2.7), never to a schema in the shared

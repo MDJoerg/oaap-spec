@@ -5,7 +5,8 @@
   `oaap-test` (§12.1), stage 1 built (`oaap.data.twin` 0.17 §2.29,
   reference 0.1.461-0.1.463, §12.2), measured on `oaap-test` (§12.3);
   stage 2 built (`oaap.data.twin` 0.18 §2.30, reference 0.1.464-0.1.467,
-  §12.4) and measured with two tenants on `oaap-test` (§12.5).
+  §12.4) and measured with two tenants on `oaap-test` (§12.5) and across
+  two nodes, `oaap-test` → `oaap-demo` (§12.6).
 - **Date:** 2026-12-06
 - **Authors:** Jörg (the need: partners reach no twin data today — „Wäre es
   eine Option, dass wir die relevanten Daten ausleiten analog den
@@ -462,6 +463,37 @@ client since RFC-0120 stage 3 -- its tests run as a superuser. Either a
 narrow grant (an UPDATE only of the tenant's own rows) or a function owned by
 a privileged role; that is a decision, left to Jörg.
 
+### 12.6 Stage 2 measured across two nodes (2026-12-06, reference 0.1.467)
+
+Provider `s0` on `oaap-test` (a new share `client:s0-zwei`, same root, same
+relation, same bait), partner the tenant `test` on `oaap-demo` (updated
+0.1.434 → 0.1.467 on Jörg's word; its twin schema made for the measurement
+and dropped afterwards). The ticket left the provider's portal on stdout
+straight into a pipe to the partner's portal (no screen, no file); each
+measurement script ran in the twin container of its own node, the provider's
+printing the moment of the change, the partner's waiting from it. Clocks
+both synchronised, offset measured 0.00-0.02 s. Both ways over the nodes'
+public names, through the gateways: the partner's puller to
+`https://s0.oaap-test.oaap-demo.duckdns.org/twin/v1`, the provider's doorbell
+to `https://test.oaap-demo.duckdns.org/twin/v1/inbound/share/…`.
+
+| step | measured |
+|---|---|
+| redeem at the partner (other node) | 0.20 s; the same ticket again: „abgelaufen oder schon eingelöst“ |
+| first load | **5.9 s** from the redeem to `live`: 11 111 objects, 11 110 relations, bait 0, doorbell registered |
+| a value changed at the provider | in the replica after 8.1 s (the doorbell rang across the nodes) |
+| a change at the bait | 20 s later: no ring |
+| a person of the partner writes into the replica | `403` (the group belongs to `share:zwei`) |
+| relation root→site ended | 8.3 s: 1 111 marked left, objects 10 000 |
+| the relation written again | 10.8 s: left 0, objects 11 111 |
+| `remove-client s0-zwei` („2 key(s) revoked“), then „erneut lesen“ | `refused` after 3.2 s with the 401 sentence; the replica stays |
+
+Found while cleaning up: `oaap data store drop` of a twin schema stopped
+after `DROP SCHEMA` -- the role holds grants in `oaap_model`, `DROP ROLE`
+refused, the role and its credential stayed behind. Fixed in 0.1.468
+(`DROP OWNED BY` first; test with the order and the credential, red
+without the fix); the leftover on `oaap-demo` removed by hand.
+
 ## Non-goals
 
 - Letting a partner into the provider's tenant, in any role.
@@ -547,6 +579,11 @@ Das Neulesen nach einem Wiedereintritt dauerte 245 s, jetzt 13 s
 (0.1.467). Eine Änderung ist nach 9,5 s in der Kopie, der Köder nie. Der
 Partner kann die Kopie nicht ändern (403). Nach dem Widerruf beim Anbieter
 wird das nächste Lesen nach 2 s abgelehnt; die Kopie bleibt stehen.
-Offen: zwei Knoten (braucht Jörgs Wort für ein Update) und ein älterer
-Fehler im Typregister bei ergänzenden Typänderungen durch Clients
-(Entscheidung bei Jörg).
+Über zwei Knoten gemessen (oaap-test → oaap-demo, Mandant `test`):
+Erstladung 5,9 s, Änderung nach 8,1 s in der Kopie, Austritt 8,3 s,
+Wiedereintritt 10,8 s, Widerruf nach 3,2 s abgelehnt; Abruf und Klingel
+laufen über die öffentlichen Namen der Knoten. Beim Aufräumen gefunden und
+in 0.1.468 behoben: `oaap data store drop` ließ bei einem Zwilling die Rolle
+und ihr Geheimnis zurück. Offen: ein älterer Fehler im Typregister bei
+ergänzenden Typänderungen durch Clients (Entscheidung bei Jörg) und
+Stufe 3.
