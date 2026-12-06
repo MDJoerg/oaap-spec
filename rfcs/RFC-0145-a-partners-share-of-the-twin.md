@@ -629,7 +629,7 @@ Left on `oaap-test`: the live share `client:s0-loesch` → `inv1`/`loesch`
 (hull) in `s0`, their traces on both sides; the measuring person and the
 scripts removed.
 
-## 13. After the end: the erasure note (draft, 2026-12-06, open)
+## 13. After the end: the erasure note (D10-D13 decided 2026-12-06 as recommended)
 
 **The gap.** §6 says an erasure reaches the replica „whatever the share's end
 rule says“; D6 keeps the replica after the end. But after the end the share's
@@ -705,7 +705,7 @@ still held „Raum 4210“ after the provider had erased it.
 - Shares ended before this version are reachable: the rows on both sides
   exist (`pers`, `muster`, `muster2` on `oaap-test`).
 
-**Decisions (open, recommendations):**
+**Decisions** (Jörg decided all four as recommended on 2026-12-06, „Ja“):
 
 | | question | recommendation | not chosen |
 |---|---|---|---|
@@ -719,6 +719,70 @@ end of a share is gone at the partner -- measured with `pers` on `oaap-test`,
 then across two nodes (`oaap-test` → `oaap-demo`, which needs an update on
 Jörg's word) -- and a note with the wrong secret, a stale `t`, for a live
 share or naming an id of another share erases nothing (the bait).
+
+### 13.1 Built (2026-12-06, reference 0.1.473, `oaap-test` only)
+
+`oaap.data.twin` 0.21 §2.31a.
+
+- **Provider:** every erasure writes one row per webhook of every share that
+  held the object and whose path is open into `erasure_notes`. The `hooks`
+  service sends nothing for a live share and marks the row `feed` once the
+  bell's cursor has passed the event; for an ended share it posts
+  `share.erased` with the ids (up to 200 per POST) to the bell, signed with
+  the webhook's secret. `sent` keeps the partner's counts, `410` closes the
+  path (`gone`), ten failures give up; every final state drops the id. A
+  removed client's webhook is stopped with `ended_at`; URL and secret stay.
+- **Partner:** the bell route answers through `tsin.bell`: a plain ring as
+  before; `share.erased` only for an ended incoming share (else `409`), with
+  `bell_secret` and a fresh `t` (else `401`), ids looked up among
+  `share:<label>` only, erased whole with *beim Anbieter nach Ende der
+  Freigabe gelöscht*; a missing incoming share `410`.
+- **Seen:** preview and result name `shares_noted` apart from ended shares
+  whose path is closed; the trace route answers `notes` and `paths`; the
+  portal's *Löschungen* lists the notes to ended shares and the paths, with
+  *Weg schließen* (the share's name typed); `oaap data twin erasures
+  --close-path <hook>`.
+- **Not built:** removing an incoming share at the partner (so a `410` comes
+  only from a share whose row is gone, e.g. a dropped twin); the race of a
+  live share revoked between the bell and the partner's read.
+- Tests: `test_twin_share_in` (§13 section: the outbox per share webhook,
+  none for the bait; nothing sent for a live share, `feed` once the bell
+  passed; a removed client's webhook stopped with `ended_at`, URL and secret
+  kept; the preview's `shares_noted`; forged notes -- wrong secret, stale
+  time, a live share, malformed ids, the partner's own object -- erase
+  nothing; the real note through `hooks` and the bell route erases the
+  ended copies with their trace and leaves the live share's copy of the same
+  id; repeat; notes and paths on the trace route; closing a path; `410`),
+  `test_coupling_keys` (preview and *Löschungen* pages); mutations red 15 of
+  15.
+
+### 13.2 Measured (2026-12-06, `oaap-test`, reference 0.1.473-0.1.474)
+
+`s0` (provider) has three ended shares into `inv1` -- copies `muster`,
+`muster2` (both client `s0-mess`) and `pers` (`s0-pers`) -- and the live
+`loesch`; a fourth ended share `s0-zwei` leads to oaap-demo (0.1.467, whose
+bell does not know the note yet). Its path was closed first with `oaap data
+twin erasures --tenant s0 --close-path 3`. Rooms held by all four copies at
+`inv1` were erased by the operator's command.
+
+| step | measured |
+|---|---|
+| preview | live `s0-loesch`, `s0-muster`; ended with a note `s0-mess`, `s0-pers`; ended, path closed `s0-zwei` |
+| „Raum 0001“ erased | 1.4 s for the command (with `docker exec`); the notes sent after 2.1 s; **gone at the partner** in `muster` and `muster2` after **3.0 s**, in `pers` after **3.4 s**, in the live `loesch` after **8.2 s** (the feed) |
+| „Raum 0000“ (before, without timing) | the same: all four copies gone, partner answers `{erased: 1, unknown: 0}` per note |
+| traces at `inv1` | `share:muster`, `share:muster2`, `share:pers` *beim Anbieter nach Ende der Freigabe gelöscht (Freigabe …)*, `share:loesch` *beim Anbieter gelöscht (Freigabe loesch)* |
+| outbox at `s0` | three rows `sent` with counts, one `feed`; no id kept |
+| forged notes on the bell route (inside the twin; from inside the LAN the external name ends at the router) | wrong signature, the right secret with a time 1000 s old, no signature: `401`; the right signature for the live `loesch`: `409`; an unknown incoming share: `410`; „Raum 0002“ stayed in all four copies |
+
+**Found and fixed (0.1.474):** the webhooks stopped for a removed client
+before 0.1.473 had no `ended_at` (the service stamps it only when it sees
+the client gone, and it never looks at a stopped webhook again), so the
+page's column *beendet* stayed empty for them; the schema's care dates them
+from `stopped_at`. Measured: all four dated after the update.
+
+Left on `oaap-test`: the erasures of „Raum 0000“ and „Raum 0001“ (provider
+and all four copies), their traces and notes; the path to `s0-zwei` closed;
+scenario R32 uses the open paths.
 
 ## Non-goals
 
@@ -876,3 +940,22 @@ Zu entscheiden:
 Fertig ist es, wenn eine Löschung nach dem Ende beim Partner weg ist (mit
 `pers` auf oaap-test, dann über zwei Knoten) und falsche Nachrichten nichts
 löschen.
+
+**Nachtrag: Löschnachricht gebaut** (Referenz 0.1.473, nur oaap-test). Jörg
+hat D10–D13 wie empfohlen angenommen. Der Anbieter legt je Löschung und
+Webhook einer Freigabe eine Nachricht in den Ausgang. Der Dienst `hooks`
+schickt sie nur an beendete Freigaben, signiert und nur mit Kennungen. Bei
+laufenden erledigt der Strom die Löschung. Der Partner löscht nur Kopien
+dieser beendeten Freigabe, mit Spur. Auf der Seite „Löschungen“ stehen der
+Stand jeder Nachricht und die Wege zu beendeten Freigaben mit „Weg
+schließen“. Noch nicht gebaut: Der Partner kann eine eingehende Freigabe
+nicht entfernen; ein 410 kommt deshalb nur, wenn ihre Zeile fehlt.
+
+**Gemessen** (Referenz 0.1.473–0.1.474, oaap-test): „Raum 0001“ beim
+Anbieter gelöscht; die beendeten Kopien `muster` und `muster2` waren nach
+3,0 s weg, `pers` nach 3,4 s, die laufende `loesch` nach 8,2 s über den
+Strom. Gefälschte Nachrichten (falsche Signatur, alte Zeit, keine Signatur,
+laufende Freigabe) löschten nichts. Den Weg zur Freigabe auf oaap-demo
+(dort noch 0.1.467) habe ich vorher geschlossen. Befund, behoben in
+0.1.474: Webhooks, die vor 0.1.473 stillstanden, hatten kein Enddatum;
+die Schema-Pflege trägt es nach.
