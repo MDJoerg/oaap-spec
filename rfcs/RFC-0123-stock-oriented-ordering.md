@@ -5,8 +5,10 @@
   Nothing built. **Stage 0 measured 2026-11-24 on `oaap-test` (§1.4);**
   **its six consequences decided the same day as D21–D26 (§12.3).**
   **D26's twin half built 2026-12-06 (§12.5, reference 0.1.460); a finding
-  on D21 waits for a decision (§12.5); the partner's own view of its stock
-  is proposed in RFC-0145 (Draft, 2026-12-06).**
+  on D21 (§12.5) is settled: D21 recorded as met by `partner`, with a
+  second fence in the twin and a test of every door (§12.6, reference
+  0.1.478); the partner's own view of its stock is RFC-0145 (Accepted
+  2026-12-06).**
   The facts in §1.1 were read the same day in RFC-0031, RFC-0045, RFC-0061,
   RFC-0103 and RFC-0120 (the RFC texts, not the specifications and not the
   code). What was **not** read or measured is listed in §1.3.
@@ -651,6 +653,20 @@ that every twin door refuses a partner. **Proposed the same day:** RFC-0145
 OAAP tenant instead of any door into the provider's tenant; with it, D21
 would be recorded as met by `partner` (RFC-0145 §9).
 
+### 12.6 D21 recorded as met (2026-12-06, reference 0.1.478)
+
+RFC-0145 was accepted with §9: D21 is met by `partner`, tested at every
+door. The mark is not built. Instead the gap found in §12.5 is closed:
+the twin's person routes now refuse a person without a tenant role
+themselves (`oaap.data.twin` 0.23 §2.12), before any read, and
+`test_twin_partner_doors.py` checks the portal's gates, each of the
+twin's 25 person routes, the MCP door and `/twin/v1`. Measured on
+`oaap-test`: `partner` and a person without a role get `403` on every
+route tried, `user` and `tenant_admin` pass as before (RFC-0145 §13.6).
+A contact who were also given `user` would still read the twin -- the
+role decides, as everywhere; the mark's second use (other apps' keys
+bound to stock types) comes back with `bestand` if it is needed.
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht.** Ein Dienstleister betreibt IT-Landschaften für Kunden über
@@ -769,3 +785,11 @@ nach RFC-0126 die Rolle `partner`, und `partner` erreicht laut Code heute
 keine Tür des Zwillings (Portal, MCP; `/twin/v1` ist nur für Schlüssel).
 Offen für Jörg: die Marke trotzdem bauen oder D21 als erfüllt festhalten und
 die Abweisung von `partner` an jeder Tür testen.
+
+**Nachtrag 06.12.2026: D21 erfüllt (§12.6, Referenz 0.1.478).** Mit
+RFC-0145 §9 gilt D21 als erfüllt durch die Rolle `partner`. Die Marke wird
+nicht gebaut. Stattdessen weist der Zwilling jetzt selbst jede Person ohne
+Mandantenrolle ab, auch beim Lesen; vorher tat das nur das Portal. Ein Test
+prüft jede Tür, und auf oaap-test ist gemessen: `partner` bekommt überall
+403. Bekäme ein Kontakt zusätzlich `user`, sähe er den Zwilling; es zählt
+die Rolle.

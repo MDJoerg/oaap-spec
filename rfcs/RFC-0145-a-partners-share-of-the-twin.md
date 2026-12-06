@@ -15,7 +15,9 @@
   0.1.473-0.1.474) measured on `oaap-test` (§13.2) and across two nodes
   (§13.3); removing an incoming share at the partner (§13.4,
   `oaap.data.twin` 0.22, reference 0.1.475-0.1.476) measured on `oaap-test`
-  (§13.5).
+  (§13.5); RFC-0123 D21 recorded as met by `partner`, with a second fence
+  in the twin and a test of every door (§13.6, `oaap.data.twin` 0.23,
+  reference 0.1.478). Stage 4 waits for the app `bestand`.
 - **Date:** 2026-12-06
 - **Authors:** Jörg (the need: partners reach no twin data today — „Wäre es
   eine Option, dass wir die relevanten Daten ausleiten analog den
@@ -869,6 +871,41 @@ measurement person and scripts removed; „Raum 9998“ stays erased at `s0`
 and in the remaining copies, like the earlier rooms. Scenario R33 lets
 Jörg remove `muster2` in the portal.
 
+### 13.6 RFC-0123 D21 recorded as met (2026-12-06, reference 0.1.478, `oaap-test`)
+
+§9 records D21 as met by `partner`, „with a test that every twin door
+refuses `partner`“. Writing that test found the gap RFC-0123 §12.5 had
+named: the twin's person routes trusted the portal's gate for reads.
+Built:
+
+- **A second fence in the twin** (`oaap.data.twin` 0.23 §2.12): every
+  `/internal/twin/*` route that carries a person refuses a person holding
+  none of `user`, `keyuser`, `admin`, `tenant_admin`, `server_admin` with
+  `403`, before any database read, reads and writes alike.
+- **The test** (`test_twin_partner_doors.py`, no database): the portal's
+  four role gates refuse `partner`; each of the twin's 25 person routes
+  answers `partner` and a person without a role `403` without asking the
+  database, and lets `user` past the fence; the MCP door has no `partner`
+  among its readers; `/twin/v1` answers no request without a key, even
+  with a person's headers. The 13 twin tests stay green.
+
+Measured on `oaap-test` after the update to 0.1.478, from inside the
+portal's container with the platform key (the key never shown), tenant
+`s0`:
+
+| route | `partner` | no role | `user` | `tenant_admin` |
+|---|---|---|---|---|
+| `GET /internal/twin/types` | 403 | 403 | 200 | 200 |
+| `GET /internal/twin/objects` | 403 | 403 | 400 (no `type`) | 400 (no `type`) |
+| `GET /internal/twin/shares` | 403 | 403 | 403 (the admin's page) | 200 |
+| `GET /internal/twin/incoming` | 403 | 403 | 403 (the admin's page) | 200 |
+| `POST /internal/twin/merge` | 403 | 403 | 403 (`tenant_admin` action) | 400 (no ids) |
+
+Every fence answer took 1-18 ms. **Stage 4** (`bestand` lays a share per
+account through a platform door) waits for the app `bestand`, which does
+not exist yet; its platform door is the share of §3 made by a key instead
+of a person, and is built with `bestand`'s first stage.
+
 ## Non-goals
 
 - Letting a partner into the provider's tenant, in any role.
@@ -1073,3 +1110,15 @@ mit einer Spurzeile; die anderen Kopien und die eigenen Objekte blieben.
 Eine zweite Kopie habe ich entfernt, als wäre der Anbieter nicht
 erreichbar. Nach der nächsten Löschung beim Anbieter antwortete die Klingel
 mit 410, und sein Webhook stand nach 5,3 s still, mit geschlossenem Weg.
+
+**Nachtrag: D21 erfüllt, zweiter Zaun (§13.6, Referenz 0.1.478).** Wie in
+§9 vorgesehen gilt D21 aus RFC-0123 jetzt als erfüllt durch die Rolle
+`partner`. Beim Schreiben des Tests fiel die Lücke aus RFC-0123 §12.5 auf:
+Beim Lesen verließ sich der Zwilling auf das Portal. Jetzt weist er selbst
+jede Person ohne Mandantenrolle ab, vor jedem Datenbankzugriff, beim Lesen
+wie beim Schreiben. Der Test prüft Tür für Tür: Portal, alle 25
+Personenrouten des Zwillings, die MCP-Tür und `/twin/v1`. Auf oaap-test
+gemessen: `partner` und „ohne Rolle“ bekommen überall 403, `user` und
+`tenant_admin` kommen wie bisher durch. **Stufe 4** (`bestand` legt je
+Kundenkonto eine Freigabe an) wartet auf die App `bestand`, die es noch
+nicht gibt.
