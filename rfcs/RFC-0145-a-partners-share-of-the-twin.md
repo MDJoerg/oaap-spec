@@ -8,7 +8,9 @@
   §12.4) and measured with two tenants on `oaap-test` (§12.5) and across
   two nodes, `oaap-test` → `oaap-demo` (§12.6); stage 3 built without
   `object.erased` (`oaap.data.twin` 0.19, reference 0.1.469-0.1.470, §12.7)
-  and measured on `oaap-test` (§12.8) -- the erasure waits for RFC-0090.
+  and measured on `oaap-test` (§12.8); `object.erased` built with the
+  erasure of RFC-0090 D6 (`oaap.data.twin` 0.20, reference 0.1.471-0.1.472, §12.9)
+  and measured on `oaap-test` (§12.10).
 - **Date:** 2026-12-06
 - **Authors:** Jörg (the need: partners reach no twin data today — „Wäre es
   eine Option, dass wir die relevanten Daten ausleiten analog den
@@ -559,6 +561,74 @@ Left on `oaap-test`: the group `s0.kontakt` in the registry (no removal of a
 registered type) with its two values, the ended incoming share `pers` with
 its replica beside `muster`/`muster2`.
 
+### 12.9 `object.erased` built (2026-12-06, reference 0.1.471, `oaap-test` only)
+
+Jörg accepted RFC-0090 D6 as recommended („Ja, wie empfohlen“); the erasure
+it describes is `oaap.data.twin` 0.20 §2.31 (RFC-0090 §11).
+
+- **At the provider** an erasure (preview, title typed, reason; with or
+  without the hull) writes `object.erased` with the type, and `object.erased`
+  into the feed of every share whose scope held the object, at the event's
+  position -- the scope no longer holds it afterwards, the feed says so all
+  the same. A share hears of an erasure only from its own feed; the bait's
+  erasure reaches no share.
+- **At the partner** `object.erased` erases the copy **whole**, whatever the
+  provider kept (a hull at the provider has no groups left; its title would
+  come back only with a later full load). It runs first, before the rest of
+  the same read, so a reload in the same pass cannot keep what was erased.
+  The partner's twin writes its own trace (`share:<label>`, *beim Anbieter
+  gelöscht (Freigabe <label>)*) and its own `object.erased`, so whoever reads
+  the partner's replica further hears of it too.
+- **After the end** a copy cannot hear of an erasure (the key is gone, the
+  bell stopped). What is built: once `ended_at` is set the partner's
+  `tenant_admin` may erase a copy by hand; while the share is live that is
+  refused -- the provider erases, the copy follows. Still open: a way to
+  reach an ended share's partner without its key (a signed note to its
+  bell); the provider's page cannot yet say which ended shares held an
+  erased object.
+- Tests: `test_twin_share_in` (erasure at the provider with the hull kept
+  and whole -- the copy and the named personal attribute gone at the
+  partner, its own trace and event, the bait reaches no share, the feed
+  carries `object.erased`), `test_twin_erase` (the erasure itself);
+  mutations red 11 of 11.
+
+### 12.10 `object.erased` measured (2026-12-06, `oaap-test`, reference 0.1.471-0.1.472)
+
+A new share `client:s0-loesch` (root „Kunde Muster“, `s0Enthaelt`, the
+personal attribute named), redeemed by `inv1` as `loesch` through the
+portal's two routes (ticket never shown). Two leaves of the subtree chosen,
+„Raum 4210“ given a personal value („Herr Löschprobe …“) before the
+coupling. Erased as the provider's `tenant_admin` through the twin's route.
+
+| step | measured |
+|---|---|
+| ticket, redeem, first load | 0.22 s; 7.4 s for 11 111 objects; „Raum 4210“ with the personal value in the copy |
+| preview | counts only (e.g. 6 values with history, 7 events, 7 snapshots), allowed; a wrong title `409` |
+| „Raum 9570“, hull kept | erased in 0.07 s (6 rows); at the provider the hull stays with no group and no event but `object.erased`; **gone at the partner after 8.4 s** (the doorbell) |
+| „Raum 4210“, whole | erased in 0.09 s (25 rows); **gone at the partner after 9.5 s**; „Herr Löschprobe“ in no attribute row at the provider or the partner; the title nowhere at the provider |
+| traces | provider: two rows, `s0-mess-ta`, type, counts, reason; partner: two rows by `share:loesch`, *beim Anbieter gelöscht (Freigabe loesch)* -- no title, key or value in any |
+| retained topics | provider's `erasure_clear` emptied at once; the partner's after its relay had published the backlog of the first load (about 16 000 events, some three minutes) |
+| the ended share `pers` | still held „Raum 4210“ -- the gap after the end; the partner's `tenant_admin` was allowed to erase it by hand and did; a copy of the live `loesch` by hand was refused with the sentence |
+
+**Found and fixed (0.1.472).** The preview said „in 5 shares, their partners
+erase the copy too“ -- four of them had ended long ago (clients removed, the
+shares of earlier measurements), and their partners hear nothing. Preview,
+result, page and command now name live shares (client present) and ended
+ones apart, and say for the ended ones that the copy stays. Measured again:
+„In 2 laufenden Freigabe(n) … 3 beendete Freigabe(n) … deren Partner
+erfahren von der Löschung nichts“.
+
+**Seen, not changed:** at the update the relay started with the new code a
+few seconds before the schemas were migrated and logged `column e.type_key
+does not exist` once per tenant; it retried and has run clean since. The
+retained messages were emptied by the relay with the broker's confirmation;
+no subscriber of our own looked at the broker afterwards.
+
+Left on `oaap-test`: the live share `client:s0-loesch` → `inv1`/`loesch`
+(for scenario R31), the erasures of „Raum 4210“ (whole) and „Raum 9570“
+(hull) in `s0`, their traces on both sides; the measuring person and the
+scripts removed.
+
 ## Non-goals
 
 - Letting a partner into the provider's tenant, in any role.
@@ -665,3 +735,24 @@ Objekte sagen „Freigabe beendet am 06.12.2026“. Nicht gebaut ist
 `object.erased`: Eine Löschung im Zwilling gibt es noch nicht, RFC-0090 ist
 Entwurf und dessen D6 offen. Außerdem erreicht eine Löschung nach dem Ende
 den Partner nicht mehr übers Lesen, weil der Schlüssel weg ist.
+
+**Nachtrag: `object.erased` gebaut und gemessen** (Referenz 0.1.471 und
+0.1.472, nur oaap-test). Jörg hat RFC-0090 D6 angenommen, damit gibt es die
+Löschung im Zwilling.
+
+- **Anbieter:** Er löscht nach Vorschau, getipptem Titel und Grund, mit
+  oder ohne Hülle. Jede Freigabe, die das Objekt hielt, bekommt
+  `object.erased` in ihren eigenen Strom.
+- **Partner:** Er löscht seine Kopie dann ganz, vor allem anderen desselben
+  Lesens, mit eigener Spur.
+- **Gemessen:** Zwei Räume gelöscht, einer mit Hülle, einer ganz. Beim
+  Partner waren sie nach 8,4 s und 9,5 s weg (über die Klingel). Der
+  personenbezogene Wert war danach auf keiner Seite mehr zu finden. Die
+  Spuren nennen weder Titel noch Wert.
+- **Befund, behoben in 0.1.472:** Die Vorschau zählte auch längst beendete
+  Freigaben zu denen, deren Partner mitlöschen. Jetzt trennt sie laufende
+  und beendete und sagt, dass die Kopie bei beendeten bleibt.
+- **Offen:** Die Lücke nach dem Ende. Der Partner einer beendeten Freigabe
+  erfährt nichts; er darf seine Kopie aber selbst löschen. Dafür bräuchte
+  es einen Weg ohne Schlüssel, etwa eine signierte Nachricht an seine
+  Klingel.

@@ -1,8 +1,11 @@
 # RFC-0090: Lifecycle, Retention and Erasure in the Twin — Measure the Growth, Keep the Hull, Archive the Details
 
-- **Status:** **Draft (2026-11-17)** — D1–D10 open, each with a
-  recommendation; nothing built (Jörg: "RFC schreiben, aber noch nicht
-  umsetzen")
+- **Status:** **Draft (2026-11-17)** — D1–D5 and D7–D10 open, each with a
+  recommendation (Jörg: "RFC schreiben, aber noch nicht umsetzen").
+  **D6 accepted as recommended on 2026-12-06** (Jörg: "Ja, wie empfohlen",
+  for RFC-0145 stage 3's `object.erased`); the erasure of §6 is built
+  without persons and without the way up the chain (`oaap.data.twin` 0.20
+  §2.31, reference 0.1.471, §11)
 - **Date:** 2026-11-17
 - **Authors:** Jörg (the need, capability idea I-54: "the real Industry 4.0
   twin is immortal and has a lifecycle; a dissolved node could be immortal
@@ -339,7 +342,8 @@ owes them:
   (platform types), with preview and typed confirmation, a content-free
   trace in `erasures`, retained MQTT messages cleared, the backup date
   named honestly. No four-eyes rule in this RFC (one owner today; the
-  question returns with real customers). *Recommended.*
+  question returns with real customers). *Recommended.* **Accepted
+  2026-12-06** — built, §11.
 - **D7 — the hull keeps its relations, a write revives it.** Same id,
   same keys, a new life; the archive stays separate. *Recommended* —
   the alternative (refuse writes until restored) would make a returning
@@ -350,6 +354,36 @@ owes them:
   erasure note in the status document. *Recommended.*
 - **D10 — the page.** `tenant_admin` own twin, `server_admin` the node's
   twins, the hub the sums per node; sizes and counts only. *Recommended.*
+
+## 11. D6 built (2026-12-06, reference 0.1.471, `oaap.data.twin` 0.20 §2.31)
+
+- **Who and how** as D6 says: `tenant_admin` for the tenant's objects,
+  `server_admin` also for `platform:*` objects, the operator on the node
+  (`oaap data twin erase`); a preview of counts, the title typed, a reason of
+  8-200 characters. A replica of an incoming share (RFC-0145) only after
+  the share ended.
+- **What:** details with their whole history, events, `states`, statuses,
+  old titles, event-store copies, time series, merged objects; with `whole`
+  the hull too (object, keys, merges, retirement, relations and activities
+  of others pointing at it). Without it the hull of §5 stays.
+- **Trace:** `erasures` -- when, who, origin, type, counts, whole, reason.
+  An `object.erased` event carries the type (`events.type_key`); a share
+  that held the object hears of it in its own feed and its partner erases
+  the copy (RFC-0145 §6).
+- **Retained MQTT messages:** emptied by the relay from `erasure_clear`
+  before its watermark passes the erasure.
+- **What it keeps, said plainly:** the `object.erased` event keeps the
+  object's internal id (no title, key or value) so that feeds and partners
+  can follow it; `erasure_clear` keeps it until the relay has emptied the
+  topics (on a node without broker until one comes).
+- **Measured** on `oaap-test` with a partner's share (RFC-0145 §12.10):
+  erased in under 0.1 s, the partner's copy gone after 8.4 s and 9.5 s, no
+  value left on either side; the preview now names live and ended shares
+  apart (0.1.472).
+- **Not built:** persons with the user (RFC-0088 D3 waits for it still --
+  the path exists now), the erasure note up the chain (D9), the backup date
+  computed from the vault (the portal says "about today + kept
+  generations").
 
 ## Deutsche Zusammenfassung
 
@@ -420,7 +454,11 @@ durchläuft.
 - D3: 12/6 Monate, erst von Hand gestartet.
 - D4: 31 Tage verdichten.
 - D5: JSON je Objekt mit Prüfsumme, Sicherungsklasse `archive`.
-- D6: Löschen mit Vorschau, Spur ohne Inhalt.
+- D6: Löschen mit Vorschau, Spur ohne Inhalt. **Am 06.12.2026
+  angenommen und gebaut** (0.1.471, §11): tenant_admin, Objekte der
+  Plattform nur server_admin, der Betreiber per `oaap data twin erase`;
+  Titel eintippen, Grund angeben; wahlweise mit Hülle. Personen und der Weg
+  zur Zentrale fehlen noch.
 - D7: Hülle behält Relationen, Schreiben belebt neu.
 - D8: `component` als neue Asset-Art.
 - D9: Löschen wandert zur Zentrale.
