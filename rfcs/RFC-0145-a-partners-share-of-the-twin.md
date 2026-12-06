@@ -1,0 +1,362 @@
+# RFC-0145: A Partner's Share of the Twin — the Provider Lays the Flow, the Partner Owns the Target
+
+- **Status:** **Draft (2026-12-06)** — nothing built, nothing measured for
+  this RFC; D1–D9 open for Jörg (§10).
+- **Date:** 2026-12-06
+- **Authors:** Jörg (the need: partners reach no twin data today — „Wäre es
+  eine Option, dass wir die relevanten Daten ausleiten analog den
+  Gesundheitsdaten? Der Partner muss dann ein Ziel bereitstellen und wir
+  legen die Flows … Das Ziel könnte eine eigene OAAP-Plattform sein, die der
+  Partner selbst verwaltet“), Claude (design)
+- **Depends on:** `oaap.data.twin` 0.16.7 (§2.10 the tree read by level,
+  §2.14 remote reader, §2.17–§2.18 clients and `/twin/v1`, §2.24 upsert and
+  batches, §2.25 webhooks, §2.26 receivers), RFC-0120 D10 (no values in
+  events, `personal` fields left out), RFC-0123 (stock-oriented ordering,
+  D1, D14, D21), RFC-0126 (people invited by an app, role `partner`),
+  RFC-0136 (coupling), RFC-0090 (lifecycle and erasure, §8 universes),
+  RFC-0031 §3.3 / RFC-0033 §6 (a replica never becomes owner), RFC-0068
+  (closed tenant), RFC-0085 (the fleet's health data, the pattern)
+- **Changes (when accepted):** `oaap.data.twin` (a share: a client scoped to
+  a subtree; an incoming share and its replica), `oaap.core.identity` /
+  RFC-0136 (a coupling kind `twin-share`), `oaap.core.portal` (pages
+  *Freigaben* and *Eingehende Freigaben*), RFC-0123 (D14/D21 restated)
+
+## Summary
+
+A provider keeps its customers' stock in its own twin (RFC-0123 D1). The
+customers' contacts hold the role `partner` (RFC-0126), and `partner`
+reaches no twin door — read in the code and measured at the portal's tree
+page on 2026-12-06 (RFC-0123 §12.5). That is safe, and it means a customer
+has no twin of its own stock: no assistant over it, no own apps on it, no
+way to join it with what the customer knows itself.
+
+This RFC turns the question around, the way the fleet's health data already
+flows: **the holder of the data decides what leaves, and sends it to a
+target the receiver owns.** Nobody from outside is let into the provider's
+tenant.
+
+- A **share** (*Freigabe*) is laid by the provider's `tenant_admin`: a root
+  object (the customer's account), the relations to follow down from it,
+  the types and groups that go out, and whether personal fields go along.
+- The **target** belongs to the partner: a tenant on the partner's own OAAP
+  node, or a tenant the provider hosts for the partner and the partner
+  administers. A target without OAAP reads the same share with a key.
+- The **flow is a pull with a doorbell**: the partner's node reads the
+  share through `/twin/v1` with a key that sees only the share; a webhook
+  (which carries no values, RFC-0120 D10) only rings when something
+  changed. The key is handed over by a coupling (RFC-0136), never shown.
+- On the partner's side the objects land as a **read-only replica** in its
+  own twin, with origin `share:<label>`. The partner relates its own
+  objects to them, asks its own assistant about them, and builds on them.
+- Ordering stays where it is: the cart and the order live in `bestand` at
+  the provider. What leaves is the stock, not the ordering.
+
+Almost every piece exists. The one real gap is **a client scoped to a
+subtree**: today the twin separates by **type**, so a client that may read
+`Knoten` reads every customer's nodes. That gap was RFC-0123's main risk
+already; here it becomes one general rule in one function.
+
+## 1. Facts
+
+### 1.1 Read 2026-12-06 (spec and code)
+
+- **Who reaches the twin.** The portal's twin pages and the twin's MCP door
+  admit `user`, `keyuser`, `admin`, `tenant_admin`; `/twin/v1` admits keys
+  only (`instance:`, `remote:`, `client:`), never a person
+  (`oaap.data.twin` §2.16–§2.17, RFC-0123 §12.5). A contact with `partner`
+  reaches none of them.
+- **Scope is per type.** A client gets one `consumes` binding per type
+  (§2.17); every read of `/twin/v1` answers the objects of the caller's
+  types (§2.18). Nothing narrows to a subtree, an account or an owner.
+- **Webhooks carry no values.** A webhook posts the change feed's entries —
+  id, at, kind, object, type, group, origin — never attributes (§2.25,
+  RFC-0120 D10). A receiver on the far side cannot build objects from them
+  alone; it has to read.
+- **Reads carry values.** `GET /twin/v1/objects` and `/export` answer
+  attributes and relations; attributes marked `personal` are left out of
+  the export (§2.18). `GET /twin/v1/changes?since=` gives every change in
+  order with a cursor.
+- **Clients work at the node's external name** (§2.17, 0.16.5): a program
+  on another node or on the internet reads `/twin/v1` with a client key.
+- **Receivers write with a mapping** (§2.26): a signed post becomes a batch
+  under a client's rights. They are built for foreign payloads, not for
+  replicating another twin.
+- **Coupling** (RFC-0136): a ticket `OAAP-COUPLE1.…` carries no secret, the
+  receiver redeems a one-time code and only then gets its key. Kinds
+  `gate-access` and `platform-key` are built (reference 0.1.459, only
+  `oaap-test`); a coupling across nodes is a `platform-key` redeemed by the
+  other side, „its form … measured first“ (RFC-0136 §6).
+- **The tree by level** (§2.10, reference 0.1.460): one level of a subtree
+  in a fixed handful of queries; 1 111 nodes in 0.35 s, 2 000 in 0.58 s on
+  `oaap-test`.
+- **Universes and wormholes** (RFC-0090 §8): two twins are independent;
+  they meet where an object carries the same semantic type and source key.
+  Reading from outside uses a reader key.
+
+### 1.2 What follows
+
+1. Delivery with values exists only as a **read**. So the partner's side
+   pulls, and a webhook is the doorbell. Pushing values would need a second
+   way out of the twin with its own rule for `personal` — two ways, two
+   rules.
+2. The share needs a **subtree scope** on the reads of `/twin/v1` and on the
+   change feed, decided in one function (the same function for every path,
+   `export`, `objects`, `graph`, `paths`, `changes`).
+3. When an object **leaves** the subtree (a relation ends, a site moves to
+   another account), the partner must learn it — the feed needs an entry
+   that is not a change of the object itself.
+4. The partner's node needs one new thing: an **incoming share** that holds
+   the key, reads, and writes the replica. Everything else on that side
+   (its twin, its assistant, its apps) exists.
+
+### 1.3 Not read, not measured
+
+- RFC-0085's profiles of what a node discloses to the hub were not re-read
+  for this draft; the analogy rests on RFC-0090 §8.
+- The cost of deciding membership on **every** read of a large share is not
+  measured; the tree's numbers above are for one walk, not for a check per
+  object.
+- Whether a `platform-key` coupling redeems across two nodes is open in
+  RFC-0136 itself.
+- The legal frame for personal fields in a share (who is controller, the
+  processing contract) is not settled here; §6 only makes it visible.
+
+## 2. Words
+
+| word | meaning |
+|---|---|
+| **share** (*Freigabe*) | what the provider lays: root, relations, types, groups, personal yes/no, target, state |
+| **scope** | the objects a share contains at a moment: the root and everything reached from it along the listed relations, of the listed types |
+| **target** | the partner's tenant (own node or hosted), or a program that reads with a key |
+| **incoming share** (*eingehende Freigabe*) | on the target: the redeemed share, its key, its cursor, its replica |
+| **replica** | the copies of the share's objects in the target's twin, origin `share:<label>`, read-only |
+
+## 3. The share (provider side)
+
+A share is a client of the twin (§2.17) with a **scope**:
+
+```json
+{"label": "muster-gmbh",
+ "root": "cb79d259-…",
+ "relations": ["hasPart", "contains"],
+ "types": ["t.prov.Knoten", "t.prov.Person"],
+ "groups": ["stock", "status"],
+ "personal": false,
+ "target": "OAAP node p.example.org, tenant muster"}
+```
+
+- **Scope rule:** an object is in the scope at moment `at` when it is the
+  root, or the target of a listed relation from an object in the scope,
+  valid at `at`, and of a listed type. Merged objects count as their
+  canonical id (as the tree does, §2.10). Relations leading **out** of the
+  scope (to an object of another account, to an article) are answered only
+  if both ends are in the scope — the rule §2.18 already has for types.
+- **One function.** `in_share(conn, share, ids, at)` decides for every read
+  of `/twin/v1` and for every entry of the change feed and every webhook
+  delivery. It reuses the level read of §2.10 (`twin_tree.children`) and may
+  keep a membership table the relay updates; which of the two is measured
+  in stage 1.
+- **Leaving:** when an object drops out of the scope, the feed of that
+  share carries `share.left` for it (and for everything below it that left
+  with it); when it comes back, `share.entered`. An erasure (RFC-0090 §6)
+  is `object.erased`.
+- **Groups:** only the listed groups are answered; `personal` attributes
+  only if the share says so (§6).
+- **Made by** the provider's `tenant_admin` on the page *Freigaben* (later
+  by `bestand` per account through a platform door, stage 4). The page shows
+  each share: scope size now, last read, objects read, the doorbell's state.
+- **Ended** by the provider: the key is revoked, the doorbell stops, the
+  target's next read is refused and the target marks its replica ended
+  (§7).
+- A **closed tenant** (RFC-0068) answers no share read and rings no bell.
+
+## 4. The hand-over
+
+A new coupling kind **`twin-share`** (RFC-0136 §6). The provider's page
+issues the ticket for a share; the partner's `tenant_admin` pastes it on
+their own platform's page *Eingehende Freigaben*. Redemption creates the
+share's key, scoped `oaap.twin` with the share's client, and gives it
+straight to the partner node's twin — no person sees it. The ticket shows
+before redeeming what the share contains (root title, types, groups,
+personal yes/no), so the partner knows what it accepts.
+
+A target without OAAP redeems the same ticket with the documented call
+(RFC-0136 stage 0 measured curl, Python and Node-RED) and reads `/twin/v1`
+itself.
+
+## 5. The flow (pull with a doorbell)
+
+1. **First load:** the incoming share reads `GET /twin/v1/export` (or
+   `objects` page by page) at a moment `at`, then `changes?since=now` for
+   the cursor. The replica is written in batches (§2.24) under
+   `share:<label>`.
+2. **Doorbell:** at redemption the target registers a webhook on the share
+   (§2.25) pointing at its own node's external name. A ring makes it read
+   `changes?since=<cursor>` and then the changed objects. Without a ring it
+   still reads every 15 minutes, so a lost bell costs at most that.
+3. **In order, at least once:** the cursor moves only after the replica's
+   batch committed; the same change read twice writes nothing (the batch id
+   is the change id, §2.24).
+4. **Outage:** the target catches up from its cursor; nothing is buffered
+   at the provider beyond what the change feed already keeps.
+
+Why not push values: see §1.2 no. 1. Pulling keeps one read rule, one place
+for `personal`, revocation by one key, and leaves the provider no queue per
+partner.
+
+## 6. Personal fields
+
+A share leaves `personal` attributes out unless it lists them **by name**
+with a reason (e.g. „Ansprechpartner des Kunden, Vertrag §…“). The provider's
+page and the coupling ticket show them; the partner's page shows them on
+every replica object. An erasure at the provider reaches the replica as
+`object.erased` and erases there too (RFC-0090 §6), whatever the share's end
+rule says.
+
+## 7. The target (partner side)
+
+- **Where:** a tenant on the partner's own node, or a tenant on the
+  provider's node that the provider sets up for the partner and hands over
+  (the partner becomes its `tenant_admin`). Same mechanism; the hosted
+  tenant is the answer for a partner without a server.
+- **The replica** lives in the target's twin. The provider's types arrive
+  as types of the target under the share's prefix (`s.<label>.Knoten`),
+  with their `semantic_iri` and groups, so two shares from two providers do
+  not collide and a wormhole (RFC-0090 §8) can still join them by semantic
+  type and source key. Each replica object keeps the provider's id as its
+  source key.
+- **Read-only:** every write route refuses a `share:` object with a
+  sentence (as §2.14 refuses remote readers); the partner may relate its own
+  objects **to** replica objects, never change them.
+- **The partner's people** see the replica through every door of their own
+  twin — portal, assistant, apps — with their own roles. Who in the
+  partner's company sees what is the partner's business.
+- **When the share ends:** the replica stays, marked *Freigabe beendet* with
+  the date, and receives nothing more (D6 asks whether instead it is erased).
+- **Ordering:** a replica object may carry the link back to `bestand` at the
+  provider („hier bestellen“); the order happens there, with the contact's
+  login there (RFC-0123 §9.1).
+
+## 8. Security requirements (proposed)
+
+1. `in_share` is the only decision; every `/twin/v1` path, the feed and the
+   doorbell call it. Every test carries a **bait**: an object of another
+   account under the same types, which no share read may name.
+2. The share's key is never shown; it travels by coupling only.
+3. Revoking the share refuses the next read (measured).
+4. A replica object cannot be written by any door of the target.
+5. `personal` attributes leave only by name; an erasure reaches the replica.
+6. The provider sees per share what left (count, last read); the target
+   sees per incoming share what arrived.
+7. Nothing of the provider's tenant (persons, other accounts, articles,
+   activities) is reachable from the target beyond the scope.
+
+## 9. Relation to what exists and to RFC-0123
+
+- **Contacts never get a twin role in the provider's tenant.** Their view
+  of their stock is their own platform. RFC-0123 D14 (a mark „read only
+  through their app“) and D21 (build the mark first) are then recorded as
+  met by `partner`, with a test that every twin door refuses `partner`
+  (RFC-0123 §12.5).
+- **D1 of RFC-0123 stays**: customers remain accounts in the provider's
+  tenant, ordering happens there. A share adds a copy outside; it does not
+  move the customer.
+- **RFC-0125 (AAS)**: the replica is the first place where a partner's twin
+  is fed from another twin; an AAS read-out (`…/aas`) of a replica object
+  works as for any object.
+- **Remote reader (§2.14)**: a reader is the operator's tool per type
+  between nodes; a share is the tenant's tool per subtree to a partner. A
+  share is a client with a scope, not a new kind of principal.
+
+## 10. Decisions for Jörg
+
+| | question | recommendation | not chosen |
+|---|---|---|---|
+| **D1** | Push with values, or pull with a doorbell? | **Pull with a doorbell** (§5): one read rule, revocation by one key, no queue at the provider. | push of whole objects to the target (a second way out, a second rule for `personal`) |
+| **D2** | What is the scope? | **Root + listed relations downwards + listed types + listed groups**, at the moment of the read, decided in one function. | per owner or per tag on each object (every write would have to set it right) |
+| **D3** | Personal fields? | **Out unless listed by name with a reason**, visible on both sides; erasure always propagates. | all or nothing per share |
+| **D4** | Where does the data land at the partner? | **A read-only replica in the partner's twin**, types under the share's prefix, provider id as source key; the partner relates to it. | a separate store beside the twin (the partner's assistant and apps would not see it) |
+| **D5** | Hand-over? | **Coupling kind `twin-share`** (RFC-0136); the ticket shows what is shared. | a `platform-key` ticket (the receiving node would not know it is a share) |
+| **D6** | When the share ends? | **The replica stays, marked ended**; erasures already done stay done. | erase the replica (the partner loses its history; contract matter) |
+| **D7** | Who lays shares? | **The provider's `tenant_admin`** first; `bestand` per account later through a door. | only `bestand` from the start (no share without the app) |
+| **D8** | Partners without a server? | **A hosted tenant** on the provider's node, administered by the partner; same mechanism. | partners without own platform read only with a key |
+| **D9** | Writing back (the partner changes the provider's stock)? | **Not in this RFC.** Orders stay in `bestand`; a later RFC if a pilot asks. | receivers at the provider fed by the partner's twin |
+
+## 11. Stages
+
+| stage | what | done when |
+|---|---|---|
+| **0** | Measure with what exists, on `oaap-test`: provider tenant `s0` (stock „Kunde Muster“), a partner tenant; a script on the partner's side with a client key reads `export` + `changes` and writes a replica through its own client. | first load and one change arrive; the finding written down that the client also sees a second customer's nodes (the bait) — the gap of stage 1, measured |
+| **1** | Subtree scope (`in_share`) on every `/twin/v1` read and the feed, `share.left`/`share.entered`; the page *Freigaben* | the bait is never named, on every path; leaving and re-entering measured; cost measured on 11 111 nodes |
+| **2** | Incoming share on the target: coupling kind `twin-share`, the puller (in the twin's `hooks` service), the replica, read-only, the page *Eingehende Freigaben* | two tenants on `oaap-test`, then two nodes; revocation refuses the next read |
+| **3** | Personal fields by name, `object.erased` to the replica, the end of a share | an erasure at the provider is gone at the partner |
+| **4** | `bestand` lays a share per account through a platform door; the link back to ordering | a customer's account gets its share without the provider's admin |
+
+## Non-goals
+
+- Letting a partner into the provider's tenant, in any role.
+- Writing from the partner into the provider's twin (D9).
+- Moving the ordering out of `bestand`.
+- A general replication between nodes (the hub, archives): that is RFC-0085
+  and RFC-0090's business.
+
+## Deutsche Zusammenfassung
+
+**Worum es geht.** Ansprechpartner eines Kunden haben die Rolle `partner`
+und kommen an keine Tür des Zwillings. Das ist im Code gelesen und am
+2026-12-06 an der Baumseite gemessen (403). Das ist sicher. Es heißt aber
+auch: Der Kunde hat keinen Zwilling seines Bestands, keinen Assistenten
+darüber und keine eigenen Apps darauf. Jörgs Idee ist, die Daten
+auszuleiten wie die Gesundheitsdaten der Flotte. Der Dienstleister legt
+den Fluss, der Partner stellt das Ziel, und das Ziel kann eine eigene
+OAAP-Plattform sein.
+
+**Der Entwurf.**
+- **Freigabe:** Der `tenant_admin` des Dienstleisters legt sie an. Sie
+  besteht aus einem Wurzelobjekt (dem Kunden), den Beziehungen, denen
+  gefolgt wird, den Typen und Gruppen, die hinausgehen, und der Angabe, ob
+  personenbezogene Felder mitgehen.
+- **Ziel:** ein Mandant auf dem eigenen Knoten des Partners oder ein
+  Mandant, den der Dienstleister für ihn betreibt und den der Partner
+  selbst verwaltet. Ein Ziel ohne OAAP liest mit einem Schlüssel.
+- **Fluss:** Das Ziel holt die Daten über `/twin/v1` ab, mit einem
+  Schlüssel, der nur die Freigabe sieht. Ein Webhook klingelt nur. Er
+  trägt bewusst keine Werte (RFC-0120 D10). Den Schlüssel übergibt eine
+  Kopplung (RFC-0136), niemand sieht ihn.
+- **Beim Partner:** Die Daten liegen als nur lesbare Kopie in seinem
+  eigenen Zwilling, Herkunft `share:<label>`. Er kann eigene Objekte darauf
+  beziehen und seinen Assistenten und seine Apps darauf ansetzen.
+- **Bestellen** bleibt beim Dienstleister in `bestand`.
+
+**Die einzige echte Lücke.** Der Zwilling trennt heute nach Typen, nicht
+nach Teilbäumen. Ein Client, der `Knoten` lesen darf, sieht die Knoten
+aller Kunden. Nötig ist eine Funktion `in_share`, die für jeden Leseweg,
+den Änderungsstrom und die Klingel entscheidet. Fällt ein Objekt aus dem
+Teilbaum, meldet sie das mit `share.left`. In jedem Test liegt ein Köder:
+ein Objekt eines anderen Kunden, das nie genannt werden darf.
+
+**Folgen für RFC-0123.** Ansprechpartner bekommen im Mandanten des
+Dienstleisters nie eine Rolle am Zwilling. D14 und D21 gelten durch
+`partner` als erfüllt, abgesichert durch einen Test, dass jede Tür
+`partner` abweist. D1 bleibt.
+
+**Zu entscheiden (D1–D9), jeweils mit Empfehlung:**
+- D1: Abholen mit Klingel statt Schieben mit Werten.
+- D2: Teilbaum als Bereich.
+- D3: personenbezogene Felder nur einzeln benannt und mit Grund.
+- D4: nur lesbare Kopie im Zwilling des Partners.
+- D5: Kopplungsart `twin-share`.
+- D6: Nach dem Ende bleibt die Kopie, als beendet markiert.
+- D7: Freigaben legt zuerst der `tenant_admin` an, später `bestand`.
+- D8: Für Partner ohne Server ein gehosteter Mandant.
+- D9: kein Zurückschreiben in diesem RFC.
+
+**Stufen:**
+- Stufe 0 misst mit vorhandenen Mitteln auf oaap-test zwischen zwei
+  Mandanten und belegt dabei die Lücke am Köder.
+- Stufe 1 baut den Teilbaum-Bereich.
+- Stufe 2 baut die eingehende Freigabe und die Kopie.
+- Stufe 3 bringt personenbezogene Felder und Löschung.
+- Stufe 4 legt Freigaben aus `bestand` an.
+
+Nichts ist gebaut.

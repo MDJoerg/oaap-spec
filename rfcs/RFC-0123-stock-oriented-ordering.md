@@ -5,7 +5,8 @@
   Nothing built. **Stage 0 measured 2026-11-24 on `oaap-test` (§1.4);**
   **its six consequences decided the same day as D21–D26 (§12.3).**
   **D26's twin half built 2026-12-06 (§12.5, reference 0.1.460); a finding
-  on D21 waits for a decision (§12.5).**
+  on D21 waits for a decision (§12.5); the partner's own view of its stock
+  is proposed in RFC-0145 (Draft, 2026-12-06).**
   The facts in §1.1 were read the same day in RFC-0031, RFC-0045, RFC-0061,
   RFC-0103 and RFC-0120 (the RFC texts, not the specifications and not the
   code). What was **not** read or measured is listed in §1.3.
@@ -645,7 +646,10 @@ do not check the role themselves; they trust the portal, the only holder
 of the platform key — the portal's comment saying the twin "re-checks
 the same role" is wrong for reads. **Open for Jörg:** build the mark
 anyway (as a second fence), or record D21 as met by `partner` and test
-that every twin door refuses a partner.
+that every twin door refuses a partner. **Proposed the same day:** RFC-0145
+(Draft) gives the contact's company its own copy of its stock on its own
+OAAP tenant instead of any door into the provider's tenant; with it, D21
+would be recorded as met by `partner` (RFC-0145 §9).
 
 ## Deutsche Zusammenfassung
 
