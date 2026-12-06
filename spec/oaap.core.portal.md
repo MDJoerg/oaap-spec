@@ -1,7 +1,7 @@
 # oaap.core.portal — Web Portal
 
 - **ID:** `oaap.core.portal`
-- **Version:** 0.3.90 (**a platform key as a coupling** -- „Schlüssel ausstellen“ has „Kopplung erzeugen“ (default, with the window) and „Schlüssel sofort zeigen“; the ticket page for a platform key; „Kopplungen“ lists both kinds and withdraws a platform-key ticket itself; 2.21, RFC-0136 §13; reference 0.1.459). 0.3.89 (**rights of a team** -- the page „Organisation“ shows per team, in a
+- **Version:** 0.3.91 (**the twin's tree opens on demand** -- the page *Baum* of an object shows everything down to the depth, below it „aufklappen (n)“ per node (the node's id added to `?expand=`, at most 50) and „zuklappen“, the number of objects on the page and a sentence when the twin stopped at 2 000; no script, `oaap.data.twin` 0.16.7 §2.10, RFC-0123 D26; reference 0.1.460). 0.3.90 (**a platform key as a coupling** -- „Schlüssel ausstellen“ has „Kopplung erzeugen“ (default, with the window) and „Schlüssel sofort zeigen“; the ticket page for a platform key; „Kopplungen“ lists both kinds and withdraws a platform-key ticket itself; 2.21, RFC-0136 §13; reference 0.1.459). 0.3.89 (**rights of a team** -- the page „Organisation“ shows per team, in a
   column „Rechte“, the collections its realm group gives (asked of identity as the person,
   `oaap.core.authorization` 0.6 §2.14), and links „Paket zuordnen“ to the tenant's admin app
   (an instance with the admin door open) with the team's group filled in; 2.30, RFC-0131 §12;
@@ -3244,3 +3244,10 @@ Einlösen und gilt dann als `Authorization: Bearer`. Die Seite
 **Kopplungen** zeigt beide Arten. Ein offenes Ticket für einen
 Plattformschlüssel lässt sich dort direkt zurückziehen. Die Seite
 „Zugänge“ verlinkt die Kopplungen.
+
+## Deutsche Zusammenfassung (0.3.91 — der Baum im Zwilling klappt auf)
+
+Die Seite *Baum* eines Objekts zeigt bis zur gewählten Tiefe alles. Darunter
+steht an jedem Knoten „aufklappen (n)“, das öffnet eine Ebene mehr, und
+„zuklappen“ schließt sie wieder. Die Seite nennt die Zahl der Objekte. Hört
+der Zwilling bei 2 000 Objekten auf, steht ein Satz dazu.

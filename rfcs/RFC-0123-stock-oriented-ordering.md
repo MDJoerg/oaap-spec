@@ -4,6 +4,8 @@
   D12–D20 decided one by one the same day, each as recommended (§12.2).
   Nothing built. **Stage 0 measured 2026-11-24 on `oaap-test` (§1.4);**
   **its six consequences decided the same day as D21–D26 (§12.3).**
+  **D26's twin half built 2026-12-06 (§12.5, reference 0.1.460); a finding
+  on D21 waits for a decision (§12.5).**
   The facts in §1.1 were read the same day in RFC-0031, RFC-0045, RFC-0061,
   RFC-0103 and RFC-0120 (the RFC texts, not the specifications and not the
   code). What was **not** read or measured is listed in §1.3.
@@ -607,6 +609,44 @@ Checked in the original publications (IDTA PDFs, templates on
   `0112/2///61987#ABA951#009`.
 - Not read: 02050's positions, the battery passport templates' contents.
 
+### 12.5 Built and found 2026-12-06
+
+**D26, the twin's half — built** (`oaap.data.twin` 0.16.7 §2.10,
+`oaap.core.portal` 0.3.91, reference 0.1.460). The tree is read one level
+at a time in a fixed handful of queries; nodes below the depth open on
+demand (`expand`, at most 50), a closed node says how many children it
+has, the walk stops at 2 000 nodes. `bestand`'s half (reading level by
+level) comes with `bestand`. Measured on `oaap-test` in tenant `s0` (the
+11 111 nodes of S5), the twin's route as `tenant_admin`, before and
+after the update: depth 1 0.27 → 0.05 s, depth 2 1.13 → 0.06 s, depth 3
+10.22 → 0.35 s (1 111 nodes), depth 4 and 5 a 500 after 30 s → 0.58 s
+(2 000 nodes, `truncated`); opening one node 0.03 s. The portal's page as
+a person with role `user`: 0.15 s at depth 2 (111 nodes, 100 links
+„aufklappen (10)“), 0.70 s at depth 4 with the sentence on the limit.
+
+**D21 — a finding, not built.** D21 was decided before RFC-0126 changed
+the contacts' role from `user` to `partner` (§9.1). Read in the code on
+2026-12-06 (reference 0.1.459); the portal's tree page answered a request
+with the role `partner` 403 on `oaap-test` the same day (the portal's own
+role headers, not a real partner login):
+
+- the portal's twin pages admit `user`, `keyuser`, `admin`,
+  `tenant_admin` (`require_twin`), not `partner`;
+- the twin's MCP door admits the same four (`mcp_door.READERS`), not
+  `partner`;
+- `/twin/v1` is for keys (clients, instances, remote readers), never a
+  person.
+
+So a contact holding only `partner` reaches no twin door today, and the
+mark would change nothing for contacts. It would still matter if a
+contact were also given `user`, and for other apps' keys that bind to
+stock types. Also found: the twin's person routes (`/internal/twin/*`)
+do not check the role themselves; they trust the portal, the only holder
+of the platform key — the portal's comment saying the twin "re-checks
+the same role" is wrong for reads. **Open for Jörg:** build the mark
+anyway (as a second fence), or record D21 as met by `partner` and test
+that every twin door refuses a partner.
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht.** Ein Dienstleister betreibt IT-Landschaften für Kunden über
@@ -717,3 +757,11 @@ dieser Form gebaut. Der Zwilling nach AAS-Metamodell ist RFC-0125 (Entwurf).
 
 **Nicht gelesen, nicht gemessen:** das Datenmodell des Vorprojekts; der Chat
 Ende zu Ende als `user` (die MCP-Tür ist gemessen).
+
+**Nachtrag 06.12.2026 (§12.5).** Der Baum im Zwilling ist repariert (D26,
+Hälfte des Zwillings): Er wird Ebene für Ebene gebündelt gelesen und klappt
+im Portal auf Klick auf. Die Marke (D21) ist nicht gebaut. Kontakte bekommen
+nach RFC-0126 die Rolle `partner`, und `partner` erreicht laut Code heute
+keine Tür des Zwillings (Portal, MCP; `/twin/v1` ist nur für Schlüssel).
+Offen für Jörg: die Marke trotzdem bauen oder D21 als erfüllt festhalten und
+die Abweisung von `partner` an jeder Tür testen.

@@ -1,7 +1,7 @@
 # oaap.data.twin — The Digital Twin
 
 - **ID:** `oaap.data.twin`
-- **Version:** 0.16.6 (0.16.6: **the campaign mirror** -- a platform writer with origin `platform:shortlinks` puts a tenant's campaigns (`Campaign`, `shortlinksPartOf`) and short links (`ShortLink`, `shortlinksBelongsTo`) with their daily counts (series `calls`, `arrived`, `stayed`, policy `long`) into the tenant's twin after the daily pull; RFC-0144 §18, reference 0.1.427). 0.16.5 (0.16.5: **clients for events only and the door outside** -- `add-client --events` makes a client with no right in the twin (refused together with `--reads`/`--writes`/`--models`); a webhook in `oaap-v1` is refused for a client that reads nothing; `/twin/v1/*` is reachable at the node's external name with a client's key, for clients only (an instance's or remote reader's key `403`, no bearer `401`) (`oaap.events.bus` 0.10 §2.17, RFC-0127 D14/D15, reference 0.1.373); 0.16.4: **receivers for CloudEvents and the inbound route at the external name** -- a receiver may declare `events` (ext. types, the sender's type in `from`) beside or instead of its mapping; the node's external name passes `/twin/v1/inbound/*` (before, the generated external sites answered a sender with the login page) (`oaap.events.bus` 0.9 §2.16, RFC-0127 D8, reference 0.1.372); 0.16.3: **webhooks in the CloudEvents format** -- `format: cloudevents` on registration (default `oaap-v1`), an OPTIONS handshake before the first POST, the client's twin changes and its granted event types in one signed `application/cloudevents-batch+json` (`oaap.events.bus` 0.8 §2.15, RFC-0127 D7, reference 0.1.371); 0.16.2: **the twin in the envelope** -- in the transaction that moves the watermark the relay also writes each published row as `oaap.twin.object.created|changed|retired|statuschanged.v1` into the tenant's event store, while an instance of the tenant holds a grant for that type (§2.13, `oaap.events.bus` 0.5 §2.12, RFC-0127 D10, reference 0.1.368); 0.16.1: **the relay keeps up with a burst** -- a batch is published without waiting for each confirmation and committed once, and no sleep follows a pass in which a tenant filled its batch; one source about 190 events a second instead of 60, two about 130 each instead of 41 (§2.13, RFC-0127 §1.6/§1.12, reference 0.1.365); 0.16: **writing MCP tools** -- `twin_set_group`, `twin_add_period`, `twin_set_status` on the twin's MCP source, as the signed-in person with the portal's rights and rules, `readOnlyHint: false`, so a gateway approves each and the chat confirms every call (§2.28); RFC-0120 stage 5, reference 0.1.352; 0.15: 0.15: **status** -- an object type may declare a status with its values, initial value and allowed transitions (who may make each); a change off the declaration is refused naming what is allowed, a declared one is appended with who, when and why, read with the object and its history, and published as `status.changed` on `.../<object>/status` (§2.27); RFC-0120 stage 4, reference 0.1.351; 0.14: 0.14: **inbound webhooks** -- a system that only speaks webhooks posts to a receiver of an integration client, signed with the receiver's secret; a mapping in JSON the tenant admin declares turns the payload into a batch under the client's rights and origin, the delivery id making a retry harmless (§2.26); RFC-0120 D13, reference 0.1.350; 0.13: 0.13: **modelling and sync** -- an integration client may write (`writes`) and model (`models`): types of its tenant with the object type in the tenant's namespace, upsert by its own key, its own groups and periods, batches under an id, retiring the objects it owns, renames by the owner; webhooks for the changes it may read, signed, in order, with retries; every current read leaves a retired object out (§2.22-2.25); RFC-0120 stage 3, reference 0.1.349; 0.12: **values in time** -- values checked against the registry's value types on every door (§2.19); **periodic attributes**: several values of one attribute coexist, each for a period with unit, source and quality, written as periods and read per period (§2.20); the time series readable by persons and integration clients (§2.21); RFC-0120 stage 2, reference 0.1.348; 0.11: **reads of the door `/twin/v1`** -- filtered lists with a cursor (`where` checked against the registry's value types), one object, neighbourhood, shortest paths, export (JSON, GraphML; personal attributes left out), change feed; every read answers as the twin looked at one moment `at` (date-time; recorded time and validity), only objects of the caller's types, an edge only between visible objects; §2.18, RFC-0120 stage 1, reference 0.1.347; 0.10: **integration clients and the door `/twin/v1`** -- `client:<label>`, a program outside the platform in one tenant, reading exactly the types the operator bound it to (`oaap data twin add-client --tenant --reads`, key scoped `oaap.twin`, shown once, at most 365 days); `GET /twin/v1/types` (the caller's bound types with access read/write and `semantic_iri`) and `GET /twin/v1/openapi.json` (OpenAPI 3.1 of the door as the caller sees it), for every twin principal; a client writes nothing yet, §2.17, RFC-0120 stage 0, reference 0.1.346; 0.9: 0.9: the twin as an MCP source -- every MCP gateway of the tenant finds the source `twin` with three read tools, carried as the signed-in person, §2.16, RFC-0118 P6, reference 0.1.341; 0.8: the list searches and pages -- `q` matches words in the title, `offset` skips rows; an app's list report no longer reads all and cuts at 500, §2.6a, RFC-0118 P6, reference 0.1.340; 0.7: `GET /twin/objects?type=` -- an app lists every object of a type it is bound to, §2.6a, RFC-0085 §10, reference 0.1.293; 0.6: the read `affected` -- what depends on a fleet object, §2.10a, RFC-0087 §6, reference 0.1.285; 0.5: the write rules in one module shared by the API and the platform's own writer; an unchanged **relation** writes nothing either, and a group PUT that changes nothing records no event -- §2.15; the person-facing type list answers `semantic_iri` -- `oaap.data.model` 0.2 §2.9; RFC-0085 amendment A2)
+- **Version:** 0.16.7 (0.16.7: **the tree in bulk** -- `GET .../tree` reads one level in a fixed handful of queries instead of loading every node, opens chosen nodes below the depth with `?expand=`, says on a closed node how many children it has (`more`) and stops at 2 000 nodes (`truncated`), §2.10; RFC-0123 D26, reference 0.1.460). 0.16.6 (0.16.6: **the campaign mirror** -- a platform writer with origin `platform:shortlinks` puts a tenant's campaigns (`Campaign`, `shortlinksPartOf`) and short links (`ShortLink`, `shortlinksBelongsTo`) with their daily counts (series `calls`, `arrived`, `stayed`, policy `long`) into the tenant's twin after the daily pull; RFC-0144 §18, reference 0.1.427). 0.16.5 (0.16.5: **clients for events only and the door outside** -- `add-client --events` makes a client with no right in the twin (refused together with `--reads`/`--writes`/`--models`); a webhook in `oaap-v1` is refused for a client that reads nothing; `/twin/v1/*` is reachable at the node's external name with a client's key, for clients only (an instance's or remote reader's key `403`, no bearer `401`) (`oaap.events.bus` 0.10 §2.17, RFC-0127 D14/D15, reference 0.1.373); 0.16.4: **receivers for CloudEvents and the inbound route at the external name** -- a receiver may declare `events` (ext. types, the sender's type in `from`) beside or instead of its mapping; the node's external name passes `/twin/v1/inbound/*` (before, the generated external sites answered a sender with the login page) (`oaap.events.bus` 0.9 §2.16, RFC-0127 D8, reference 0.1.372); 0.16.3: **webhooks in the CloudEvents format** -- `format: cloudevents` on registration (default `oaap-v1`), an OPTIONS handshake before the first POST, the client's twin changes and its granted event types in one signed `application/cloudevents-batch+json` (`oaap.events.bus` 0.8 §2.15, RFC-0127 D7, reference 0.1.371); 0.16.2: **the twin in the envelope** -- in the transaction that moves the watermark the relay also writes each published row as `oaap.twin.object.created|changed|retired|statuschanged.v1` into the tenant's event store, while an instance of the tenant holds a grant for that type (§2.13, `oaap.events.bus` 0.5 §2.12, RFC-0127 D10, reference 0.1.368); 0.16.1: **the relay keeps up with a burst** -- a batch is published without waiting for each confirmation and committed once, and no sleep follows a pass in which a tenant filled its batch; one source about 190 events a second instead of 60, two about 130 each instead of 41 (§2.13, RFC-0127 §1.6/§1.12, reference 0.1.365); 0.16: **writing MCP tools** -- `twin_set_group`, `twin_add_period`, `twin_set_status` on the twin's MCP source, as the signed-in person with the portal's rights and rules, `readOnlyHint: false`, so a gateway approves each and the chat confirms every call (§2.28); RFC-0120 stage 5, reference 0.1.352; 0.15: 0.15: **status** -- an object type may declare a status with its values, initial value and allowed transitions (who may make each); a change off the declaration is refused naming what is allowed, a declared one is appended with who, when and why, read with the object and its history, and published as `status.changed` on `.../<object>/status` (§2.27); RFC-0120 stage 4, reference 0.1.351; 0.14: 0.14: **inbound webhooks** -- a system that only speaks webhooks posts to a receiver of an integration client, signed with the receiver's secret; a mapping in JSON the tenant admin declares turns the payload into a batch under the client's rights and origin, the delivery id making a retry harmless (§2.26); RFC-0120 D13, reference 0.1.350; 0.13: 0.13: **modelling and sync** -- an integration client may write (`writes`) and model (`models`): types of its tenant with the object type in the tenant's namespace, upsert by its own key, its own groups and periods, batches under an id, retiring the objects it owns, renames by the owner; webhooks for the changes it may read, signed, in order, with retries; every current read leaves a retired object out (§2.22-2.25); RFC-0120 stage 3, reference 0.1.349; 0.12: **values in time** -- values checked against the registry's value types on every door (§2.19); **periodic attributes**: several values of one attribute coexist, each for a period with unit, source and quality, written as periods and read per period (§2.20); the time series readable by persons and integration clients (§2.21); RFC-0120 stage 2, reference 0.1.348; 0.11: **reads of the door `/twin/v1`** -- filtered lists with a cursor (`where` checked against the registry's value types), one object, neighbourhood, shortest paths, export (JSON, GraphML; personal attributes left out), change feed; every read answers as the twin looked at one moment `at` (date-time; recorded time and validity), only objects of the caller's types, an edge only between visible objects; §2.18, RFC-0120 stage 1, reference 0.1.347; 0.10: **integration clients and the door `/twin/v1`** -- `client:<label>`, a program outside the platform in one tenant, reading exactly the types the operator bound it to (`oaap data twin add-client --tenant --reads`, key scoped `oaap.twin`, shown once, at most 365 days); `GET /twin/v1/types` (the caller's bound types with access read/write and `semantic_iri`) and `GET /twin/v1/openapi.json` (OpenAPI 3.1 of the door as the caller sees it), for every twin principal; a client writes nothing yet, §2.17, RFC-0120 stage 0, reference 0.1.346; 0.9: 0.9: the twin as an MCP source -- every MCP gateway of the tenant finds the source `twin` with three read tools, carried as the signed-in person, §2.16, RFC-0118 P6, reference 0.1.341; 0.8: the list searches and pages -- `q` matches words in the title, `offset` skips rows; an app's list report no longer reads all and cuts at 500, §2.6a, RFC-0118 P6, reference 0.1.340; 0.7: `GET /twin/objects?type=` -- an app lists every object of a type it is bound to, §2.6a, RFC-0085 §10, reference 0.1.293; 0.6: the read `affected` -- what depends on a fleet object, §2.10a, RFC-0087 §6, reference 0.1.285; 0.5: the write rules in one module shared by the API and the platform's own writer; an unchanged **relation** writes nothing either, and a group PUT that changes nothing records no event -- §2.15; the person-facing type list answers `semantic_iri` -- `oaap.data.model` 0.2 §2.9; RFC-0085 amendment A2)
 - **Maturity:** draft
 - **Based on:** RFC-0033 §6 / D10 (0.4 adds the remote reader, §2.14:
   a reader on another node, reached through a tunnel,
@@ -53,9 +53,9 @@ additively — nothing 0.1 could already do is narrowed:**
   type (plus the attribute types it needs) onto an object type that
   already exists, never a new object type, never a change to one that
   already exists (§2.11).
-- **A tree** (§9 step 7's second half), built by repeated reads, not a
-  recursive CTE — correct at this scale, revisited only if it becomes
-  slow (§2.10).
+- **A tree** (§9 step 7's second half), read one level at a time in
+  bulk since 0.16.7 (§2.10; it was built by repeated reads until RFC-0123
+  stage 0 measured it too slow at 1 111 nodes).
 
 **0.3 builds RFC-0032's build-order step 2 — the other end of the
 outbox, additively again:**
@@ -332,13 +332,42 @@ resolved by suffixing the second occurrence with a short form of its
 own object id, so nothing is silently dropped; this never fires for an
 object that was never merged.
 
-### 2.10 `GET /internal/twin/objects/{id}/tree?at=&depth=` — the tree
+### 2.10 `GET /internal/twin/objects/{id}/tree?at=&depth=&expand=` — the tree
 
 Person-facing only (§2.12's authentication path applies). Follows
-relations outward from one object, depth-limited (default 2, max 5),
-`?at=` applied at every hop, built by repeated calls to the same
-loader §2.9 uses — not a recursive CTE. Correct, not yet fast; revisit
-only if it becomes slow at the size this platform actually runs at.
+relations outward from one object, `?at=` applied at every hop. The
+answer is the root as a nested node `{id, type, title, via?, children,
+more?}`; the root also carries `nodes` (how many are in the answer) and
+`truncated` when the walk stopped.
+
+- **Which nodes are open.** Every node above `depth` (default 2, max 5),
+  and every node named in `expand` (object ids, bare or as URN, comma
+  separated, at most 50; anything else in the list is ignored). A node
+  in `expand` that the walk does not reach — because a node above it is
+  closed — opens nothing.
+- **A closed node** carries `more`: how many children opening it would
+  show, not counting objects already in the answer. A node with none
+  carries no `more`.
+- **Each object once**, where the breadth-first walk meets it first;
+  children are ordered by relation key, then title, then id.
+- **The same rules as the object page (§2.9):** a merged-away id answers
+  as its canonical object and its relations count there, a relation
+  target is resolved forward, a relation counts only in a group the
+  object has, a retired object is absent from a read of now and of a day
+  on or after its retirement; with `at`, an ended or not yet valid
+  relation is absent for that day, without `at` every relation counts,
+  as on the object page.
+- **Bounded.** The walk stops at **2 000 nodes**; the node it stopped
+  at says through `more` what is missing.
+- **Cost (0.16.7, RFC-0123 D26).** One level is read in a fixed handful
+  of queries — aliases, relations, targets' aliases, targets' headers
+  and retirements — whatever its width; it no longer loads each node
+  with §2.9's loader. RFC-0123 §1.4 S6 measured the old way at 8.2 s for
+  1 111 nodes and a timeout at depth 4.
+
+The portal's tree page renders it without script: down to the depth
+everything is open, below it a link „aufklappen (n)“ adds the node to
+`expand`, „zuklappen“ takes it out (`oaap.core.portal` 0.3.91).
 
 ### 2.10a `GET /internal/twin/objects/{id}/affected` — what depends on it (0.6)
 
@@ -1172,7 +1201,10 @@ with exactly the person's rights on the portal's object page -- never as an app 
 7. **The tree** (§9 step 7, second half): `GET .../tree?depth=2` from
    an object with one relation returns exactly one child, carrying the
    relation's own key as `via`; `?at=` narrows it the same way test 6
-   does for a plain read.
+   does for a plain read. Since 0.16.7: the same edges as the old
+   per-node read for depths 1–4 and three days; the number of queries per
+   level does not grow with its width; `more`, `expand` (at most 50) and
+   `truncated` as in §2.10.
 8. **Merge and unmerge** (§9 step 6, §3.6): staff management creates
    "Anna Müller" independently of partner management's existing
    "Anna"; a `tenant_admin` merges the two; a read of EITHER id
@@ -1634,3 +1666,15 @@ Elternkampagne) und `ShortLink` (mit „gehört zu“ seiner Kampagne), dazu
 Tageszahlen als Reihen (`calls`, bei Kampagnen hochgerollt, und
 `arrived`/`stayed`). Herkunft `platform:shortlinks`, nur Zahlen, kein Ziel,
 keine Adresse. Der Wegweiser bleibt der Herr, der Zwilling ist Spiegel.
+
+## Deutsche Zusammenfassung (0.16.7 — der Baum gebündelt; RFC-0123 D26)
+
+Der Baum eines Objekts wird jetzt Ebene für Ebene mit wenigen Abfragen
+gelesen, statt jeden Knoten einzeln zu laden. Bisher dauerte das bei 1 111
+Knoten 8,2 s, und bei Tiefe 4 brach der Dienst ab (RFC-0123 S6). Bis zur
+Tiefe (Vorgabe 2, höchstens 5) ist alles offen. Darunter öffnet `expand`
+einzelne Knoten (höchstens 50). Ein geschlossener Knoten sagt mit `more`,
+wie viele Kinder er hat. Bei 2 000 Knoten ist Schluss (`truncated`). Die
+Regeln bleiben dieselben wie auf der Objektseite: Zusammenführung,
+stillgelegte Objekte, Gültigkeit am Stichtag. Das Portal zeigt dazu
+„aufklappen (n)“ und „zuklappen“, ohne JavaScript.
