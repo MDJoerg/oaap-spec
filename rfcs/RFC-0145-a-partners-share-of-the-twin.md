@@ -14,7 +14,8 @@
   an ended share (§13, D10–D13 decided, `oaap.data.twin` 0.21, reference
   0.1.473-0.1.474) measured on `oaap-test` (§13.2) and across two nodes
   (§13.3); removing an incoming share at the partner (§13.4,
-  `oaap.data.twin` 0.22, reference 0.1.475).
+  `oaap.data.twin` 0.22, reference 0.1.475-0.1.476) measured on `oaap-test`
+  (§13.5).
 - **Date:** 2026-12-06
 - **Authors:** Jörg (the need: partners reach no twin data today — „Wäre es
   eine Option, dass wir die relevanten Daten ausleiten analog den
@@ -810,7 +811,7 @@ Cleaned up: the path to `s0-zwei2` closed (`--close-path 6`), the twin of
 `test` on `oaap-demo` dropped with its role, measurement persons and
 scripts removed on both nodes.
 
-### 13.4 Removing an incoming share (2026-12-06, reference 0.1.475, `oaap-test` only)
+### 13.4 Removing an incoming share (2026-12-06, reference 0.1.475-0.1.476, `oaap-test` only)
 
 D11 names the partner's removal as the one way, besides the provider's own
 act, that closes a path -- until now the partner could not remove anything.
@@ -823,12 +824,13 @@ with no path left for an erasure.
 - **Partner:** the `tenant_admin` types the share's name (portal
   *Integration → Eingehende Freigaben → entfernen*, `POST
   /internal/twin/incoming/{id}/remove`); refused while the share is being
-  read. A live share first unregisters its bell at the provider (`DELETE
-  /twin/v1/webhooks/{id}` with its key, a failure noted). Then every copy of
-  `share:<label>` goes whole (`twin_erase.erase_all`: the same rows
-  `erase` takes -- both now run through one function -- each object its own
-  `object.erased`, **one** row in the trace with the number), then the row
-  with key and bell secret. The replica's types stay registered.
+  read. Every copy of `share:<label>` goes whole (`twin_erase.erase_all`:
+  the same rows `erase` takes -- both now run through one function -- each
+  object its own `object.erased`, **one** row in the trace with the
+  number), then the row with key and bell secret; the replica's types stay
+  registered. After the commit a live share's bell is unregistered at the
+  provider (`DELETE /twin/v1/webhooks/{id}` with its key, a failure only
+  said).
 - **Provider:** the bell of a removed share answers `410` to a ring too; the
   `hooks` service stops that webhook at once, dates its end, closes its
   path and marks waiting notes `gone`.
@@ -844,6 +846,28 @@ with no path left for an erasure.
   notes `gone`; a live share's bell unregistered; the name redeemable
   again; an empty share without a trace row); `test_twin_erase` unchanged
   and green on the shared function.
+
+### 13.5 Measured (2026-12-06, `oaap-test`, reference 0.1.475-0.1.476)
+
+`s0` (provider) with two new share clients `s0-weg`, `s0-weg2` (same root,
+relation and bait as before), partner `inv1` on the same node, redeemed
+through the portal's routes; both copies live with the bell on after 3.2 s
+and 6.1 s (11 109 objects each). The shares of scenarios R31-R33 left alone.
+
+| step | measured |
+|---|---|
+| remove `weg` through the portal on 0.1.475 | **aborted after 31.9 s** (the twin's gunicorn worker killed at 30 s); its database session kept deleting and was still at `DELETE FROM groups` after 10 minutes. Cause: the foreign keys from `attributes`, `relations`, `activities` to `groups` had no index on the referencing side, so every deleted group scanned those tables. The transaction rolled back: the copy stayed whole -- but the bell was already unregistered at the provider (0.1.475 did that first) |
+| **found and fixed (0.1.476)** | an index for every foreign key's referencing side and for `target_id`; the test now refuses any foreign key without one (red without the index); the bell is unregistered only after the commit |
+| the same removal, timed and rolled back | 5.7 s in all; the slowest statements `DELETE FROM objects` 0.93 s, `DELETE FROM groups` 0.77 s; finding the families 1.2 s |
+| wrong name; a person without `tenant_admin` | „Zur Bestätigung den Namen der Freigabe genau eintippen.“; the portal refuses the role -- nothing removed |
+| remove `weg` (live) through the portal on 0.1.476 | **4.97 s**: „11109 Objekte der Kopie gelöscht. Die Klingel beim Anbieter ist abgemeldet.“ (its webhook had gone with the aborted try, the second `DELETE` found it gone); one trace row by `ev23-ta`, 11 109 objects, 102 196 rows, *eingehende Freigabe entfernt (Freigabe weg)*; the other copies (`loesch`, `muster`, `muster2`, `pers`, `weg2`) and inv1's own 11 121 objects unchanged |
+| remove `weg2` as if the provider were unreachable (no `DELETE`) | 4.80 s, the provider's webhook still running |
+| „Raum 9998“ erased at `s0` | the ring to `weg2` answered `410`: **the provider's webhook stopped after 5.3 s**, `ended_at` set, path closed *der Partner hat die Freigabe entfernt (410)*, no failure counted |
+
+Cleaned up: clients `s0-weg`, `s0-weg2` removed (keys revoked), the
+measurement person and scripts removed; „Raum 9998“ stays erased at `s0`
+and in the remaining copies, like the earlier rooms. Scenario R33 lets
+Jörg remove `muster2` in the portal.
 
 ## Non-goals
 
@@ -1032,8 +1056,20 @@ Danach Weg geschlossen, Zwilling von `test` wieder entfernt.
 **Nachtrag: Eingehende Freigabe entfernen** (Referenz 0.1.475, nur
 oaap-test). Der tenant_admin des Partners tippt den Namen der Freigabe ein.
 Die Kopie wird dabei ganz gelöscht, mit einer einzigen Zeile in der Spur. Bei
-einer laufenden Freigabe meldet die Plattform zuerst die Klingel beim
+einer laufenden Freigabe meldet die Plattform danach die Klingel beim
 Anbieter ab. Danach antwortet die Klingel mit 410, auch auf ein Klingeln.
 Der Anbieter hält den Webhook dann sofort an und schließt den Weg. Den
 Schlüssel beim Anbieter kann der Partner nicht widerrufen. Das ist der Weg,
 den D11 schon beschrieben hat; eine neue Entscheidung braucht es nicht.
+
+**Gemessen** (Referenz 0.1.475–0.1.476, oaap-test, Partner `inv1`): Der
+erste Versuch mit 0.1.475 brach nach 31,9 s ab. Die Fremdschlüssel auf
+`groups` hatten keinen Index, deshalb durchsuchte jede gelöschte Gruppe die
+ganzen Tabellen. Die Kopie blieb ganz, die Klingel war aber schon
+abgemeldet. Behoben in 0.1.476: Jeder Fremdschlüssel hat jetzt einen Index,
+und die Klingel wird erst nach dem Commit abgemeldet. Danach dauerte das
+Entfernen einer laufenden Kopie mit 11 109 Objekten über das Portal 4,97 s,
+mit einer Spurzeile; die anderen Kopien und die eigenen Objekte blieben.
+Eine zweite Kopie habe ich entfernt, als wäre der Anbieter nicht
+erreichbar. Nach der nächsten Löschung beim Anbieter antwortete die Klingel
+mit 410, und sein Webhook stand nach 5,3 s still, mit geschlossenem Weg.
