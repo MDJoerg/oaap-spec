@@ -17,7 +17,10 @@
   `oaap.data.twin` 0.22, reference 0.1.475-0.1.476) measured on `oaap-test`
   (§13.5); RFC-0123 D21 recorded as met by `partner`, with a second fence
   in the twin and a test of every door (§13.6, `oaap.data.twin` 0.23,
-  reference 0.1.478). Stage 4 waits for the app `bestand`.
+  reference 0.1.478). Stage 4: the app `bestand` exists (RFC-0123 §12.7);
+  a share follows a relation backwards (`^key`, §14.1, reference 0.1.482,
+  measured); the door through which `bestand` lays a share is proposed
+  (§14.2, D14–D18 open).
 - **Date:** 2026-12-06
 - **Authors:** Jörg (the need: partners reach no twin data today — „Wäre es
   eine Option, dass wir die relevanten Daten ausleiten analog den
@@ -309,7 +312,7 @@ decision.
 | **1** | Subtree scope (`in_share`) on every `/twin/v1` read and the feed, `share.left`/`share.entered`; the page *Freigaben* | the bait is never named, on every path; leaving and re-entering measured; cost measured on 11 111 nodes |
 | **2** | Incoming share on the target: coupling kind `twin-share`, the puller (in the twin's `hooks` service), the replica, read-only, the page *Eingehende Freigaben* | two tenants on `oaap-test`, then two nodes; revocation refuses the next read |
 | **3** | Personal fields by name, `object.erased` to the replica, the end of a share | an erasure at the provider is gone at the partner |
-| **4** | `bestand` lays a share per account through a platform door; the link back to ordering | a customer's account gets its share without the provider's admin |
+| **4** | `bestand` lays a share per account through a platform door; the link back to ordering | a customer's account gets its share without the provider's admin (§14: `^key` built; door proposed, D14–D18) |
 
 ## 12. Progress
 
@@ -906,6 +909,112 @@ account through a platform door) waits for the app `bestand`, which does
 not exist yet; its platform door is the share of §3 made by a key instead
 of a person, and is built with `bestand`'s first stage.
 
+## 14. Stage 4: `bestand` lays the share
+
+`bestand` 0.1 exists since 2026-12-06 (RFC-0123 §12.7, measured on
+`oaap-test`, tenant `inv1`). Building the door showed one gap in the share
+itself (§14.1, built) and leaves five questions of authority (§14.2).
+
+### 14.1 A share follows a relation backwards (reference 0.1.482, measured)
+
+`bestand` writes its tree child → parent: a site `stockPartOf` its account
+root, a building `stockPartOf` its site (RFC-0123 §3.2). §3 follows the
+listed relations **from** an object in the scope **to** their targets, so a
+share from an account root reached nothing below it.
+
+- A listed relation `^key` is followed **backwards**: from an object in the
+  scope to every object whose relation `key` points at it
+  (`twin_tree.referrers`, the same open-at-`at` rule and the same merge
+  handling as `children`). `walk_past` turns the snapshot's edges the same
+  way.
+- Each direction answers only for its own keys. A share listing `hasPart`
+  and `^stockPartOf` never climbs: the `stockPartOf` from a site to its
+  account, found downwards, does not count for `^stockPartOf`.
+- `appctl` and the portal accept `^key` in the share's relations.
+
+Test (`test_twin_share.py`): a customer written child → parent, the bait
+in the same shape, a parent above the root. `^stockPartOf` from the root
+answers the root, the site and the room, and only the two edges inside;
+the same with `at` an hour ago; the mixed share from the site answers the
+site and the room, not the account; without `^` the walk climbs. Mutation:
+with the backwards direction switched off four checks go red.
+
+Measured on `oaap-test` (0.1.482) inside the twin, on the account
+„Kunde Muster (Messung)“ that `bestand` laid during its own measurement:
+`^stockPartOf` from its root, types `StockNode`, answers **7** objects
+(root, site DE01, buildings Halle 1 and Halle 2, floor EG, the two
+contacts) in 7 ms; without `^` only the root; the two other accounts of
+the tenant are not reached.
+
+### 14.2 The door (proposed, D14–D18 open)
+
+What stage 4 asks: „a customer's account gets its share without the
+provider's admin“. Today a share is made by the `tenant_admin` (D7): a
+client record on the host (`twin-clients.json`), then a ticket from
+identity (`twin-share`, §4). An app can do neither: it holds a platform
+key for `/twin/v1`, and identity issues tickets only for a person with
+authority.
+
+**Proposal.**
+
+1. **The manifest declares the shape** an app may share (manifest 0.23):
+
+   ```yaml
+   shares:
+     from: StockNode            # the root's type; the app must own the root
+     relations: ["^stockPartOf"]
+     reads: [StockNode]
+     groups: [bestand.node, bestand.contact]
+     personal:
+       stockEmail: "Ansprechpartner des Kunden, für Rückfragen zur Bestellung"
+     link: /konto?id={ref}      # the way back to ordering, on the app's own site
+   ```
+
+   The install shows it in the D7 sentence („this app may lay shares for
+   partners: StockNode along ^stockPartOf, groups …, personal stockEmail
+   (reason)“). Nothing outside this shape can be shared by the app.
+2. **The tenant switches it on**, like RFC-0126's `people_invite`: the
+   `tenant_admin` on the page *Freigaben* („Apps dürfen Freigaben anlegen:
+   bestand“), off by default. Switching it off ends no share; it refuses the
+   next one.
+3. **The door is in the twin**, `POST /twin/v1/shares` with the instance's
+   own platform key (the key `bestand` already writes with):
+   `{root, ref, label}` → the twin checks the switch, the declared shape,
+   that the root is of type `from` and owned by `app:<app id>`, writes the
+   share into a table `app_shares` of the tenant's schema (the twin reads
+   it beside `twin-clients.json`; `in_share` is unchanged) and asks identity
+   for the ticket through a new internal call that trusts only the twin's
+   service credential and only for `client:app-<instance>-<n>`. The answer
+   carries the ticket line once; `GET /twin/v1/shares` lists the app's own
+   shares with state, never a key; `POST /twin/v1/shares/<id>/end` ends one
+   (D6: the replica stays, marked ended).
+4. **Who gets the ticket:** `bestand` shows it once to the account's
+   `account_admin` contact (role `partner`, RFC-0123 §5), with the sentence
+   „Geben Sie dieses Ticket Ihrem Plattform-Administrator“. The partner's
+   `tenant_admin` redeems it as in §4; the ticket shows the summary and the
+   personal fields with their reasons, as today.
+5. **The way back:** the share's summary carries `link` resolved for the
+   account (`https://<instance site>/konto?id=<aid>`); the partner's object
+   page of a replica shows „Beim Anbieter bestellen“ there. Following it
+   leads to `bestand`, which asks the contact to sign in as before.
+6. **Seen by the provider:** every app share appears on *Freigaben* with
+   „angelegt von bestand“; the `tenant_admin` can end it there like any
+   other. Removing the app ends all its shares.
+
+| | question | recommendation | not chosen |
+|---|---|---|---|
+| **D14** | Who consents that an app may lay shares? | **Manifest shape (shown at install) and a tenant switch by the `tenant_admin`**, off by default. | the install alone (a store update could widen it silently); per share by the admin (stage 4's goal is without) |
+| **D15** | Where is the door? | **In the twin** (`/twin/v1/shares`, the app's existing platform key); share records of apps in the tenant's schema; ticket from identity via an internal call only the twin may make. | in identity with a third key per app (RFC-0126's pattern; identity cannot write the share record the twin reads); through the host's job spool (asynchronous, the app would poll) |
+| **D16** | Who receives the ticket? | **The account's `account_admin` contact in `bestand`**, shown once. | sent by mail (a ticket in a mailbox outlives its window unseen) |
+| **D17** | What may the app put into the share? | **Exactly the manifest's shape**; the root per call, nothing else. | the app names relations and groups per call |
+| **D18** | Personal fields in app shares? | **Only those the manifest names with a reason**; the reason shown at install, in the ticket and at the partner. | none at all (the partner would not know its own contacts' addresses) |
+
+Open after D14–D18: the build (twin door, identity call, manifest 0.23,
+portal switch, `bestand` page „Freigabe für Ihre Plattform“), then the
+measurement across two nodes: an account laid in `bestand` on `oaap-test`,
+redeemed by a tenant on `oaap-demo`, an order at the provider arriving in
+the replica, the link back leading to `bestand`.
+
 ## Non-goals
 
 - Letting a partner into the provider's tenant, in any role.
@@ -1122,3 +1231,19 @@ gemessen: `partner` und „ohne Rolle“ bekommen überall 403, `user` und
 `tenant_admin` kommen wie bisher durch. **Stufe 4** (`bestand` legt je
 Kundenkonto eine Freigabe an) wartet auf die App `bestand`, die es noch
 nicht gibt.
+
+**Stufe 4 (§14).** Die App `bestand` gibt es jetzt (RFC-0123 §12.7). Beim
+Bau der Tür fiel eine Lücke auf: `bestand` schreibt seinen Baum vom Kind
+zum Elternknoten (`stockPartOf`), eine Freigabe folgte Beziehungen aber nur
+in Pfeilrichtung und fand unter einer Kontowurzel nichts. Seit 0.1.482
+folgt `^stockPartOf` einer Beziehung rückwärts. Jede Richtung gilt nur für
+ihre eigenen Schlüssel, eine gemischte Freigabe klettert also nie nach
+oben. Auf oaap-test am echten Konto gemessen: 7 Knoten in 7 ms, andere
+Konten nicht dabei. **Die Tür selbst ist vorgeschlagen, nicht gebaut**
+(§14.2). Das Manifest legt die Form fest, die die App freigeben darf (Typ,
+Beziehungen, Gruppen, persönliche Felder mit Grund, Rückweg zum Bestellen).
+Der `tenant_admin` schaltet „Apps dürfen Freigaben anlegen“ ein. Die Tür
+liegt im Zwilling, `bestand` ruft sie mit seinem vorhandenen
+Plattformschlüssel auf. Das Ticket sieht der Kontoverwalter des Kunden
+einmal in `bestand`, und der Anbieter sieht jede App-Freigabe auf seiner
+Seite *Freigaben*. Zu entscheiden sind D14–D18.

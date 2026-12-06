@@ -1183,6 +1183,57 @@
               },
               "tags": {
                 "$ref": "#/$defs/tags"
+              },
+              "status": {
+                "type": "object",
+                "description": "A declared status with its values, initial value and allowed transitions (oaap.data.model §2.11, oaap.data.twin §2.27).",
+                "required": [
+                  "values",
+                  "initial"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "values": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                    },
+                    "maxItems": 50
+                  },
+                  "initial": {
+                    "type": "string"
+                  },
+                  "transitions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "from": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "type": "string"
+                        },
+                        "by": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "owner",
+                              "writers",
+                              "persons"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
               }
             }
           }
@@ -1220,6 +1271,24 @@
               },
               "tags": {
                 "$ref": "#/$defs/tags"
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "For value_type enum: the allowed values (oaap.data.model §2.2)."
+              },
+              "personal": {
+                "type": "boolean",
+                "description": "Personal data: left out of exports and events (RFC-0120 D10)."
+              },
+              "periodic": {
+                "type": "boolean",
+                "description": "Several values, each for a period (oaap.data.twin §2.20)."
+              },
+              "unit": {
+                "type": "string"
               }
             }
           }
@@ -1302,6 +1371,13 @@
               "valid": {
                 "type": "boolean",
                 "description": "Opt-in validity axis (RFC-0031 §3.4)."
+              },
+              "annotations": {
+                "type": "array",
+                "description": "Attribute types a relation of this type may carry as annotations (RFC-0125 §8, oaap.data.twin 0.24); an undeclared one is refused.",
+                "items": {
+                  "$ref": "#/$defs/type_key"
+                }
               },
               "description": {
                 "type": "string"

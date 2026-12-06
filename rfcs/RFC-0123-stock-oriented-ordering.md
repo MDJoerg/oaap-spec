@@ -8,7 +8,8 @@
   on D21 (§12.5) is settled: D21 recorded as met by `partner`, with a
   second fence in the twin and a test of every door (§12.6, reference
   0.1.478); the partner's own view of its stock is RFC-0145 (Accepted
-  2026-12-06).**
+  2026-12-06). Stage 1 built and measured 2026-12-06 on `oaap-test`:
+  apps `sortiment` and `bestand` 0.1, platform 0.1.479-0.1.482 (§12.7).**
   The facts in §1.1 were read the same day in RFC-0031, RFC-0045, RFC-0061,
   RFC-0103 and RFC-0120 (the RFC texts, not the specifications and not the
   code). What was **not** read or measured is listed in §1.3.
@@ -667,6 +668,65 @@ A contact who were also given `user` would still read the twin -- the
 role decides, as everywhere; the mark's second use (other apps' keys
 bound to stock types) comes back with `bestand` if it is needed.
 
+### 12.7 Stage 1 built and measured (2026-12-06, `oaap-test`, reference 0.1.479-0.1.482)
+
+**Built.**
+
+- **`sortiment` 0.1.0** (`oaap-apps/apps/sortiment`): articles with
+  versions in the app's own store (D3); six data articles seeded (site,
+  building, floor, room, workplace, contact) with their fields and context
+  rules (§3.2); draft, release, withdraw. On release the app mirrors the
+  article into the twin as an object `StockArticle` (key, version, state,
+  form as JSON) -- **a deviation from §3.3** („the twin never holds an
+  article“): `bestand` needs the released form and its rules from
+  somewhere it may read, and D23 (articles as AAS shells) points the same
+  way; drafts and prices stay in the app.
+- **`bestand` 0.1.1** (`oaap-apps/apps/bestand`): the three columns
+  (§4.1), the cart with positions in steps of ten per account (§4.3), the
+  checks of §7.1 before anything is written (context rule, duty, required
+  fields, a unique key per account), one batch per submission (§7.2), the
+  statuses `ordered` → `handed_over`/`in_work` (stage 1 is `instant`).
+  Contacts are nodes of the article „Ansprechpartner“; their duty is a
+  relation `stockResponsibleFor` with the role as annotation (D24, RFC-0125
+  §8). A new account makes its root and its `account_admin` contact and
+  invites them (RFC-0126). The tree is drawn from `bestand`'s own index of
+  the twin objects it wrote, not from the portal's tree read -- **a
+  deviation**: the twin's tree follows relations source → target, the stock
+  is written child → parent. Contacts are matched at first sign-in and by
+  polling the invitation status.
+- **Platform** (`oaap.data.twin` 0.24 §2.32): relation annotations
+  (0.1.479), instances writing at `/twin/v1` (0.1.479), an app's own group
+  types active with their object type (0.1.480), bindings matched by exact
+  key and stale bindings removed (0.1.481), shares following `^key`
+  backwards (0.1.482, RFC-0145 §14.1).
+
+**Measured on `oaap-test`**, tenant `inv1`, inside the instance with the
+gateway's headers (a provider person `admin`, a contact `partner`):
+
+| step | answer |
+|---|---|
+| new account „Kunde Muster (Messung)“ | root and contact in 0.53 s, invitation sent (a second account with the same address: `409` from RFC-0126 D8, said in the page) |
+| site DE01 → building → floor in the cart, a room under the account | three positions; the room refused „nicht unter diesem Knoten bestellbar“ |
+| submit | order W-000001, 3 positions, 0.42 s; nodes `handed_over` |
+| a second site DE01 | „Nichts übernommen“, the duplicate key named |
+| contact Max „responsible“ at DE01 | order W-000002, invited, 0.94 s |
+| Max (`partner`) opens the account | sees DE01 and below, not the root as a node, may not order contacts |
+| Max focuses the root | falls back to his site |
+| Max orders a building at DE01 | accepted, order W-000003, 0.52 s |
+| Max orders a site under the root | „Sie sind für diesen Knoten nicht zuständig.“ |
+| Max orders a contact | „Ansprechpartner legt nur die Kontoverwaltung an.“ |
+| Max opens another account / one that does not exist | `404` / `404` |
+
+Found and fixed on the way: the group types of `sortiment` were refused
+until the platform activated them with the object type (0.1.480);
+`bestand`'s consumed type bound to the attribute `stockArticle` instead of
+the object type `StockArticle` (case-insensitive match over every kind,
+0.1.481); bindings of a removed or renamed instance stayed (0.1.481).
+
+**Not yet:** quotes and orders that wait (stage 2), the fulfilment routes
+(§8), the partner's own copy of its stock (RFC-0145 §14.2, the door is
+proposed with D14–D18).
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht.** Ein Dienstleister betreibt IT-Landschaften für Kunden über
@@ -793,3 +853,18 @@ Mandantenrolle ab, auch beim Lesen; vorher tat das nur das Portal. Ein Test
 prüft jede Tür, und auf oaap-test ist gemessen: `partner` bekommt überall
 403. Bekäme ein Kontakt zusätzlich `user`, sähe er den Zwilling; es zählt
 die Rolle.
+
+**Nachtrag 06.12.2026: Stufe 1 gebaut und gemessen (§12.7).** Die Apps
+`sortiment` und `bestand` laufen auf oaap-test im Mandanten `inv1`.
+`sortiment` verwaltet Artikel mit Versionen und spiegelt freigegebene
+Artikel in den Zwilling, entgegen §3.3: `bestand` muss Formular und Regeln
+irgendwo lesen dürfen. `bestand` zeigt drei Spalten und einen Warenkorb und
+prüft alles, bevor es schreibt. Übernommen wird in einem Stapel. Konten
+legen Wurzel und Kontoverwalter an und laden ihn ein. Die Zuständigkeit
+eines Ansprechpartners steht als Wert an der Beziehung (D24). Gemessen ist
+der ganze Weg: Bestellen, doppelte Kennung abgewiesen, Ansprechpartner als
+`partner` sieht nur seinen Standort, darf dort bestellen, aber nicht
+darüber; ein fremdes Konto antwortet 404. Unterwegs behoben: Gruppentypen
+aktivieren, Bindung an den richtigen Typ, alte Bindungen aufräumen
+(0.1.480–0.1.481). Offen: Angebote (Stufe 2), Erfüllung (§8) und die
+eigene Kopie des Kunden (RFC-0145 §14.2, D14–D18).

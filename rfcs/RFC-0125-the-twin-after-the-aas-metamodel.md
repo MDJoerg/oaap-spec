@@ -3,7 +3,9 @@
 - **Status:** **Accepted (2026-11-24)** — D1–D9 decided one by one the same
   day (§13); D2–D9 as recommended, D1 in Jörg's own form (a compromise:
   semantics made easy and suggested, not forced; the tenant admin sets how
-  strict). Nothing built, **nothing measured**. The facts in §1 were read the
+  strict). **Stage 1 in part built 2026-12-06: attributes on relations
+  (D6, §8) for RFC-0123 stage 1 (`oaap.data.twin` 0.24 §2.32, reference
+  0.1.479, §14); concepts (D2) and the setting `semantics` (D1) not yet.** The facts in §1 were read the
   same day in RFC-0031, RFC-0120, `oaap.data.model` 0.5, `oaap.data.twin`
   0.16, the twin's tables in reference 0.1.359 (`platform/appctl.py`),
   `program/aas-zuordnung-knotendaten.md` (14.11.) and the IDTA publications
@@ -461,6 +463,25 @@ semantic ID of what changed, so a subscriber can filter by meaning.
 | **D8** | Where does a 02011 entity live? | **The AAS's own line:** self-managed = own object (the stock), co-managed = `struct` in the group (an article's positions); nesting by reference, never copy (§9). | Every position an object; every BOM a single value. |
 | **D9** | Which way in and out first? | **Out first**: one object as AAS JSON, opened in BaSyx; in: IDTA templates as artefacts; partner instances later (§10). | In first; the full repository API first. |
 
+## 14. Progress
+
+### 14.1 Attributes on relations built (2026-12-06, reference 0.1.479)
+
+RFC-0123 stage 1 needed §8 before the rest of stage 1. Built as written:
+`annotations` on a relation type (attribute keys of the same manifest),
+the column `relations.annotations` (jsonb, added by `oaap update` on every
+twin schema), values checked by the attribute's value type, an undeclared
+key refused by name, a changed value superseding the row, the annotations
+on every read of the relation. Test `test_twin_relation_annotations.py`
+(30 checks, written with the tenant's role). `bestand` uses it on
+`oaap-test`: a contact's duty `stockResponsibleFor {stockRole: responsible}`
+decides what the contact may order (RFC-0123 §12.7).
+
+Not built: the AAS read-out as `AnnotatedRelationshipElement` (stage 3);
+concepts (D2) and the setting `semantics` (D1). Found: a partner's replica
+(RFC-0145 §5) does not copy annotations yet -- the replica's relation keeps
+its ends, not its role.
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht.** Jörg will, dass unsere Zwillinge von der Industrie
@@ -526,3 +547,10 @@ der Vorlagen-Leser. Die AAS-Schnittstelle
 **Nicht gelesen, nicht gemessen:** das AAS-Metamodell (Teil 1, Teil 3a) im
 Original; was BaSyx annimmt; die Kosten strukturierter Werte; wie viele
 Attributtypen heute ohne Semantik sind.
+
+**Nachtrag 06.12.2026: Werte an Beziehungen gebaut (§14, Referenz 0.1.479).**
+Für `bestand` ist §8 jetzt gebaut: Ein Beziehungstyp nennt seine
+`annotations`, ihre Werte werden geprüft, gespeichert und mit der Beziehung
+gelesen. Nicht erklärte Schlüssel werden mit Namen abgewiesen. Noch offen
+sind die AAS-Ausgabe, Konzepte (D2) und die Einstellung `semantics` (D1).
+Befund: Die Kopie beim Partner (RFC-0145) übernimmt diese Werte noch nicht.
