@@ -3,7 +3,9 @@
 - **Status:** **Accepted (2026-12-06)** — D1–D9 decided by Jörg as
   recommended („Wie empfohlen. Weiter“, §10); stage 0 measured on
   `oaap-test` (§12.1), stage 1 built (`oaap.data.twin` 0.17 §2.29,
-  reference 0.1.461-0.1.463, §12.2), measured on `oaap-test` (§12.3).
+  reference 0.1.461-0.1.463, §12.2), measured on `oaap-test` (§12.3);
+  stage 2 built (`oaap.data.twin` 0.18 §2.30, reference 0.1.464-0.1.467,
+  §12.4) and measured with two tenants on `oaap-test` (§12.5).
 - **Date:** 2026-12-06
 - **Authors:** Jörg (the need: partners reach no twin data today — „Wäre es
   eine Option, dass wir die relevanten Daten ausleiten analog den
@@ -374,6 +376,92 @@ filter, the share's entries, groups, personal attributes, the webhook, the
 series, never/always walking again, types, relations, a merged root, the
 end, the past).
 
+### 12.4 Stage 2 built (2026-12-06, reference 0.1.464-0.1.467, `oaap-test` only)
+
+- **Hand-over:** coupling kind `twin-share` (`coupling.share_ticket`,
+  identity `coupling_create_key(kind=…)`): a platform-key ticket for the
+  share's client, role `user`, scoped `oaap.twin` -- refused for anything
+  else; it carries what is shared and `twin`, no browser link, and identity
+  refuses to redeem it by link (§4, §8.2). The redemption answers `twin` and
+  `share` beside the key. The issuer's rule is the key door's: who issues
+  holds `user` (a server_admin without `user` cannot; found while preparing
+  the measurement, left as it is).
+- **Provider:** `GET /twin/v1/model` -- the types read, the group types met
+  on them (attribute definitions), the relation types between them; a share
+  answers its groups only, no personal attribute it does not name.
+- **Partner:** `twin_share_in.py` in the `hooks` service; tables `share_in`,
+  `share_in_left`; `GET/POST /internal/twin/incoming`, `…/{id}/again`; the
+  doorbell `POST /twin/v1/inbound/share/<tenant>/<id>` (the gateway's
+  inbound block, signature only). First load = cursor, model, export;
+  then the feed; more than 200 changed objects read the export again.
+- **Deviation from §7:** the replica's types are `t.<tenant>.<Label><Type>`,
+  not `s.<label>.<Type>` -- a tenant's types live in its namespace
+  (`twin_sync.create_types`). Group and relation types are node-wide and
+  attach to one type, one pair, while a provider's group often sits on
+  several types and a relation joins several pairs: the replica's are per
+  type (`<ns>.<type>.<group>`) and per pair (`<ns><Source><Relation><Target>`),
+  derived from the model **and the data**. Attribute keys are reused when
+  their meaning is the same.
+- **Leaving** (§3): a replica object that left stays as it was, marked in
+  `share_in_left`; the relation to it ends with its parent's next write, so
+  the replica's tree drops it as the provider's did. What becomes of it when
+  a share ends is stage 3.
+- **Read-only** (§8.4): `twin_write.replica_refusal` in every group and period
+  write, the status change and the merge -- one rule for every door.
+- **Portal:** *Integration*: „Kopplung erzeugen“ per share (ticket page
+  without link), section „Eingehende Freigaben“ (paste, redeem, list, „erneut
+  lesen“); *Kopplungen*: „Freigabe für einen Partner“.
+- **Found while measuring, built the same day:** 0.1.465 -- the first load
+  added the relations to the replica's group types in a second pass, an
+  UPDATE of the registry, which the tenant's role may not make (INSERT
+  only, by design): now each group type is registered whole; a group the
+  provider widens later is a sentence. The test now writes the replica as
+  the partner's role with its real grants, not as a superuser. 0.1.466 --
+  the first load into an empty replica in a few statements (§12.5: 4 min
+  before). 0.1.467 -- reading the export again sends only what differs
+  through the door (§12.5: 245 s before).
+- **Not yet:** periodic attributes are not copied; the load runs inside the
+  hooks loop (now seconds); two nodes -- the fleet stays on 0.1.434 until
+  Jörg's word.
+- Tests: `test_twin_share_in.py` (provider and partner in one PostgreSQL, the
+  provider's real door, a bait), `test_coupling_keys.py` (the kind, the
+  portal's two routes); mutations red 12 of 12, and for 0.1.465-0.1.467
+  the bulk load compared row for row with the door's, the second reading
+  without change (no row, no door) and with one change (one row, one event)
+  -- counter-checks red.
+
+### 12.5 Stage 2 measured (2026-12-06, `oaap-test`, reference 0.1.464-0.1.467)
+
+Provider `s0` (share `client:s0-mess`: root „Kunde Muster“, along
+`s0Enthaelt`, reads `t.s0.Knoten`, the bait beside it), partner `inv1`; the
+ticket made by the portal's route as a tenant admin of `s0` (a measurement
+person without password), redeemed by the portal's route as `ev23-ta` of
+`inv1`; changes at the provider with the gateway's header inside the
+container. Two tenants on one node -- two nodes need an update of a second
+node, the fleet stays on 0.1.434 until Jörg's word.
+
+| step | measured |
+|---|---|
+| ticket | kind `twin-share`, `twin` = the provider's `/twin/v1`, what is shared, no browser link, 829 characters |
+| redeem at the partner | 0.21 s; the same ticket again: „abgelaufen oder schon eingelöst“ |
+| first load, 0.1.464 | **failed**: an UPDATE of the registry refused (§12.4, fixed in 0.1.465) -- and the error hid behind the lock's release (fixed too) |
+| first load, 0.1.465 (object by object) | 11 111 objects, 11 110 relations, bait 0, about 4 min (objects 130 s, relations 121 s) |
+| first load, 0.1.466 (bulk), a second share | redeemed 15:24:07.5, live 15:24:11.7: **≤ 4.2 s** including the wait for the loop; 11 111 objects, 11 110 relations, bait 0, doorbell registered |
+| a value changed at the provider | in the replica after 9.5 s (doorbell) |
+| a change at the bait | no ring, the cursor stays, bait 0 |
+| a person of the partner writes into the replica | `403` (the group belongs to `share:muster`) |
+| relation root→site ended | 8.8-10.4 s: 1 111 marked left, objects 10 000, the relation ended in the replica |
+| the relation written again | 0.1.466: 245 s (1 111 entered > 200 → export read again, all through the door); **0.1.467: 12.9 s** |
+| `remove-client s0-mess` at the provider („3 key(s) revoked“), then „erneut lesen“ | both shares `refused` after 2.0 s: „Der Anbieter lehnt das Lesen ab (HTTP 401) …“; the replica stays (what becomes of it is stage 3) |
+| the partner's page *Integration* | both incoming shares, state „vom Anbieter abgelehnt“, the sentence, „erneut lesen“, no key on the page |
+
+Found beside it, not fixed: `twin_sync`'s additive change of a type (a client
+widening its own group type or adding a status through `POST
+/twin/v1/types`) makes the same UPDATE and is refused the same way for every
+client since RFC-0120 stage 3 -- its tests run as a superuser. Either a
+narrow grant (an UPDATE only of the tenant's own rows) or a function owned by
+a privileged role; that is a decision, left to Jörg.
+
 ## Non-goals
 
 - Letting a partner into the provider's tenant, in any role.
@@ -447,3 +535,18 @@ und im Änderungsstrom. Die Erstbefüllung der Kopie dauerte 128 s für
 oaap-test): Die Freigabe nennt den Köder auf keinem Weg. Ein abgehängter
 Standort ergibt 1 111 × `share.left`, das Wiederanhängen 1 111 ×
 `share.entered`. Ein Gang über 11 111 Knoten dauert 0,38 s.
+
+Stufe 2 ist gebaut und gemessen (Referenz 0.1.464 bis 0.1.467, nur
+oaap-test, zwei Mandanten auf einem Knoten). Der Dienstleister erzeugt im
+Portal eine Kopplung `twin-share`, der Partner fügt sie ein, und sein
+Zwilling holt die Objekte als nur lesbare Kopie ab. Beim Messen fielen zwei
+Dinge auf und wurden am selben Tag behoben: Die Erstladung wollte das
+Typregister ändern, was die Rolle des Mandanten nicht darf (0.1.465), und
+sie dauerte 4 Minuten. Jetzt dauert sie 4 s für 11 111 Objekte (0.1.466).
+Das Neulesen nach einem Wiedereintritt dauerte 245 s, jetzt 13 s
+(0.1.467). Eine Änderung ist nach 9,5 s in der Kopie, der Köder nie. Der
+Partner kann die Kopie nicht ändern (403). Nach dem Widerruf beim Anbieter
+wird das nächste Lesen nach 2 s abgelehnt; die Kopie bleibt stehen.
+Offen: zwei Knoten (braucht Jörgs Wort für ein Update) und ein älterer
+Fehler im Typregister bei ergänzenden Typänderungen durch Clients
+(Entscheidung bei Jörg).

@@ -1,7 +1,7 @@
 # oaap.core.portal — Web Portal
 
 - **ID:** `oaap.core.portal`
-- **Version:** 0.3.92 (**shares for partners** -- the page *Integration* has a section „Freigaben für Partner“: each share with its root (linked), relations, types, groups, the number of objects in it now and when it was last checked, and a form (name, root, relations, types, groups) that makes the share as a job, the key then issued as for every client; `oaap.data.twin` 0.17 §2.29, RFC-0145 stage 1; reference 0.1.461). 0.3.91 (**the twin's tree opens on demand** -- the page *Baum* of an object shows everything down to the depth, below it „aufklappen (n)“ per node (the node's id added to `?expand=`, at most 50) and „zuklappen“, the number of objects on the page and a sentence when the twin stopped at 2 000; no script, `oaap.data.twin` 0.16.7 §2.10, RFC-0123 D26; reference 0.1.460). 0.3.90 (**a platform key as a coupling** -- „Schlüssel ausstellen“ has „Kopplung erzeugen“ (default, with the window) and „Schlüssel sofort zeigen“; the ticket page for a platform key; „Kopplungen“ lists both kinds and withdraws a platform-key ticket itself; 2.21, RFC-0136 §13; reference 0.1.459). 0.3.89 (**rights of a team** -- the page „Organisation“ shows per team, in a
+- **Version:** 0.3.93 (**a share handed to the partner** -- on the page *Integration* each share has „Kopplung erzeugen“ (with the window): a ticket of kind `twin-share`, shown once, that says what is shared and carries no browser link; the new section „Eingehende Freigaben“ takes such a ticket (a name for it here and the ticket), redeems it at the provider and hands the key to the tenant's twin, never shown; it lists each incoming share with the provider, state („läuft“, „Klingel an“, „vom Anbieter abgelehnt“ with „erneut lesen“), objects, objects that left, last read; „Kopplungen“ lists the kind as „Freigabe für einen Partner“; `oaap.data.twin` 0.18 §2.30, RFC-0145 stage 2; reference 0.1.464-0.1.467). 0.3.92 (**shares for partners** -- the page *Integration* has a section „Freigaben für Partner“: each share with its root (linked), relations, types, groups, the number of objects in it now and when it was last checked, and a form (name, root, relations, types, groups) that makes the share as a job, the key then issued as for every client; `oaap.data.twin` 0.17 §2.29, RFC-0145 stage 1; reference 0.1.461). 0.3.91 (**the twin's tree opens on demand** -- the page *Baum* of an object shows everything down to the depth, below it „aufklappen (n)“ per node (the node's id added to `?expand=`, at most 50) and „zuklappen“, the number of objects on the page and a sentence when the twin stopped at 2 000; no script, `oaap.data.twin` 0.16.7 §2.10, RFC-0123 D26; reference 0.1.460). 0.3.90 (**a platform key as a coupling** -- „Schlüssel ausstellen“ has „Kopplung erzeugen“ (default, with the window) and „Schlüssel sofort zeigen“; the ticket page for a platform key; „Kopplungen“ lists both kinds and withdraws a platform-key ticket itself; 2.21, RFC-0136 §13; reference 0.1.459). 0.3.89 (**rights of a team** -- the page „Organisation“ shows per team, in a
   column „Rechte“, the collections its realm group gives (asked of identity as the person,
   `oaap.core.authorization` 0.6 §2.14), and links „Paket zuordnen“ to the tenant's admin app
   (an instance with the admin door open) with the team's group filled in; 2.30, RFC-0131 §12;
@@ -3251,3 +3251,13 @@ Die Seite *Baum* eines Objekts zeigt bis zur gewählten Tiefe alles. Darunter
 steht an jedem Knoten „aufklappen (n)“, das öffnet eine Ebene mehr, und
 „zuklappen“ schließt sie wieder. Die Seite nennt die Zahl der Objekte. Hört
 der Zwilling bei 2 000 Objekten auf, steht ein Satz dazu.
+
+## Deutsche Zusammenfassung (0.3.93 — Freigabe an den Partner übergeben; RFC-0145 Stufe 2)
+
+Auf der Seite *Integration* hat jede Freigabe den Knopf „Kopplung erzeugen“.
+Das Ticket zeigt dem Partner, was er bekommt, und hat keinen Browser-Link.
+Der neue Abschnitt „Eingehende Freigaben“ nimmt ein solches Ticket an. Das
+Portal löst beim Anbieter ein und gibt den Schlüssel an den eigenen Zwilling,
+ohne ihn zu zeigen. Danach steht dort jede eingehende Freigabe mit Zustand,
+Zahl der Objekte, ausgetretenen Objekten und dem letzten Lesen. Lehnt der
+Anbieter ab, steht das dort mit dem Knopf „erneut lesen“.
