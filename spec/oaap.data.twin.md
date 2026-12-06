@@ -1,7 +1,7 @@
 # oaap.data.twin — The Digital Twin
 
 - **ID:** `oaap.data.twin`
-- **Version:** 0.18 (0.18: **the incoming share** -- the partner's side of a share: coupling kind `twin-share` hands the share's key to the partner's platform (never shown); its twin keeps it in `share_in`, the `hooks` service reads the provider's `/twin/v1` (`GET /twin/v1/model`, `export`, `changes`) and writes a **read-only replica** under `share:<label>` with types `t.<tenant>.<Label><Type>`; a doorbell (a webhook of the share on the partner's `/twin/v1/inbound/share/...`) or every 15 minutes; `share.left` marks, a refused read (401/403) ends the reading; the portal's *Integration* page issues the ticket and redeems it, §2.30; RFC-0145 stage 2, reference 0.1.464-0.1.467). 0.17 (0.17: **a partner's share** -- an integration client whose record names a root object and the relations followed down from it reads only that subtree of its types: every read of `/twin/v1`, the change feed and its webhooks decide by one function (`in_share`); only the share's groups, no personal attribute unless named; an object that drops out or comes back is `share.left` / `share.entered` in the share's own feed; `oaap data twin add-client --share-root --share-relations [--share-groups]` and the portal's *Integration* page, §2.29; RFC-0145 stage 1, reference 0.1.461-0.1.463). 0.16.7 (0.16.7: **the tree in bulk** -- `GET .../tree` reads one level in a fixed handful of queries instead of loading every node, opens chosen nodes below the depth with `?expand=`, says on a closed node how many children it has (`more`) and stops at 2 000 nodes (`truncated`), §2.10; RFC-0123 D26, reference 0.1.460). 0.16.6 (0.16.6: **the campaign mirror** -- a platform writer with origin `platform:shortlinks` puts a tenant's campaigns (`Campaign`, `shortlinksPartOf`) and short links (`ShortLink`, `shortlinksBelongsTo`) with their daily counts (series `calls`, `arrived`, `stayed`, policy `long`) into the tenant's twin after the daily pull; RFC-0144 §18, reference 0.1.427). 0.16.5 (0.16.5: **clients for events only and the door outside** -- `add-client --events` makes a client with no right in the twin (refused together with `--reads`/`--writes`/`--models`); a webhook in `oaap-v1` is refused for a client that reads nothing; `/twin/v1/*` is reachable at the node's external name with a client's key, for clients only (an instance's or remote reader's key `403`, no bearer `401`) (`oaap.events.bus` 0.10 §2.17, RFC-0127 D14/D15, reference 0.1.373); 0.16.4: **receivers for CloudEvents and the inbound route at the external name** -- a receiver may declare `events` (ext. types, the sender's type in `from`) beside or instead of its mapping; the node's external name passes `/twin/v1/inbound/*` (before, the generated external sites answered a sender with the login page) (`oaap.events.bus` 0.9 §2.16, RFC-0127 D8, reference 0.1.372); 0.16.3: **webhooks in the CloudEvents format** -- `format: cloudevents` on registration (default `oaap-v1`), an OPTIONS handshake before the first POST, the client's twin changes and its granted event types in one signed `application/cloudevents-batch+json` (`oaap.events.bus` 0.8 §2.15, RFC-0127 D7, reference 0.1.371); 0.16.2: **the twin in the envelope** -- in the transaction that moves the watermark the relay also writes each published row as `oaap.twin.object.created|changed|retired|statuschanged.v1` into the tenant's event store, while an instance of the tenant holds a grant for that type (§2.13, `oaap.events.bus` 0.5 §2.12, RFC-0127 D10, reference 0.1.368); 0.16.1: **the relay keeps up with a burst** -- a batch is published without waiting for each confirmation and committed once, and no sleep follows a pass in which a tenant filled its batch; one source about 190 events a second instead of 60, two about 130 each instead of 41 (§2.13, RFC-0127 §1.6/§1.12, reference 0.1.365); 0.16: **writing MCP tools** -- `twin_set_group`, `twin_add_period`, `twin_set_status` on the twin's MCP source, as the signed-in person with the portal's rights and rules, `readOnlyHint: false`, so a gateway approves each and the chat confirms every call (§2.28); RFC-0120 stage 5, reference 0.1.352; 0.15: 0.15: **status** -- an object type may declare a status with its values, initial value and allowed transitions (who may make each); a change off the declaration is refused naming what is allowed, a declared one is appended with who, when and why, read with the object and its history, and published as `status.changed` on `.../<object>/status` (§2.27); RFC-0120 stage 4, reference 0.1.351; 0.14: 0.14: **inbound webhooks** -- a system that only speaks webhooks posts to a receiver of an integration client, signed with the receiver's secret; a mapping in JSON the tenant admin declares turns the payload into a batch under the client's rights and origin, the delivery id making a retry harmless (§2.26); RFC-0120 D13, reference 0.1.350; 0.13: 0.13: **modelling and sync** -- an integration client may write (`writes`) and model (`models`): types of its tenant with the object type in the tenant's namespace, upsert by its own key, its own groups and periods, batches under an id, retiring the objects it owns, renames by the owner; webhooks for the changes it may read, signed, in order, with retries; every current read leaves a retired object out (§2.22-2.25); RFC-0120 stage 3, reference 0.1.349; 0.12: **values in time** -- values checked against the registry's value types on every door (§2.19); **periodic attributes**: several values of one attribute coexist, each for a period with unit, source and quality, written as periods and read per period (§2.20); the time series readable by persons and integration clients (§2.21); RFC-0120 stage 2, reference 0.1.348; 0.11: **reads of the door `/twin/v1`** -- filtered lists with a cursor (`where` checked against the registry's value types), one object, neighbourhood, shortest paths, export (JSON, GraphML; personal attributes left out), change feed; every read answers as the twin looked at one moment `at` (date-time; recorded time and validity), only objects of the caller's types, an edge only between visible objects; §2.18, RFC-0120 stage 1, reference 0.1.347; 0.10: **integration clients and the door `/twin/v1`** -- `client:<label>`, a program outside the platform in one tenant, reading exactly the types the operator bound it to (`oaap data twin add-client --tenant --reads`, key scoped `oaap.twin`, shown once, at most 365 days); `GET /twin/v1/types` (the caller's bound types with access read/write and `semantic_iri`) and `GET /twin/v1/openapi.json` (OpenAPI 3.1 of the door as the caller sees it), for every twin principal; a client writes nothing yet, §2.17, RFC-0120 stage 0, reference 0.1.346; 0.9: 0.9: the twin as an MCP source -- every MCP gateway of the tenant finds the source `twin` with three read tools, carried as the signed-in person, §2.16, RFC-0118 P6, reference 0.1.341; 0.8: the list searches and pages -- `q` matches words in the title, `offset` skips rows; an app's list report no longer reads all and cuts at 500, §2.6a, RFC-0118 P6, reference 0.1.340; 0.7: `GET /twin/objects?type=` -- an app lists every object of a type it is bound to, §2.6a, RFC-0085 §10, reference 0.1.293; 0.6: the read `affected` -- what depends on a fleet object, §2.10a, RFC-0087 §6, reference 0.1.285; 0.5: the write rules in one module shared by the API and the platform's own writer; an unchanged **relation** writes nothing either, and a group PUT that changes nothing records no event -- §2.15; the person-facing type list answers `semantic_iri` -- `oaap.data.model` 0.2 §2.9; RFC-0085 amendment A2)
+- **Version:** 0.19 (0.19: **personal fields and the end of a share** -- a share names each personal attribute that may leave with a reason (`personal: {key: reason}`, `add-client --share-personal`), its export carries those (before, every export left every personal attribute out), its `model` answers them with the reasons, the ticket shows them; the partner keeps them in `share_in.personal`; the first refusal stamps `ended_at` -- the replica stays, marked *Freigabe beendet* on the page and on every replica object (`replica` on the object reads), a later successful read takes the mark away; §2.29, §2.30; RFC-0145 stage 3 without `object.erased`, reference 0.1.469). 0.18 (0.18: **the incoming share** -- the partner's side of a share: coupling kind `twin-share` hands the share's key to the partner's platform (never shown); its twin keeps it in `share_in`, the `hooks` service reads the provider's `/twin/v1` (`GET /twin/v1/model`, `export`, `changes`) and writes a **read-only replica** under `share:<label>` with types `t.<tenant>.<Label><Type>`; a doorbell (a webhook of the share on the partner's `/twin/v1/inbound/share/...`) or every 15 minutes; `share.left` marks, a refused read (401/403) ends the reading; the portal's *Integration* page issues the ticket and redeems it, §2.30; RFC-0145 stage 2, reference 0.1.464-0.1.467). 0.17 (0.17: **a partner's share** -- an integration client whose record names a root object and the relations followed down from it reads only that subtree of its types: every read of `/twin/v1`, the change feed and its webhooks decide by one function (`in_share`); only the share's groups, no personal attribute unless named; an object that drops out or comes back is `share.left` / `share.entered` in the share's own feed; `oaap data twin add-client --share-root --share-relations [--share-groups]` and the portal's *Integration* page, §2.29; RFC-0145 stage 1, reference 0.1.461-0.1.463). 0.16.7 (0.16.7: **the tree in bulk** -- `GET .../tree` reads one level in a fixed handful of queries instead of loading every node, opens chosen nodes below the depth with `?expand=`, says on a closed node how many children it has (`more`) and stops at 2 000 nodes (`truncated`), §2.10; RFC-0123 D26, reference 0.1.460). 0.16.6 (0.16.6: **the campaign mirror** -- a platform writer with origin `platform:shortlinks` puts a tenant's campaigns (`Campaign`, `shortlinksPartOf`) and short links (`ShortLink`, `shortlinksBelongsTo`) with their daily counts (series `calls`, `arrived`, `stayed`, policy `long`) into the tenant's twin after the daily pull; RFC-0144 §18, reference 0.1.427). 0.16.5 (0.16.5: **clients for events only and the door outside** -- `add-client --events` makes a client with no right in the twin (refused together with `--reads`/`--writes`/`--models`); a webhook in `oaap-v1` is refused for a client that reads nothing; `/twin/v1/*` is reachable at the node's external name with a client's key, for clients only (an instance's or remote reader's key `403`, no bearer `401`) (`oaap.events.bus` 0.10 §2.17, RFC-0127 D14/D15, reference 0.1.373); 0.16.4: **receivers for CloudEvents and the inbound route at the external name** -- a receiver may declare `events` (ext. types, the sender's type in `from`) beside or instead of its mapping; the node's external name passes `/twin/v1/inbound/*` (before, the generated external sites answered a sender with the login page) (`oaap.events.bus` 0.9 §2.16, RFC-0127 D8, reference 0.1.372); 0.16.3: **webhooks in the CloudEvents format** -- `format: cloudevents` on registration (default `oaap-v1`), an OPTIONS handshake before the first POST, the client's twin changes and its granted event types in one signed `application/cloudevents-batch+json` (`oaap.events.bus` 0.8 §2.15, RFC-0127 D7, reference 0.1.371); 0.16.2: **the twin in the envelope** -- in the transaction that moves the watermark the relay also writes each published row as `oaap.twin.object.created|changed|retired|statuschanged.v1` into the tenant's event store, while an instance of the tenant holds a grant for that type (§2.13, `oaap.events.bus` 0.5 §2.12, RFC-0127 D10, reference 0.1.368); 0.16.1: **the relay keeps up with a burst** -- a batch is published without waiting for each confirmation and committed once, and no sleep follows a pass in which a tenant filled its batch; one source about 190 events a second instead of 60, two about 130 each instead of 41 (§2.13, RFC-0127 §1.6/§1.12, reference 0.1.365); 0.16: **writing MCP tools** -- `twin_set_group`, `twin_add_period`, `twin_set_status` on the twin's MCP source, as the signed-in person with the portal's rights and rules, `readOnlyHint: false`, so a gateway approves each and the chat confirms every call (§2.28); RFC-0120 stage 5, reference 0.1.352; 0.15: 0.15: **status** -- an object type may declare a status with its values, initial value and allowed transitions (who may make each); a change off the declaration is refused naming what is allowed, a declared one is appended with who, when and why, read with the object and its history, and published as `status.changed` on `.../<object>/status` (§2.27); RFC-0120 stage 4, reference 0.1.351; 0.14: 0.14: **inbound webhooks** -- a system that only speaks webhooks posts to a receiver of an integration client, signed with the receiver's secret; a mapping in JSON the tenant admin declares turns the payload into a batch under the client's rights and origin, the delivery id making a retry harmless (§2.26); RFC-0120 D13, reference 0.1.350; 0.13: 0.13: **modelling and sync** -- an integration client may write (`writes`) and model (`models`): types of its tenant with the object type in the tenant's namespace, upsert by its own key, its own groups and periods, batches under an id, retiring the objects it owns, renames by the owner; webhooks for the changes it may read, signed, in order, with retries; every current read leaves a retired object out (§2.22-2.25); RFC-0120 stage 3, reference 0.1.349; 0.12: **values in time** -- values checked against the registry's value types on every door (§2.19); **periodic attributes**: several values of one attribute coexist, each for a period with unit, source and quality, written as periods and read per period (§2.20); the time series readable by persons and integration clients (§2.21); RFC-0120 stage 2, reference 0.1.348; 0.11: **reads of the door `/twin/v1`** -- filtered lists with a cursor (`where` checked against the registry's value types), one object, neighbourhood, shortest paths, export (JSON, GraphML; personal attributes left out), change feed; every read answers as the twin looked at one moment `at` (date-time; recorded time and validity), only objects of the caller's types, an edge only between visible objects; §2.18, RFC-0120 stage 1, reference 0.1.347; 0.10: **integration clients and the door `/twin/v1`** -- `client:<label>`, a program outside the platform in one tenant, reading exactly the types the operator bound it to (`oaap data twin add-client --tenant --reads`, key scoped `oaap.twin`, shown once, at most 365 days); `GET /twin/v1/types` (the caller's bound types with access read/write and `semantic_iri`) and `GET /twin/v1/openapi.json` (OpenAPI 3.1 of the door as the caller sees it), for every twin principal; a client writes nothing yet, §2.17, RFC-0120 stage 0, reference 0.1.346; 0.9: 0.9: the twin as an MCP source -- every MCP gateway of the tenant finds the source `twin` with three read tools, carried as the signed-in person, §2.16, RFC-0118 P6, reference 0.1.341; 0.8: the list searches and pages -- `q` matches words in the title, `offset` skips rows; an app's list report no longer reads all and cuts at 500, §2.6a, RFC-0118 P6, reference 0.1.340; 0.7: `GET /twin/objects?type=` -- an app lists every object of a type it is bound to, §2.6a, RFC-0085 §10, reference 0.1.293; 0.6: the read `affected` -- what depends on a fleet object, §2.10a, RFC-0087 §6, reference 0.1.285; 0.5: the write rules in one module shared by the API and the platform's own writer; an unchanged **relation** writes nothing either, and a group PUT that changes nothing records no event -- §2.15; the person-facing type list answers `semantic_iri` -- `oaap.data.model` 0.2 §2.9; RFC-0085 amendment A2)
 - **Maturity:** draft
 - **Based on:** RFC-0033 §6 / D10 (0.4 adds the remote reader, §2.14:
   a reader on another node, reached through a tunnel,
@@ -1097,7 +1097,8 @@ A **share** is an integration client (§2.17) whose record in
 ```json
 {"tenant": "<id>", "reads": ["t.prov.Knoten"],
  "share": {"root": "<uuid>", "relations": ["hasPart"], "groups": ["stock.loc"],
-           "personal": [], "ended": null}}
+           "personal": {"contactEmail": "Ansprechpartner des Kunden, Vertrag §3"},
+           "ended": null}}
 ```
 
 - **Scope.** An object is in the share at a moment when it is the root, or
@@ -1115,7 +1116,11 @@ A **share** is an integration client (§2.17) whose record in
   relation shows only when both ends are inside.
 - **Groups and personal attributes.** Without `groups` every group, with it
   only those; an attribute marked `personal` leaves only when `personal`
-  names it -- on every read, not only the export (RFC-0145 D3).
+  names it -- on every read, the export included (RFC-0145 D3). Since 0.19
+  `personal` is `{key: reason}`: a personal attribute leaves only by name
+  and with a reason of 8 to 200 characters; the list of 0.17 (names without
+  reasons) is still read, with empty reasons. An export without a share
+  still leaves every personal attribute out.
 - **The present is kept.** The scope now is held in `share_members`; it is
   walked again (level by level, §2.10) only when an event of one of the
   share's types, a merge or an unmerge came after the last check. A read
@@ -1137,11 +1142,13 @@ A **share** is an integration client (§2.17) whose record in
   an object id, `--share-relations` names at least one relation.
 - **Made** by `sudo oaap data twin add-client <label> --tenant <t> --reads
   <types> --share-root <id> --share-relations <keys> [--share-groups
-  <keys>]`, or by the tenant admin on the portal's page *Integration*,
+  <keys>] [--share-personal 'key=reason; key2=reason']`, or by the tenant
+  admin on the portal's page *Integration* (one line `key = reason` each),
   section *Freigaben für Partner* (a job, as for every client); the key is
   issued there as for every client. `GET /internal/twin/shares` (tenant
   admin, `admin`, `server_admin`) answers each share with its root, the
-  root's title, relations, types, groups and the scope's size now.
+  root's title, relations, types, groups, the personal attributes it names
+  with their reasons (0.19) and the scope's size now.
 
 ### 2.30 The incoming share: a read-only replica at the partner (0.18, RFC-0145 stage 2)
 
@@ -1149,7 +1156,8 @@ The partner's side of §2.29. A share reaches the partner's platform by a
 **coupling of kind `twin-share`** (RFC-0136, `oaap.core.portal` *Integration*):
 a platform-key ticket for the share's client `client:<label>`, role `user`,
 scoped `oaap.twin`, that says before redemption what is shared (root and its
-title, relations, types, groups, personal yes/no) and the twin's address
+title, relations, types, groups, the personal attributes with their reasons
+since 0.19) and the twin's address
 (`twin`: `<place>/twin/v1`). It carries no browser link: identity refuses to
 redeem it by link (`GET` and `POST` answer `400` with a sentence) -- the key
 would be shown to a person. The partner's tenant admin pastes the ticket on
@@ -1161,12 +1169,14 @@ and hands the answer to its twin; the key is neither shown nor logged.
   the group types it may meet on them with their attribute definitions, and
   the relation types between them; a group or relation bound to a type the
   caller does not read is left out; a share answers only its groups and no
-  personal attribute it does not name.
+  personal attribute it does not name, and (0.19) `personal: {key: reason}`
+  for the personal attributes it sends.
 - **`share_in`** (one row per incoming share in the partner's twin): label,
   the provider's address and principal, what the ticket showed, the key (read
   by the puller only, answered by no route), the feed cursor, state (`new`,
-  `live`, `refused`), the doorbell, counts, the last error. `share_in_left`
-  marks replica objects that left the scope.
+  `live`, `refused`), the doorbell, counts, the last error; since 0.19
+  `personal` (the model's `personal`, written at every load) and `ended_at`.
+  `share_in_left` marks replica objects that left the scope.
 - **The puller** runs in the `hooks` service, per tenant (nothing while the
   tenant's outbound traffic is closed, RFC-0068); it reaches the provider over
   https only, every address checked to lie on the internet as for a webhook
@@ -1209,13 +1219,26 @@ and hands the answer to its twin; the key is neither shown nor logged.
   - *Refused:* `401`/`403` from the provider ends the reading: state `refused`
     with the sentence on the page; nothing more is read until the tenant admin
     asks again (`POST /internal/twin/incoming/{id}/again`).
+  - *The end (0.19, RFC-0145 D6):* the first refusal stamps `ended_at` (a
+    second keeps the first date). The replica stays as it was and receives
+    nothing more; the page says *Freigabe beendet am …*. A later successful
+    read (the provider issued a new coupling for the same share, the admin
+    asked again) clears `ended_at`. Without a doorbell after the end -- the
+    provider's webhook stops with its client -- the partner notices at its
+    next regular read, within 15 minutes.
+- **A replica object says what it is (0.19).** The person-facing object read
+  (`/internal/twin/objects/{id}`) and `/twin/objects/{id}` answer, for an
+  object whose owner origin is `share:<label>`, `replica: {share, address,
+  personal: {key: reason}, ended_at}`; the portal's object page shows it
+  (the provider, the personal attributes with their reasons, the end).
 - **Read-only.** An object whose owner origin is `share:<label>` is changed by
   that origin alone: a group write, a new group, a period, a status change and a
   merge by any other origin are refused (`409`) with a sentence naming the
   incoming share; the partner relates its own objects **to** replica objects.
 - **The page.** `GET /internal/twin/incoming` (tenant admin, `admin`,
   `server_admin`) lists each incoming share with what the ticket showed, state,
-  objects, objects that left, last read, the last error -- never the key or the
+  objects, objects that left, last read, the last error, the personal
+  attributes with their reasons and `ended_at` (0.19) -- never the key or the
   doorbell's secret; `POST /internal/twin/incoming` takes a redeemed share from
   the portal.
 
@@ -1455,6 +1478,17 @@ and hands the answer to its twin; the key is neither shown nor logged.
     signature; a revoked key -> `refused`, nothing more read; no answer names
     the key; a `twin-share` ticket refuses the browser link, its code gives
     the client's key scoped to the twin with the twin's address.
+
+29. **Personal fields and the end (0.19, §2.29, §2.30):** a share that names
+    a personal attribute with a reason answers it in `model` (with the
+    reason), `export` and `objects/{id}`, the bait's value never; a share
+    that does not name it, and an export without a share, leave it out;
+    `--share-personal` without a reason, with a reason under 8 characters or
+    with a malformed key is refused; the partner's replica carries the named
+    attribute, `share_in.personal` the reasons, every replica object
+    `replica` with share, address and reasons; a refused read stamps
+    `ended_at` once (a second refusal keeps the date), the replica stays with
+    its values, the object read says ended, a later successful read clears it.
 
 Step 8 of RFC-0031 §9 (the rehearsal's own copy, D8) is the only one
 still out of scope (§1) and not a conformance test here yet.
@@ -1855,6 +1889,21 @@ Strom der Freigabe `share.left` bzw. `share.entered`, an der richtigen
 Stelle und bei erneutem Lesen wieder. Angelegt wird eine Freigabe mit
 `oaap data twin add-client … --share-root --share-relations` oder im Portal
 unter *Integration → Freigaben für Partner*. Eine Freigabe schreibt nie.
+
+## Deutsche Zusammenfassung (0.19 — personenbezogene Felder und Ende einer Freigabe; RFC-0145 Stufe 3)
+
+Eine Freigabe nennt jedes personenbezogene Feld, das mitgehen darf,
+einzeln und mit Begründung (`--share-personal 'feld=Begründung'`, im Portal
+eine Zeile je Feld). Nur diese Felder gehen mit, auch im Export. Bisher ließ
+der Export jedes personenbezogene Feld weg, auch ein genanntes. Modell und
+Ticket nennen die Felder mit Begründung. Beim Partner stehen sie an der
+eingehenden Freigabe und auf jedem Objekt der Kopie.
+
+Lehnt der Anbieter das Lesen ab, vermerkt der Partner das Datum
+(`ended_at`). Die Kopie bleibt, bekommt aber nichts mehr, und Seite und
+Objekte sagen „Freigabe beendet am …“. Gelingt ein späteres Lesen wieder,
+verschwindet der Vermerk. Was noch fehlt, ist `object.erased`, denn eine
+Löschung im Zwilling gibt es noch nicht (RFC-0090).
 
 ## Deutsche Zusammenfassung (0.18 — eingehende Freigabe; RFC-0145 Stufe 2)
 

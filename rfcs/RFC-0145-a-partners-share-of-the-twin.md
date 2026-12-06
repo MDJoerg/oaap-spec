@@ -6,7 +6,9 @@
   reference 0.1.461-0.1.463, §12.2), measured on `oaap-test` (§12.3);
   stage 2 built (`oaap.data.twin` 0.18 §2.30, reference 0.1.464-0.1.467,
   §12.4) and measured with two tenants on `oaap-test` (§12.5) and across
-  two nodes, `oaap-test` → `oaap-demo` (§12.6).
+  two nodes, `oaap-test` → `oaap-demo` (§12.6); stage 3 built without
+  `object.erased` (`oaap.data.twin` 0.19, reference 0.1.469-0.1.470, §12.7)
+  and measured on `oaap-test` (§12.8) -- the erasure waits for RFC-0090.
 - **Date:** 2026-12-06
 - **Authors:** Jörg (the need: partners reach no twin data today — „Wäre es
   eine Option, dass wir die relevanten Daten ausleiten analog den
@@ -494,6 +496,69 @@ refused, the role and its credential stayed behind. Fixed in 0.1.468
 (`DROP OWNED BY` first; test with the order and the credential, red
 without the fix); the leftover on `oaap-demo` removed by hand.
 
+### 12.7 Stage 3 built, without `object.erased` (2026-12-06, reference 0.1.469-0.1.470, `oaap-test` only)
+
+- **Personal fields by name with a reason** (§6, D3): the share's record holds
+  `personal: {key: reason}` (`add-client --share-personal 'key=reason; …'`,
+  the portal's field one line per attribute); a reason has 8 to 200
+  characters, a malformed key or a missing reason is refused. `GET
+  /twin/v1/model` answers `personal: {key: reason}` for the personal
+  attributes the share sends; the overview of shares and the coupling ticket
+  carry them (identity keeps the map), the ticket page shows them.
+- **Found while building:** every export left every personal attribute
+  out, the named ones too -- the partner's first load (from the export)
+  would never have received them, while `objects/{id}` did. An export of a
+  share now leaves out only those it does not name; an export without a
+  share still leaves all out (RFC-0120 D10).
+- **The partner** keeps the reasons in `share_in.personal` (written at
+  every load) and shows them with the incoming share and on every replica
+  object: the object reads answer `replica: {share, address, personal,
+  ended_at}` for an object owned by `share:<label>`, the portal's object page
+  shows it.
+- **The end** (§7, D6): the first refusal stamps `share_in.ended_at`, a second
+  keeps the date; the replica stays with its values and receives nothing
+  more, page and objects say *Freigabe beendet am …*; a later successful read
+  takes the mark away. 0.1.470: a share refused before 0.1.469 is never read
+  again, so the schema's care dates it once from its last read (found on
+  `oaap-test`: `muster`, `muster2` in `inv1`).
+- **Not built: `object.erased`.** An erasure at the provider that reaches
+  the replica needs an erasure in the twin, and there is none: RFC-0090 §6
+  is a draft, its D6 (who erases, with what confirmation, the content-free
+  trace) is open. Stage 3's *done when* („an erasure at the provider is gone
+  at the partner“) is therefore not met. Also open: an erasure after the
+  share ended cannot reach the partner by reading -- the key is gone; §6's
+  „whatever the share's end rule says“ needs a way that does not depend on
+  the key (a signed note to the partner's bell, for instance).
+- Tests: `test_twin_share` (model, export and object with and without the
+  named attribute, the old list form, the bait's value never, appctl's
+  checks, the overview), `test_twin_share_in` (the replica with the named
+  attribute, `share_in.personal`, `replica` on the object read, the end once,
+  kept values, cleared on a successful read, the later dating),
+  `test_coupling_keys` (ticket through identity, the portal's field, the
+  pages); mutations red 8 of 8.
+
+### 12.8 Stage 3 measured (2026-12-06, `oaap-test`, reference 0.1.469-0.1.470)
+
+Provider `s0` got a personal attribute: group `s0.kontakt` on `t.s0.Knoten`
+with `s0Ansprechpartner` (`personal: true`), written on „Kunde Muster“ and on
+the bait „Kunde Köder“ („Herr Köder“). A new share `client:s0-pers` (same
+root and relation) names it: `--share-personal "s0Ansprechpartner=Ansprechpartner
+des Kunden, Vertrag §3"`. Partner `inv1`, incoming share `pers`, ticket by
+the portal's two routes inside the portal container (never shown).
+
+| step | measured |
+|---|---|
+| the ticket | names `s0Ansprechpartner` with its reason |
+| redeem | 0.26 s; the same ticket again refused |
+| first load | 5.4 s: 11 111 objects, `share_in.personal` with the reason; in the replica `s0Ansprechpartner` on „Kunde Muster“ only; bait objects 0, values with „Köder“ 0; no other replica of `inv1` carries the attribute |
+| object read and pages | `replica` with share, address, the reason, `ended_at` null; the object page and *Integration* show copy, attribute and reason, no key |
+| `remove-client s0-pers` („2 key(s) revoked“), no „erneut lesen“ | the partner noticed at its regular read after **878 s** (the 15 minutes; the doorbell stops with the client): `refused`, `ended_at` 17:08:42 UTC; the replica keeps 11 111 objects and the attribute; object read and both pages say *Freigabe beendet am 2026-12-06* |
+| 0.1.470 on the node | `muster`, `muster2` (refused at 15:37) dated from their last read |
+
+Left on `oaap-test`: the group `s0.kontakt` in the registry (no removal of a
+registered type) with its two values, the ended incoming share `pers` with
+its replica beside `muster`/`muster2`.
+
 ## Non-goals
 
 - Letting a partner into the provider's tenant, in any role.
@@ -587,3 +652,16 @@ in 0.1.468 behoben: `oaap data store drop` ließ bei einem Zwilling die Rolle
 und ihr Geheimnis zurück. Offen: ein älterer Fehler im Typregister bei
 ergänzenden Typänderungen durch Clients (Entscheidung bei Jörg) und
 Stufe 3.
+
+Stufe 3 ist ohne Löschung gebaut und gemessen (Referenz 0.1.469 und
+0.1.470, nur oaap-test). Ein personenbezogenes Feld geht nur mit, wenn die
+Freigabe es mit Begründung nennt. Ticket, Modell, die eingehende Freigabe
+und jedes Objekt der Kopie zeigen Feld und Begründung. Beim Bauen fiel auf:
+Der Export ließ auch genannte Felder weg, die Erstladung hätte sie also nie
+bekommen. Gemessen: Erstladung 5,4 s, das Feld nur bei „Kunde Muster“, der
+Köder nie. Nach dem Widerruf merkte der Partner das Ende beim regulären
+Lesen nach 878 s, also innerhalb der 15 Minuten. Die Kopie blieb, Seite und
+Objekte sagen „Freigabe beendet am 06.12.2026“. Nicht gebaut ist
+`object.erased`: Eine Löschung im Zwilling gibt es noch nicht, RFC-0090 ist
+Entwurf und dessen D6 offen. Außerdem erreicht eine Löschung nach dem Ende
+den Partner nicht mehr übers Lesen, weil der Schlüssel weg ist.
