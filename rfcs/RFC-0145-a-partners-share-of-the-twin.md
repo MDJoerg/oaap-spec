@@ -10,7 +10,10 @@
   `object.erased` (`oaap.data.twin` 0.19, reference 0.1.469-0.1.470, §12.7)
   and measured on `oaap-test` (§12.8); `object.erased` built with the
   erasure of RFC-0090 D6 (`oaap.data.twin` 0.20, reference 0.1.471-0.1.472, §12.9)
-  and measured on `oaap-test` (§12.10).
+  and measured on `oaap-test` (§12.10); the erasure note to the bell of
+  an ended share (§13, D10–D13 decided, `oaap.data.twin` 0.21, reference
+  0.1.473-0.1.474) measured on `oaap-test` (§13.2) and across two nodes
+  (§13.3).
 - **Date:** 2026-12-06
 - **Authors:** Jörg (the need: partners reach no twin data today — „Wäre es
   eine Option, dass wir die relevanten Daten ausleiten analog den
@@ -784,6 +787,28 @@ Left on `oaap-test`: the erasures of „Raum 0000“ and „Raum 0001“ (provid
 and all four copies), their traces and notes; the path to `s0-zwei` closed;
 scenario R32 uses the open paths.
 
+### 13.3 Measured across two nodes (2026-12-06, reference 0.1.474 on both)
+
+On Jörg's word ("Ja") `oaap-demo` went from 0.1.467 to 0.1.474 (11/11 core
+services, disk 45 %); the rest of the fleet stays on 0.1.434. Provider `s0`
+on `oaap-test` with a new share client `s0-zwei2` (same root, relation and
+bait as `s0-zwei`), partner the tenant `test` on `oaap-demo`, its twin made
+for the measurement and dropped afterwards. The ticket went portal route to
+portal route through a pipe; bell and reads through both nodes' public
+names and gateways.
+
+| step | measured |
+|---|---|
+| redeem, first load | 0.21 s; the same ticket again refused; 11 110 objects live after 5.3 s |
+| end (`remove-client s0-zwei2`, 2 keys revoked) | provider stamps `ended_at` on webhook 6 at once; the partner's next read (forced) refused, `ended_at` set after 3.0 s |
+| „Raum 9999“ erased (`--whole`) | "6 share(s) told (3 ended, by a note to the bell)"; **gone in the copy on `oaap-demo` after 4.2 s**; trace there `share:zwei2` *beim Anbieter nach Ende der Freigabe gelöscht (Freigabe zwei2)*; the copy keeps 11 109 |
+| outbox at `s0` | `s0-zwei2`, `s0-mess`, `s0-pers` `sent` with counts, the live `s0-loesch` `feed`; no id kept |
+| forged notes through `oaap-demo`'s gateway, from `oaap-test` | wrong signature, no signature: `401` |
+
+Cleaned up: the path to `s0-zwei2` closed (`--close-path 6`), the twin of
+`test` on `oaap-demo` dropped with its role, measurement persons and
+scripts removed on both nodes.
+
 ## Non-goals
 
 - Letting a partner into the provider's tenant, in any role.
@@ -959,3 +984,11 @@ laufende Freigabe) löschten nichts. Den Weg zur Freigabe auf oaap-demo
 (dort noch 0.1.467) habe ich vorher geschlossen. Befund, behoben in
 0.1.474: Webhooks, die vor 0.1.473 stillstanden, hatten kein Enddatum;
 die Schema-Pflege trägt es nach.
+
+**Über zwei Knoten gemessen** (Referenz 0.1.474 auf beiden; oaap-demo auf
+Jörgs Wort aktualisiert): Anbieter `s0` auf oaap-test, Partner `test` auf
+oaap-demo, neue Freigabe `s0-zwei2`. Erstladung 5,3 s für 11 110 Objekte;
+nach dem Ende vermerkt der Partner es nach 3,0 s. „Raum 9999“ beim
+Anbieter gelöscht: In der Kopie auf oaap-demo war er nach **4,2 s** weg,
+mit Spur. Gefälschte Nachrichten über das Gateway von oaap-demo: 401.
+Danach Weg geschlossen, Zwilling von `test` wieder entfernt.
