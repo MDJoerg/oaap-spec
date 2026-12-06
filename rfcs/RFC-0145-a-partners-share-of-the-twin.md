@@ -1,7 +1,9 @@
 # RFC-0145: A Partner's Share of the Twin — the Provider Lays the Flow, the Partner Owns the Target
 
-- **Status:** **Draft (2026-12-06)** — nothing built, nothing measured for
-  this RFC; D1–D9 open for Jörg (§10).
+- **Status:** **Accepted (2026-12-06)** — D1–D9 decided by Jörg as
+  recommended („Wie empfohlen. Weiter“, §10); stage 0 measured on
+  `oaap-test` (§12.1), stage 1 built (`oaap.data.twin` 0.17 §2.29,
+  reference 0.1.461-0.1.463, §12.2), measured on `oaap-test` (§12.3).
 - **Date:** 2026-12-06
 - **Authors:** Jörg (the need: partners reach no twin data today — „Wäre es
   eine Option, dass wir die relevanten Daten ausleiten analog den
@@ -268,7 +270,10 @@ rule says.
   between nodes; a share is the tenant's tool per subtree to a partner. A
   share is a client with a scope, not a new kind of principal.
 
-## 10. Decisions for Jörg
+## 10. Decisions (decided 2026-12-06 as recommended)
+
+Jörg decided all nine as recommended. The column *recommendation* is the
+decision.
 
 | | question | recommendation | not chosen |
 |---|---|---|---|
@@ -291,6 +296,83 @@ rule says.
 | **2** | Incoming share on the target: coupling kind `twin-share`, the puller (in the twin's `hooks` service), the replica, read-only, the page *Eingehende Freigaben* | two tenants on `oaap-test`, then two nodes; revocation refuses the next read |
 | **3** | Personal fields by name, `object.erased` to the replica, the end of a share | an erasure at the provider is gone at the partner |
 | **4** | `bestand` lays a share per account through a platform door; the link back to ordering | a customer's account gets its share without the provider's admin |
+
+## 12. Progress
+
+### 12.1 Stage 0 measured (2026-12-06, `oaap-test`, reference 0.1.460)
+
+Provider tenant `s0` (stock „Kunde Muster“, 11 111 nodes, type
+`t.s0.Knoten`, relation `s0Enthaelt`); partner tenant `inv1`. A bait was
+added: „Kunde Köder“ with „Köder-Standort“, same type. A client
+`s0-partner0` (reads `t.s0.Knoten`) on the provider's side, a client
+`inv1-replika` (`--models`) on the partner's side; the calls went with the
+header the gateway sets after checking a key, inside the twin's container
+(no key shown).
+
+| step | measured |
+|---|---|
+| export as `s0-partner0` | 11 113 nodes, 11 111 edges, 0.99 s -- **the bait in it** (both objects) |
+| `changes?since=now` | cursor 40232 |
+| subtree in the script | 11 111 of 11 113 |
+| replica in `inv1` (type `t.inv1.PKnoten`, provider id as key; objects, then relations, batches of 500) | 11 111 objects, 1 111 with relations, **127.8 s** |
+| one change at the provider (a room's `s0Art`) | read from the feed and written to the replica 0.6 s after the read (plus the feed's 5 s) |
+| the feed after the cursor | also carried the bait's `object.created` / `group.written` -- **the second gap**: a script cannot tell them apart, the replica refused them (no such key) |
+
+So the gap is on two paths, the reads and the feed, as §1.2 expected; the
+first load is slow through batches (≈ 87 objects/s) and is stage 2's matter
+(a bulk path for the replica). The leaf was set back.
+
+### 12.2 Stage 1 built (2026-12-06, reference 0.1.461, `oaap-test` only)
+
+- `twin_share.py`: `of`, `walk` (level by level with `twin_tree.children`),
+  `current` (the scope kept in `share_members`, walked again only after an
+  event of the share's types, a merge or unmerge; differences become
+  `share.left`/`share.entered` in `share_feed`), `in_share`.
+- `twin_read.Snapshot(..., share)` filters the objects and, for a share,
+  limits groups and leaves personal attributes out -- every read of
+  `/twin/v1` builds one; `twin_read.changes(..., share)` filters the feed
+  and merges the share's own entries; `hooks.py` passes the share (and no
+  bus events); the time series check before asking.
+- `appctl`: `add-client --share-root --share-relations [--share-groups]`,
+  the portal's job the same; a share reads only. Tables `share_state`,
+  `share_members`, `share_feed` in every twin schema.
+- Portal: *Integration* → „Freigaben für Partner“, `GET
+  /internal/twin/shares`.
+- Test `test_twin_share.py`, a bait on every path; mutations in §12.3.
+- 0.1.462: `twin_share.py` was missing from the twin's Dockerfile (every
+  file is named there) -- `twin` and `hooks` restarted on `oaap-test` for
+  about ten minutes; the test now checks that every module of the service is
+  in the Dockerfile.
+- 0.1.463: a read with `at` in the past took only the current version of a
+  relation (measured: yesterday 10 000 instead of 11 111 nodes after a
+  relation was ended and written again); it now builds the scope from the
+  relations as recorded then (`walk_past`, the reads' own snapshot). The
+  portal's tree page (`twin_tree`, §2.10) has the same limit for a past
+  `at` -- a finding for RFC-0123, not changed here.
+
+### 12.3 Stage 1 measured (2026-12-06, `oaap-test`, reference 0.1.463)
+
+Share `client:s0-muster` (root „Kunde Muster“, along `s0Enthaelt`, reads
+`t.s0.Knoten`), the bait of §12.1 beside it; calls with the gateway's header
+inside the container.
+
+| step | measured |
+|---|---|
+| first `changes?since=now` (walks and keeps the scope) | 0.61 s |
+| export | 11 111 nodes, 11 110 edges, 1.02 s, **bait absent**; without a share 11 113 with the bait |
+| `objects/<bait>`, `objects/<bait>/graph`, `paths root→bait`, `series?object=<bait>` | 404 each, 0.05-0.16 s |
+| a change at the bait | the share's feed: 0 entries |
+| one relation root→site ended today | 1 112 entries: the `group.written` of the root, then 1 111 × `share.left` (the site and everything below), unique `seq`; the same cursor again: the same 1 111; the site `404`; export 10 000 |
+| the relation written again from today | 1 111 × `share.entered`; export 11 111 |
+| export `at` yesterday (0.1.463) | 11 111 with and without the share |
+| a walk of 11 111 nodes | 0.38 s; a read on the kept scope 0.05 s |
+| portal *Integration* of `s0` | the section with `client:s0-muster`, 11 111 objects, the form (rendered in the portal container with the place set to `s0`) |
+
+Tests: `test_twin_share` and the twin's neighbours green;
+mutations red (16 of 16, among them: the snapshot's filter, the feed's
+filter, the share's entries, groups, personal attributes, the webhook, the
+series, never/always walking again, types, relations, a merged root, the
+end, the past).
 
 ## Non-goals
 
@@ -340,7 +422,7 @@ Dienstleisters nie eine Rolle am Zwilling. D14 und D21 gelten durch
 `partner` als erfüllt, abgesichert durch einen Test, dass jede Tür
 `partner` abweist. D1 bleibt.
 
-**Zu entscheiden (D1–D9), jeweils mit Empfehlung:**
+**Entschieden am 06.12.2026 wie empfohlen (D1–D9):**
 - D1: Abholen mit Klingel statt Schieben mit Werten.
 - D2: Teilbaum als Bereich.
 - D3: personenbezogene Felder nur einzeln benannt und mit Grund.
@@ -359,4 +441,9 @@ Dienstleisters nie eine Rolle am Zwilling. D14 und D21 gelten durch
 - Stufe 3 bringt personenbezogene Felder und Löschung.
 - Stufe 4 legt Freigaben aus `bestand` an.
 
-Nichts ist gebaut.
+Angenommen am 06.12.2026. Stufe 0 ist gemessen: Der Köder war im Export
+und im Änderungsstrom. Die Erstbefüllung der Kopie dauerte 128 s für
+11 111 Objekte. Stufe 1 ist gebaut und gemessen (Referenz 0.1.463, nur
+oaap-test): Die Freigabe nennt den Köder auf keinem Weg. Ein abgehängter
+Standort ergibt 1 111 × `share.left`, das Wiederanhängen 1 111 ×
+`share.entered`. Ein Gang über 11 111 Knoten dauert 0,38 s.
