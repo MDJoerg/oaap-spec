@@ -22,7 +22,8 @@
   measured); the door through which `bestand` lays a share (§14.2,
   D14–D18 decided 2026-12-07 as recommended: „Wie empfohlen“) built and
   measured on `oaap-test` (§14.3, `oaap.data.twin` 0.25 §2.33, manifest
-  0.27, reference 0.1.483-0.1.484, `bestand` 0.2.0); across two nodes open.
+  0.27, reference 0.1.483-0.1.484, `bestand` 0.2.0) and across two nodes
+  (§14.4).
 - **Date:** 2026-12-06
 - **Authors:** Jörg (the need: partners reach no twin data today — „Wäre es
   eine Option, dass wir die relevanten Daten ausleiten analog den
@@ -314,7 +315,7 @@ decision.
 | **1** | Subtree scope (`in_share`) on every `/twin/v1` read and the feed, `share.left`/`share.entered`; the page *Freigaben* | the bait is never named, on every path; leaving and re-entering measured; cost measured on 11 111 nodes |
 | **2** | Incoming share on the target: coupling kind `twin-share`, the puller (in the twin's `hooks` service), the replica, read-only, the page *Eingehende Freigaben* | two tenants on `oaap-test`, then two nodes; revocation refuses the next read |
 | **3** | Personal fields by name, `object.erased` to the replica, the end of a share | an erasure at the provider is gone at the partner |
-| **4** | `bestand` lays a share per account through a platform door; the link back to ordering | a customer's account gets its share without the provider's admin (§14: `^key` built; door built and measured on `oaap-test`, §14.3; two nodes open) |
+| **4** | `bestand` lays a share per account through a platform door; the link back to ordering | a customer's account gets its share without the provider's admin (§14: `^key` built; door built and measured on `oaap-test` and across two nodes, §14.3-§14.4) |
 
 ## 12. Progress
 
@@ -1042,10 +1043,26 @@ redemption); ending that share in `bestand` was the first measurement of the
 end (`a989f8`, ended). The refusal at a switched-off tenant first named a
 page *Freigaben* that does not exist; 0.1.484 names *Zugänge → Integration*.
 
-Open: across two nodes (`oaap-demo` needs 0.1.484 — only on Jörg's word);
-an order at the provider arriving in the replica (scenario R35 for Jörg);
-the partner portal's preview of a ticket before redemption does not show
-the link yet.
+### 14.4 Across two nodes (2026-12-07)
+
+On Jörg's „Ja, demo messen“ `oaap-demo` went from 0.1.477 to 0.1.484.
+Provider `inv1-bestand` on `oaap-test`, partner tenant `test` on
+`oaap-demo` (a twin made for the measurement and dropped afterwards). The
+ticket passed by pipe from the app's page on one node to the partner
+portal's redemption on the other, never shown.
+
+| # | what | result |
+|---|---|---|
+| Z1 | Erika lays the share, `test` redeems it on `oaap-demo` | ticket 1.49 s, redemption 302 in 0.21 s; first load 2.4 s: 2 objects, bell registered |
+| Z2 | Erika orders a Standort „DE77“ in `bestand` | „Auftrag W-000001 übernommen“; the copy at `oaap-demo` 7.7 s after the submission (two clocks and an ssh in between: an upper bound) |
+| Z3 | the replica objects at `oaap-demo` | all three carry `link` → `bestand …/konto?id=92077968` and `by: inv1-bestand` |
+| Z4 | Erika ends the share, the partner reads again | `refused` after 1.0 s (HTTP 401); the 3 copies stay |
+| Z5 | cleanup | incoming share removed at `oaap-demo` (3 copies erased), twin schema and role dropped; the measurement's share in `s0` removed (2 copies) |
+
+Not measured: following the link from outside (from inside the LAN the
+external name ends at the router). Open: an order seen by a person in the
+partner's portal (scenario R35); the partner portal's preview of a ticket
+before redemption does not show the link yet.
 
 ## Non-goals
 
@@ -1065,8 +1082,10 @@ Freigaben anlegen“ einschalten. Das Ticket sieht nur der Konto-Admin des
 Kunden, und nur einmal. Auf oaap-test gemessen (inv1 → s0): Es kamen genau
 die 2 Objekte des Kontos an, das andere Konto blieb draußen. An der Kopie
 steht „Beim Anbieter bestellen“. Nach dem Ende wird der nächste
-Lesezugriff in 2,1 s abgewiesen. Noch offen sind zwei Knoten (nur auf
-Jörgs Wort) und eine Bestellung, die in der Kopie ankommt (Szenario R35).
+Lesezugriff in 2,1 s abgewiesen. Über zwei Knoten (oaap-test → oaap-demo,
+§14.4): Erstladung 2,4 s, eine Bestellung war nach höchstens 7,7 s in der
+Kopie, alle Kopien tragen den Rückweg-Link, nach dem Ende 401 in 1,0 s.
+Offen ist nur noch Jörgs Szenario R35.
 
 **Worum es geht.** Ansprechpartner eines Kunden haben die Rolle `partner`
 und kommen an keine Tür des Zwillings. Das ist im Code gelesen und am
