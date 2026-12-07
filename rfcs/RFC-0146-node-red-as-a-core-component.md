@@ -7,7 +7,10 @@
   MQTT broker, both directions, are allowed) and D7 (a dashboard can also
   be public, per instance). Stage 0 measured on `oaap-test` (§11.1).
   Stage 1 built: package `node-red` 0.1.0 in `oaap-apps`, measured on
-  `oaap-test` (§11.2).
+  `oaap-test` (§11.2). D9–D10 decided 2026-12-07 (§12); stage 2 built:
+  rights per instance (manifest 0.28, reference 0.1.487) and the nodes
+  `@oaap/node-red-platform` in `node-red` 0.2.1, measured on `oaap-test`
+  (§11.3).
 - **Date:** 2026-12-07
 - **Authors:** Jörg (the need, I-74: Node-RED „ähnlich BookStack und Forgejo
   als Kernlösung“, open source that stays open, „in unsere Welt“: SSO,
@@ -154,6 +157,8 @@ instance page; the editor never becomes public. The dashboard's socket
 | D6 | Node-RED projects + one Forgejo repository per instance; production gets a released commit of the test instance |
 | D7 | Dashboard 2.0 with role route, plus an optional public dashboard per instance |
 | D8 | Platform doors via instance keys from the manifest; foreign access via coupling or Node-RED's encrypted credential store |
+| D9 | Twin types and event types are granted **per instance** by the tenant (manifest 0.28 `instance_rights`), not by the package's manifest (§12.1, decided 2026-12-07) |
+| D10 | MCP and AI only in a flow a signed-in person starts, with that person's rights; AI for flows without a person through a destination `ki` per instance; no machine rights (§12.2, decided 2026-12-07) |
 
 ## 10. Stages
 
@@ -237,6 +242,93 @@ and the origin. Installed as `inv1-flows` in `inv1`.
 The stage-0 probe `inv1-inv1-nr` is removed (its realm client disabled,
 its platform keys revoked). Scenario R38 now runs against `inv1-flows`.
 
+### 11.3 Stage 2 built and measured on `oaap-test` (2026-12-07)
+
+Reference 0.1.487 (manifest 0.28 `instance_rights`, `oaap app rights`,
+runtime 2.47; `test_instance_rights.py`, 13 related reference tests green)
+and package `node-red` 0.2.1 (nodes `@oaap/node-red-platform`, 9 unit tests
+with a recording `fetch`). `inv1-flows` updated 0.1.0 → 0.2.0 → 0.2.1.
+
+| | Measured | Result |
+|---|---|---|
+| T1 | install 0.2.0 | case, MCP client and AI client keys issued; healthy |
+| T2 | `grant read StockArticle`, `grant publish app.nodered.inv1flows.alarm.raised.v1` | `OAAP_PLATFORM_KEY`/`OAAP_TWIN_URL`, then `OAAP_EVENTS_KEY`/`OAAP_EVENTS_URL` issued, container recreated each time |
+| T3 | refusals | a foreign namespace (`app.nodered.other…`) and an instance whose manifest has no `instance_rights` (`inv1-bestand`) refused with the sentence |
+| T4 | doors from inside the container | twin `types` names only `StockArticle:read`; query StockArticle 3 objects; StockNode refused „may read: StockArticle“; own event 202 with an id; a foreign type 403; feed 200; case inboxes `eingang`, `service` |
+| T5 | real flows (inject → node → debug) | `oaap twin` returned the objects, `oaap event out` the event id, `oaap ai` without a person stopped with the D10 sentence, caught by a catch node |
+| T6 | `revoke read` → `grant read` | the twin answers `[]` at once, then `StockArticle:read` again |
+| T7 | update 0.2.0 → 0.2.1 | grants kept; binding `declared_as = (instance right)` in `oaap_model.bindings`; `events-catalog.json` carries the granted type; publish works after the update |
+| T8 | audit | one `instance.rights` line per grant and revocation, with the tenant |
+| — | footprint | 66 MiB RAM |
+
+**Findings**
+
+- **F8** A tenant without an MCP or AI gateway has no list door on the
+  client's site (`_via_lines` writes nothing): the list answers 404. The
+  nodes say „Im Mandanten ist kein KI-/MCP-Gateway installiert“ (0.2.1).
+- **F9** A twin refusal for a type not granted comes as 400 („may not
+  read type …“), not 403; the node shows the sentence either way.
+- **Not measured:** MCP and AI **with a person** (HTTP-in behind the
+  gateway with a real sign-in; `inv1` has neither gateway) and a twin
+  write grant; the portal page for the tenant admin (the CLI and the spool
+  path come first) → scenario R39 and the next step of stage 2.
+
+## 12. Stage 2: rights per instance and platform nodes (D9, D10)
+
+Found while planning stage 2 (2026-12-07): the platform grants an instance
+twin types and events **from its package's manifest** -- the same for every
+instance of the package. One Node-RED for the hall needs other types than
+one for purchasing (D1). And the MCP and AI client keys open nothing
+without the **assertion of a person** on the same request (RFC-0074 §3.2,
+RFC-0104 §4); a flow that runs at night has none.
+
+### 12.1 Rights per instance (D9)
+
+Manifest 0.28 `instance_rights: {twin: true, events: true}`
+(`oaap.apps.runtime` 2.47). The package `node-red` declares both. The
+tenant admin (portal) or the operator (`oaap app rights`) grants per
+instance:
+
+| Kind | What the instance may then do |
+|---|---|
+| `read <type>` | read objects of a registered type (`consumes`) |
+| `write <type>` | create objects of the type and write their groups, as owner (the integration client's write) |
+| `publish <event-type>` | publish a type under `app.nodered.<instance>.` (audience `tenant` or `addressed`) |
+| `subscribe <event-type>` | read the type from its feed; another app's type still needs `oaap events grant` |
+
+The grants live in the registry (`granted`), survive every install and
+are written to the twin's bindings (`declared_as: "(instance right)"`) and
+into the instance's `events`. The first grant mints the key; the container
+is recreated.
+
+### 12.2 MCP and AI only for a person, AI also through a destination (D10)
+
+- **MCP** only in a flow a signed-in person starts through **HTTP-in**
+  behind the gateway: the node passes the person's
+  `X-OAAP-User-Assertion` (from `msg.req`) with `OAAP_MCP_CLIENT_KEY` to the
+  via door and acts with the person's rights. Without a person it stops
+  with a sentence. An assertion lives five minutes.
+- **AI** the same way for a person; for flows without a person through a
+  destination `ki` bound to the instance (`OAAP_DESTINATION_KI_URL`): the
+  key stays on the platform, the operator binds it per instance.
+- No machine rights at MCP or AI (I-41: an assistant has no rights of its
+  own).
+
+### 12.3 The nodes `@oaap/node-red-platform`
+
+One node module baked into the package; no node holds a key, each reads
+its door from the environment and says in its status when the door is
+missing.
+
+| Node | Door | Environment |
+|---|---|---|
+| `oaap case` | open a case, list the inboxes | `OAAP_CASES_URL`, `OAAP_CASES_KEY` (`cases.submit`) |
+| `oaap twin` | read, query, write (batch), status | `OAAP_TWIN_URL`, `OAAP_PLATFORM_KEY` (D9) |
+| `oaap event out` | publish a CloudEvent | `OAAP_EVENTS_URL`, `OAAP_EVENTS_KEY` (D9) |
+| `oaap event in` | read the feed every n seconds, one message per event | the same |
+| `oaap ai` | chat completion: destination `ki`, else the via door with the person | `OAAP_DESTINATION_KI_URL`, `OAAP_AI_CLIENT_*` |
+| `oaap mcp` | list tools, call a tool, as the person | `OAAP_MCP_CLIENT_*` |
+
 ## Non-goals
 
 - n8n or another flow engine as a core component.
@@ -291,3 +383,16 @@ echten Weg der Plattform; Palette-Schalter off/allowlist/open; ohne
 Sitzung leitet das Gateway zur Anmeldung um; Dashboard läuft. Geändert beim
 Bauen: Die Einrichtungstür läuft als Plugin im selben Prozess, ein
 Maschinen-Token ist erst in Stufe 3 nötig. Die Probe ist entfernt.
+
+**Stufe 2 gebaut (07.12.):** Zwei Entscheidungen beim Planen: D9 –
+Zwillings- und Ereignistypen vergibt der Mandant je Instanz (Manifest 0.28
+`instance_rights`, Kommando `oaap app rights`, Plattform 0.1.487); D10 – MCP
+und KI nur im Auftrag einer angemeldeten Person über HTTP-in, KI ohne
+Person über eine Destination ki, keine Maschinenrechte. Paket `node-red`
+0.2.1 mit sechs Knoten (Vorgang, Zwilling, Ereignis senden und empfangen,
+KI, MCP). Auf oaap-test gemessen: Vergabe gibt Schlüssel und startet den
+Container neu, Entzug wirkt sofort, Vergaben überleben ein Update, fremder
+Namensraum und Pakete ohne `instance_rights` werden abgewiesen, echte Flows
+lesen den Zwilling und senden Ereignisse, die KI hält ohne Person mit einem
+Satz an. Offen: MCP und KI mit echter Person, Schreib-Vergabe im Zwilling,
+die Portalseite für den Mandanten-Admin.
