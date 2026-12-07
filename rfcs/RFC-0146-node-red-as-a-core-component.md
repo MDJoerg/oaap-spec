@@ -10,7 +10,8 @@
   `oaap-test` (§11.2). D9–D10 decided 2026-12-07 (§12); stage 2 built:
   rights per instance (manifest 0.28, reference 0.1.487) and the nodes
   `@oaap/node-red-platform` in `node-red` 0.2.1, measured on `oaap-test`
-  (§11.3).
+  (§11.3); the portal card „Rechte je Instanz“ (reference 0.1.488) measured
+  on `oaap-test` (§12.4), with finding F10 and the open decision D11.
 - **Date:** 2026-12-07
 - **Authors:** Jörg (the need, I-74: Node-RED „ähnlich BookStack und Forgejo
   als Kernlösung“, open source that stays open, „in unsere Welt“: SSO,
@@ -271,7 +272,8 @@ with a recording `fetch`). `inv1-flows` updated 0.1.0 → 0.2.0 → 0.2.1.
 - **Not measured:** MCP and AI **with a person** (HTTP-in behind the
   gateway with a real sign-in; `inv1` has neither gateway) and a twin
   write grant; the portal page for the tenant admin (the CLI and the spool
-  path come first) → scenario R39 and the next step of stage 2.
+  path come first) → scenario R39 and the next step of stage 2. The portal
+  page and the write grant: §12.4.
 
 ## 12. Stage 2: rights per instance and platform nodes (D9, D10)
 
@@ -328,6 +330,44 @@ missing.
 | `oaap event in` | read the feed every n seconds, one message per event | the same |
 | `oaap ai` | chat completion: destination `ki`, else the via door with the person | `OAAP_DESTINATION_KI_URL`, `OAAP_AI_CLIENT_*` |
 | `oaap mcp` | list tools, call a tool, as the person | `OAAP_MCP_CLIENT_*` |
+
+### 12.4 The portal card and the write grant (measured 2026-12-07)
+
+The instance page has on the tab *Netz* the card „Rechte je Instanz“
+(`oaap.core.portal` 0.3.94 §2.31, reference 0.1.488): every grant as a row
+with „Entziehen“, a form per kind the package allows, a spool request
+`rights` the host judges again with the function of `oaap app rights`. Measured
+on `oaap-test` against `inv1-flows`, the real page from the portal container
+and the real worker:
+
+| # | What | Result |
+|---|---|---|
+| P0 | page as the tenant admin of `inv1` | card with both grants, five forms, the tenant's object types offered |
+| P0b | page as the tenant admin of another tenant / as a user | 404 / 403 |
+| P1 | grant `write StockArticle` from the portal | „Recht vergeben.“; registry, marked binding `contributes` owner; the twin answers `types` with read and write |
+| P1c | create a `StockNode` (not granted) with the instance key | 403 „may not create objects of 'StockNode'“ |
+| P2 | an unknown type | the sentence of `oaap app rights` on the page, nothing stored |
+| P3 | a spool request naming a plain user of the tenant (past the portal) | refused by the worker, `instance.rights` `denied` with the name |
+| P6 | revoke from the portal | „Recht entzogen.“; binding gone; creating answers 403 at once |
+| — | audit | `instance.rights` with the person and the role (`ev23-ta (tenant_admin)`) |
+
+- **F10** A write grant on another app's object type creates **no** object:
+  a new object needs its owner's core group, the twin accepts a group type
+  only when it is active for the tenant or belongs to the writer itself
+  (`twin_sync._group_type`), the app's group types (`sortiment.article`) are
+  active only for their own app, and an instance may not register types
+  (`POST /twin/v1/types` is for clients with `models`). Measured: 404
+  „group type 'sortiment.article' is not active for this tenant“. Reading and
+  refusing work; writing is a grant without effect today.
+- **D11 (open, for Jörg)** What a write grant gives a Node-RED instance.
+  (a) **Recommended:** the grant names the group as well (`write
+  StockArticle sortiment.article`), the platform activates exactly that group
+  type for the tenant and the instance writes it as a second writer beside the
+  owning app -- visible in the object's history; (b) the instance gets its own
+  group type (`nodered.<instance>`) registered at the first write grant, it
+  creates objects with its own group and never touches the app's data;
+  (c) a write grant only for the tenant's own types (`t.<tenant>.*`), an
+  app's types stay read-only for flows.
 
 ## Non-goals
 
@@ -396,3 +436,12 @@ Namensraum und Pakete ohne `instance_rights` werden abgewiesen, echte Flows
 lesen den Zwilling und senden Ereignisse, die KI hält ohne Person mit einem
 Satz an. Offen: MCP und KI mit echter Person, Schreib-Vergabe im Zwilling,
 die Portalseite für den Mandanten-Admin.
+
+Portalkarte „Rechte je Instanz“ gebaut (0.1.488) und gemessen: Der
+Mandanten-Admin vergibt und entzieht im Reiter *Netz*, der Knoten prüft
+jeden Auftrag selbst, ein fremder Admin und ein Benutzer kommen nicht
+durch, jede Änderung steht mit Namen im Protokoll. Befund F10: Eine
+Schreib-Vergabe auf einen Typ einer anderen App legt heute kein Objekt an,
+weil die Gruppe dieser App für Node-RED nicht freigegeben ist. Offene
+Entscheidung D11: Gruppe mitvergeben (empfohlen), eigene Gruppe je Instanz,
+oder Schreiben nur in eigenen Typen des Mandanten.

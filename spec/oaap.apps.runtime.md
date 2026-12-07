@@ -3105,7 +3105,8 @@ instance_rights:
 - **A declaration grants nothing.** Without a grant the instance reads,
   writes, publishes and receives nothing more than its manifest says.
 - **Who grants.** The tenant's administrator for an instance of their
-  tenant (the portal, through the spool), the node's operator at the
+  tenant (the portal's card „Rechte je Instanz“, `oaap.core.portal`
+  2.31, through the spool), the node's operator at the
   command line (`oaap app rights <instance> grant|revoke <kind> <what>`,
   `oaap app rights <instance>` shows). Each grant and revocation is one
   line in the tenant's audit log (`instance.rights`).

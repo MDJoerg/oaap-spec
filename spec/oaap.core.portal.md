@@ -1,7 +1,7 @@
 # oaap.core.portal — Web Portal
 
 - **ID:** `oaap.core.portal`
-- **Version:** 0.3.93 (**a share handed to the partner** -- on the page *Integration* each share has „Kopplung erzeugen“ (with the window): a ticket of kind `twin-share`, shown once, that says what is shared and carries no browser link; the new section „Eingehende Freigaben“ takes such a ticket (a name for it here and the ticket), redeems it at the provider and hands the key to the tenant's twin, never shown; it lists each incoming share with the provider, state („läuft“, „Klingel an“, „vom Anbieter abgelehnt“ with „erneut lesen“), objects, objects that left, last read; „Kopplungen“ lists the kind as „Freigabe für einen Partner“; `oaap.data.twin` 0.18 §2.30, RFC-0145 stage 2; reference 0.1.464-0.1.467). 0.3.92 (**shares for partners** -- the page *Integration* has a section „Freigaben für Partner“: each share with its root (linked), relations, types, groups, the number of objects in it now and when it was last checked, and a form (name, root, relations, types, groups) that makes the share as a job, the key then issued as for every client; `oaap.data.twin` 0.17 §2.29, RFC-0145 stage 1; reference 0.1.461). 0.3.91 (**the twin's tree opens on demand** -- the page *Baum* of an object shows everything down to the depth, below it „aufklappen (n)“ per node (the node's id added to `?expand=`, at most 50) and „zuklappen“, the number of objects on the page and a sentence when the twin stopped at 2 000; no script, `oaap.data.twin` 0.16.7 §2.10, RFC-0123 D26; reference 0.1.460). 0.3.90 (**a platform key as a coupling** -- „Schlüssel ausstellen“ has „Kopplung erzeugen“ (default, with the window) and „Schlüssel sofort zeigen“; the ticket page for a platform key; „Kopplungen“ lists both kinds and withdraws a platform-key ticket itself; 2.21, RFC-0136 §13; reference 0.1.459). 0.3.89 (**rights of a team** -- the page „Organisation“ shows per team, in a
+- **Version:** 0.3.94 (**rights per instance** -- the tab *Netz* of an instance whose package lets the tenant grant rights per instance (manifest 0.28 `instance_rights`) has the card „Rechte je Instanz“: every grant as a row (read or write a twin type, publish or subscribe an event type) with „Entziehen“, and a form per kind the package allows; every act a spool request `rights` the host judges again with the function of `oaap app rights`; 2.31, `oaap.apps.runtime` 2.47, RFC-0146 §12.1; reference 0.1.488). 0.3.93 (**a share handed to the partner** -- on the page *Integration* each share has „Kopplung erzeugen“ (with the window): a ticket of kind `twin-share`, shown once, that says what is shared and carries no browser link; the new section „Eingehende Freigaben“ takes such a ticket (a name for it here and the ticket), redeems it at the provider and hands the key to the tenant's twin, never shown; it lists each incoming share with the provider, state („läuft“, „Klingel an“, „vom Anbieter abgelehnt“ with „erneut lesen“), objects, objects that left, last read; „Kopplungen“ lists the kind as „Freigabe für einen Partner“; `oaap.data.twin` 0.18 §2.30, RFC-0145 stage 2; reference 0.1.464-0.1.467). 0.3.92 (**shares for partners** -- the page *Integration* has a section „Freigaben für Partner“: each share with its root (linked), relations, types, groups, the number of objects in it now and when it was last checked, and a form (name, root, relations, types, groups) that makes the share as a job, the key then issued as for every client; `oaap.data.twin` 0.17 §2.29, RFC-0145 stage 1; reference 0.1.461). 0.3.91 (**the twin's tree opens on demand** -- the page *Baum* of an object shows everything down to the depth, below it „aufklappen (n)“ per node (the node's id added to `?expand=`, at most 50) and „zuklappen“, the number of objects on the page and a sentence when the twin stopped at 2 000; no script, `oaap.data.twin` 0.16.7 §2.10, RFC-0123 D26; reference 0.1.460). 0.3.90 (**a platform key as a coupling** -- „Schlüssel ausstellen“ has „Kopplung erzeugen“ (default, with the window) and „Schlüssel sofort zeigen“; the ticket page for a platform key; „Kopplungen“ lists both kinds and withdraws a platform-key ticket itself; 2.21, RFC-0136 §13; reference 0.1.459). 0.3.89 (**rights of a team** -- the page „Organisation“ shows per team, in a
   column „Rechte“, the collections its realm group gives (asked of identity as the person,
   `oaap.core.authorization` 0.6 §2.14), and links „Paket zuordnen“ to the tenant's admin app
   (an instance with the admin door open) with the team's group filled in; 2.30, RFC-0131 §12;
@@ -1819,6 +1819,38 @@ the tenant whose admin door is open (`authorization.administer`), at
 `org-view.json` (`rights_apps`, name and an https address only). Without such an
 app the page says so. The page gives no right itself.
 
+### 2.31 „Rechte je Instanz“ (0.3.94, RFC-0146 §12.1)
+
+A general integration package (Node-RED) does not know which twin types and
+event types an instance needs; the tenant grants them per instance
+(`oaap.apps.runtime` 2.47). The instance page shows on the tab *Netz*, below
+*Destinationen*, the card **„Rechte je Instanz“** when the instance's record
+lets the tenant grant a kind (`instance_rights`) or still carries grants:
+
+- every grant as a row -- „Zwilling lesen“, „Zwilling schreiben“, „Ereignis
+  senden“ (with its title and „nur Adressierte“ for the audience
+  `addressed`), „Ereignis empfangen“ (with its reason) -- each with
+  „Entziehen“; a grant whose kind the installed version no longer allows says
+  „wirkt nicht“;
+- a form per kind the package allows: *Zwilling* (type and read or write; the
+  object types of the tenant are offered when the person on the page belongs
+  to the instance's tenant, otherwise the key is typed), *Ereignis senden*
+  (the type prefilled with the instance's own namespace
+  `app.<app>.<instance>.`, a title and the audience), *Ereignis empfangen*
+  (type and reason);
+- for a rehearsal no form, and the sentence that it gets no rights.
+
+Every act is a spool request `rights` (`op` grant or revoke, `kind`, `what`,
+`title`, `why`, `audience`). The host judges it again: the `server_admin` or
+the `tenant_admin` of the instance's tenant, never a person merely bound to
+the instance -- a grant widens what the instance reaches in the whole tenant.
+It runs the function `oaap app rights` runs, so every check of that command
+applies (the manifest allows the kind, a registered type, the own namespace,
+title and reason) and its sentence comes back to the page. The host writes
+`instance.rights` to the tenant log, with the person and the role; a refusal
+for the role as `denied`. The first grant issues the instance's key and
+recreates its container, so the portal waits up to two minutes.
+
 ## 3. Configuration
 
 None beyond the platform version passed at start. Appearance
@@ -3261,3 +3293,15 @@ Portal löst beim Anbieter ein und gibt den Schlüssel an den eigenen Zwilling,
 ohne ihn zu zeigen. Danach steht dort jede eingehende Freigabe mit Zustand,
 Zahl der Objekte, ausgetretenen Objekten und dem letzten Lesen. Lehnt der
 Anbieter ab, steht das dort mit dem Knopf „erneut lesen“.
+
+## Deutsche Zusammenfassung (0.3.94 — Rechte je Instanz; RFC-0146 Stufe 2)
+
+Ein Paket wie Node-RED weiß nicht, welche Daten eine Instanz braucht. Darum
+vergibt der Mandant die Rechte je Instanz, und jetzt auch im Portal: Im Reiter
+*Netz* steht unter *Destinationen* die Karte „Rechte je Instanz“. Sie zeigt
+jedes Recht als Zeile mit „Entziehen“ und hat je erlaubter Art ein Formular:
+Zwilling lesen oder schreiben, Ereignis senden (nur unter dem Namen der
+Instanz), Ereignis empfangen. Vergeben darf der Server-Admin oder der
+Mandanten-Admin, nicht eine an die Instanz gebundene Person. Der Knoten prüft
+wie bei `oaap app rights` und schreibt jede Änderung ins Protokoll des
+Mandanten.
