@@ -814,13 +814,25 @@ provider with `admin`). The case status was set with `vorgaenge`'s own
 **Findings.**
 
 - **Fixed:** the additive status declaration (platform 0.1.485, above).
-- **Open:** the article's queue `service` does not exist in `inv1`'s
+- **Fixed the same day (`vorgaenge` 0.25.0, `bestand` 0.3.1, `sortiment`
+  0.2.1):** the article's queue `service` did not exist in `inv1`'s
   `vorgaenge`, which put the case into `eingang` without a word (its
-  fallback). The provider has to create the team's queue, or the
-  sortiment should offer the queues that exist; nothing tells either side
-  today.
-- **Cosmetic:** `answered` and then `closed` both log „erledigt“ for the
-  bundle.
+  fallback). Now `vorgaenge` answers a `GET` at the backend's own door
+  `/platform/cases/submit` with its queues (id and title, nothing about
+  cases; only the instance's own key, a person gets 403), and a submit
+  to an unknown queue says so (`queue`, `queue_fallback`, `queue_asked`)
+  instead of replacing it silently. `bestand`, which holds the key
+  anyway, warns on the provider's start page for every service whose
+  queue is missing, and marks a fallback on the bundle. `sortiment` got
+  no case key for this: that key would also open cases, and the article
+  page only points to the check in `bestand`. Measured: the start page
+  named „Arbeitsplatz einrichten“ → „service“ (present: eingang); bundle
+  B-000002 carried „Den Eingang „service“ gibt es in den Vorgängen nicht;
+  der Vorgang liegt in „eingang““; after the queue `service` was created
+  in `inv1` the warning was gone and B-000003 went to `service` as
+  V-2026-0003.
+- **Cosmetic, fixed with it:** `answered` and then `closed` both logged
+  „erledigt“ for the bundle; the second is now ignored.
 - **Not measured:** declining a quote and the expiry (unit tests only,
   `test_stock.py`); a real partner login (headers as in stage 1); ten
   failed pushes in a row; regrouping bundles before sending (§8.2, not
@@ -995,6 +1007,16 @@ Gemessen auf oaap-test im Mandanten inv1:
 
 Unterwegs behoben, Plattform 0.1.485: Ein neuer Statusübergang galt bei der
 Installation als destruktiv, obwohl die Spezifikation ihn additiv nennt.
-Offen: Den Eingang „service“ gibt es in den Vorgängen von inv1 nicht, und
-`vorgaenge` legt den Vorgang dann ohne Hinweis in „eingang“ ab. Nicht
+Den Eingang „service“ gab es in den Vorgängen von inv1 nicht, und
+`vorgaenge` legte den Vorgang ohne Hinweis in „eingang“ ab. Das ist am selben
+Tag behoben (`vorgaenge` 0.25.0, `bestand` 0.3.1):
+
+- `vorgaenge` nennt dem Backend einer App seine Eingänge und meldet einen
+  unbekannten Eingang, statt ihn still zu ersetzen.
+- `bestand` warnt den Dienstleister auf der Startseite und vermerkt einen
+  Rückfall am Bündel.
+- `sortiment` bekommt dafür keinen Vorgangsschlüssel, denn der dürfte auch
+  Vorgänge eröffnen.
+
+Gemessen mit Gegenprobe; der Eingang „service“ besteht jetzt in inv1. Nicht
 gemessen: Ablehnen und Ablauf eines Angebots (nur Unit-Tests).
