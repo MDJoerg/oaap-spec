@@ -6,6 +6,8 @@
   is also an integration layer: outward connections such as an external
   MQTT broker, both directions, are allowed) and D7 (a dashboard can also
   be public, per instance). Stage 0 measured on `oaap-test` (§11.1).
+  Stage 1 built: package `node-red` 0.1.0 in `oaap-apps`, measured on
+  `oaap-test` (§11.2).
 - **Date:** 2026-12-07
 - **Authors:** Jörg (the need, I-74: Node-RED „ähnlich BookStack und Forgejo
   als Kernlösung“, open source that stays open, „in unsere Welt“: SSO,
@@ -79,15 +81,23 @@ serves a page.
   encrypted with it.
 - The package replaces the image's own `HEALTHCHECK` (§11.1 F5) and checks
   `/editor/auth/login`.
-- A setup door (RFC-0104 pattern) lets the platform set the project
-  remote, its key and the editor group with the machine token.
+- A setup door (RFC-0104) at `/oaap/setup`, opened by `OAAP_SETUP_KEY`
+  only. Stage 1 knows one kind, `editors` (a further realm group whose
+  members edit). The project remote and its deploy key follow with
+  stage 3. *(Changed while building stage 1: the door is a Node-RED plugin
+  inside the same process, so it needs neither the machine token nor a
+  second service; the package carries no machine token until stage 3
+  needs one.)*
 
 ## 4. Who may do what (D2)
 
 The realm's `groups` claim decides at sign-in: a member of the instance's
-editor group (`OAAP_NR_EDIT_GROUP`, default `/oaap-verwalter`) gets
-`permissions: "*"`, everyone else `read`. Dashboard viewers need no
-Node-RED account at all; the gateway route decides.
+editor group (`OAAP_NR_EDIT_GROUP`, default `/oaap-verwalter`) or of a
+group the setup door added gets `permissions: "*"`, everyone else `read`.
+Node-RED fixes the permission in the session at sign-in; the session
+lasts 8 hours, so a person who leaves the group loses the right within a
+working day. Dashboard viewers need no Node-RED account at all; the
+gateway route decides.
 
 ## 5. Nodes and palette (D3, D4)
 
@@ -204,6 +214,29 @@ the tenant `inv1` (realm `inv1` on the connector `auth`, apps `vorgaenge`,
 Left on `oaap-test` for R38: instance `inv1-inv1-nr`; in `ws375-git` the
 user `nrprobe` with the private repository `nr-probe`.
 
+### 11.2 Stage 1 built and measured on `oaap-test` (2026-12-07)
+
+Package `node-red` 0.1.0 (`oaap-apps/apps/node-red`): Node-RED 5.0.10,
+Dashboard 1.39.0, passport-openidconnect 0.1.2, the settings file of the
+package, the plugin `@oaap/node-red-setup` (setup door), docs. 11 unit
+tests (`node --test`) for the door, the palette switch, the permission
+and the origin. Installed as `inv1-flows` in `inv1`.
+
+| | Measured | Result |
+|---|---|---|
+| S1 | install, `config set --generate`, `oaap idp app auth --instance inv1-flows` | client `oaap-app-flows`; credential secret, setup key, client and instance names in the container |
+| S2 | container health (F5) | `healthy` with the package's own check |
+| S3 | setup door inside the container: no key, wrong key, identity headers only | 403 each |
+| S3 | `GET`, dry, make, again, secret field, bad body, remove, remove the configured group | kinds `[editors]`; `would_make`, `made`, `present`, `refused`, 400, `removed`, `conflict` |
+| S3 | the platform's own call (`setup_call` through `gateway:8099/s/inv1-flows`) | `GET` and dry `POST` answered as above |
+| S4 | `OAAP_NR_PALETTE` allowlist → `yes` → off | palette enabled; unknown value logged and kept off; „Palette editor disabled“ |
+| S5 | public routes without a session (`/editor/`, `/dashboard/`, `/oaap/setup`) | 303 to the platform's sign-in |
+| S6 | Dashboard 2.0 page `/dashboard/lage` (a clock fed every 5 s) | 200; socket.io bound at `/dashboard/socket.io` |
+| — | footprint | 96 MiB RAM; image 1.27 GB |
+
+The stage-0 probe `inv1-inv1-nr` is removed (its realm client disabled,
+its platform keys revoked). Scenario R38 now runs against `inv1-flows`.
+
 ## Non-goals
 
 - n8n or another flow engine as a core component.
@@ -250,3 +283,11 @@ Bearbeiten oder Lesen, Dashboard live über das Gateway.
 
 **Stufen:** 1 Paket, 2 Plattform-Knoten `@oaap/node-red-*`, 3 Test →
 Produktion, 4 Dashboards öffentlich und Zielliste.
+
+**Stufe 1 gebaut (07.12.):** Paket `node-red` 0.1.0, auf oaap-test als
+`inv1-flows` gemessen: gesund mit eigener Prüfung, Einrichtungstür (Art
+`editors`, zusätzliche Bearbeiter-Gruppen) nur mit Schlüssel, auch über den
+echten Weg der Plattform; Palette-Schalter off/allowlist/open; ohne
+Sitzung leitet das Gateway zur Anmeldung um; Dashboard läuft. Geändert beim
+Bauen: Die Einrichtungstür läuft als Plugin im selben Prozess, ein
+Maschinen-Token ist erst in Stufe 3 nötig. Die Probe ist entfernt.
