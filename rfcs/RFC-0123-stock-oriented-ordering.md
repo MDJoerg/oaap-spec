@@ -12,6 +12,8 @@
   apps `sortiment` and `bestand` 0.1, platform 0.1.479-0.1.482 (§12.7).
   Stage 2 built and measured 2026-12-07 on `oaap-test`: `sortiment` 0.2.0,
   `bestand` 0.3.0, platform 0.1.485 (§12.8).**
+  **Paused 2026-12-07 by Jörg, for about three weeks (until about
+  2026-12-28), before stage 3; the open questions are in §12.9.**
   The facts in §1.1 were read the same day in RFC-0031, RFC-0045, RFC-0061,
   RFC-0103 and RFC-0120 (the RFC texts, not the specifications and not the
   code). What was **not** read or measured is listed in §1.3.
@@ -839,6 +841,32 @@ provider with `admin`). The case status was set with `vorgaenge`'s own
   built: one bundle per order and team, sent at once); case templates
   (`cases.templates`, F8, not built: kind `internal`).
 
+### 12.9 Paused before stage 3 (2026-12-07)
+
+Jörg paused the work on this RFC on 2026-12-07 for about three weeks
+(until about 2026-12-28). Nothing is half built: stages 1 and 2 run on
+`oaap-test` in tenant `inv1` (reference 0.1.485, `sortiment` 0.2.1,
+`bestand` 0.3.1, `vorgaenge` 0.25.0); the rest of the fleet stays on
+0.1.484, which `bestand` does not need until it is installed elsewhere.
+The measurement data in `inv1` (account „Kunde Muster (Messung)“, the
+queue `service`) stays for scenario R36.
+
+**Open before stage 3 is built** — prepared, not yet asked; the
+recommendation comes first:
+
+| # | Question | Prepared options |
+|---|---|---|
+| **D27** | Who receives a supplier bundle (goods, class `A`)? | a case for purchasing: the article names the supplier and purchasing's queue (default `einkauf`), one bundle per order and supplier, „answered“ = delivered = `handed_over` (reuses stage 2) · an e-mail to the supplier, delivery confirmed by hand · both |
+| **D28** | How are several pieces held (5 cables, 2 monitors)? | one node with a quantity (like `BulkCount`, IDTA 02011, D24); serial numbers and dismantling part of a quantity later · one node per piece · the article decides |
+| **D29** | What does a service's `parts` list mean? | the parts become positions of their own under the same context, with their own quote lines, going into supplier bundles; the service's bundle goes to the team only when every part is handed over · only a material list in the case text · positions without their own price |
+| **D30** | How far does `effect: act` go in stage 3? | dismantling only: the article names its `targets`; a data node is dismantled in one write, goods and services go as a bundle; „with everything below“ offers the child positions (§5.4) · dismantling and moving · dismantling, moving and replacing |
+| **D31** | Further roles (§9.2) | not yet prepared; candidates: read only (`see`), accepting quotes under one's own nodes without ordering; the provider's role templates of §9.3 |
+| **D32** | Context rules (§3.2) | only `under` is built; `targets` comes with D30; `needs` and `needs_on_path` are to be decided or recorded as not needed |
+
+**Also open for Jörg:** scenarios R35 and R36
+(`program/testszenarien-2026-12-06.md`); stages 1 and 2 on tenant `cds`
+with Jörg ordering as a customer (§11).
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht.** Ein Dienstleister betreibt IT-Landschaften für Kunden über
@@ -1020,3 +1048,19 @@ Tag behoben (`vorgaenge` 0.25.0, `bestand` 0.3.1):
 
 Gemessen mit Gegenprobe; der Eingang „service“ besteht jetzt in inv1. Nicht
 gemessen: Ablehnen und Ablauf eines Angebots (nur Unit-Tests).
+
+**Nachtrag 07.12.2026: Pause vor Stufe 3 (§12.9).** Jörg hat die Arbeit am
+Bestand für etwa drei Wochen angehalten, bis etwa 28.12.2026. Nichts ist
+halbfertig: Stufe 1 und 2 laufen auf oaap-test im Mandanten inv1, die übrige
+Flotte bleibt auf 0.1.484. Vorbereitet, aber noch nicht gefragt sind die
+Entscheidungen für Stufe 3:
+
+- D27: wer Lieferantenbündel annimmt;
+- D28: Menge oder ein Knoten je Stück;
+- D29: Stückliste einer Leistung;
+- D30: wie weit der Rückbau geht;
+- D31: weitere Rollen;
+- D32: Kontextregeln.
+
+Offen für Jörg sind außerdem die Szenarien R35/R36 und der Abschlusstest im
+Mandanten cds.
