@@ -9,7 +9,9 @@
   second fence in the twin and a test of every door (§12.6, reference
   0.1.478); the partner's own view of its stock is RFC-0145 (Accepted
   2026-12-06). Stage 1 built and measured 2026-12-06 on `oaap-test`:
-  apps `sortiment` and `bestand` 0.1, platform 0.1.479-0.1.482 (§12.7).**
+  apps `sortiment` and `bestand` 0.1, platform 0.1.479-0.1.482 (§12.7).
+  Stage 2 built and measured 2026-12-07 on `oaap-test`: `sortiment` 0.2.0,
+  `bestand` 0.3.0, platform 0.1.485 (§12.8).**
   The facts in §1.1 were read the same day in RFC-0031, RFC-0045, RFC-0061,
   RFC-0103 and RFC-0120 (the RFC texts, not the specifications and not the
   code). What was **not** read or measured is listed in §1.3.
@@ -727,6 +729,104 @@ the object type `StockArticle` (case-insensitive match over every kind,
 (§8), the partner's own copy of its stock (RFC-0145 §14.2, the door is
 proposed with D14–D18).
 
+### 12.8 Stage 2 built and measured (2026-12-07, `oaap-test`, reference 0.1.485)
+
+**Built.**
+
+- **`sortiment` 0.2.0**: class `B` (service, route `service`) with the
+  receiving team's case queue; `quote_required` per article (default: `A`
+  and `B` yes, `C` no, §6); the seeded service „Arbeitsplatz einrichten“
+  (under a workplace, quote required, queue `service`). Seed articles of a
+  later version are added to an existing store once, never again after a
+  deletion. Goods (`A`) stay refused until stage 3.
+- **`bestand` 0.3.0**:
+  - **quote and order (§6)**: a position whose article needs a quote,
+    and everything in the same cart below it, stays `configured`. The
+    provider enters a price and a planned date per position or rejects it
+    with a reason, plus a validity in days (default 14). Rejected
+    positions and what hangs below them go to `cancelled`, the rest to
+    `offered`. The customer accepts or declines **the whole quote** (D19);
+    the account administrator or whoever submitted the order decides
+    (§9.2). After the expiry the offered positions are cancelled (checked
+    when the account is opened).
+  - **data under waiting nodes**: a data article whose parent is not yet
+    handed over waits as `ordered` and is handed over with its parent.
+    Stage 1 never had such a parent.
+  - **locks (§5.4 no. 1)**: lock/unlock with the right `lock`, held in
+    `bestand`'s store with who and when. A locked node or one below it is
+    no context; running work is not stopped. Only the account
+    administrator or the provider locks the account itself.
+  - **cancellation (§5.4 no. 3)**: free up to `offered` (cascading to
+    everything below that is not handed over); from `ordered` a request
+    with a reason that the provider accepts or refuses. Handed over
+    nodes need a dismantling article (stage 3). New transition
+    `in_work → cancelled` on `StockNode`.
+  - **bundles and cases (§8.2–§8.4)**: when a service is `ordered` and its
+    parent handed over, `bestand` bundles it per order and team
+    (`B-000001`, counted per account) and opens a case through
+    `/platform/cases/submit`: kind `internal`, the article's queue,
+    `object = {kind: bundle, id: <account>/<bundle>}`, a text with
+    positions, path, form data, planned date and a link back. An unsent
+    bundle (no key, a refusal) can be sent again by the provider.
+  - **the way back (D15, RFC-0127)**: `vorgaenge`'s addressed
+    `app.vorgaenge.case.statuschanged.v1` arrives at `/oaap/events`
+    (signature checked with `OAAP_EVENTS_SECRET`). A thread reads the feed
+    every 120 s and once at start, for what a push missed. The event
+    counts only for a bundle of this instance whose case number matches
+    and whose origin is `app:vorgaenge` (§10 no. 7), once per event id.
+    `answered`/`closed` → the bundle's nodes `handed_over`, `rejected` →
+    the bundle is marked failed for the provider, any other status →
+    `in_work`.
+  - **dates (§5.1)**: a group `bestand.lifecycle` with `stockPlannedFor`
+    (from the quote) and `stockHandedOverAt`, also in the share to the
+    customer's platform (RFC-0145).
+  - an append-only log per account (§10 no. 6), shown to the provider;
+    the provider's start page counts open quotes, cancellation requests
+    and stuck bundles per account.
+- **Platform 0.1.485**: `type_change_kind` compared an object type's
+  `status` as one value, so the new transition was refused on install as
+  „destructive“, although `oaap.data.model` §2.11 calls it additive and
+  the twin merges it that way. Now values and transitions may grow; a
+  removal, another `initial` or another `by` stays destructive.
+
+**Measured on `oaap-test`**, tenant `inv1` (now also with `vorgaenge`
+0.24.0), account „Kunde Muster (Messung)“, inside the instance with the
+gateway's headers (Erika as account administrator with `partner`, the
+provider with `admin`). The case status was set with `vorgaenge`'s own
+`Store.set_status` inside its container, as in RFC-0127 §1.11.
+
+| # | step | answer |
+|---|---|---|
+| Z1 | one cart: site DE88 → building → floor → room → two workplaces, a service under each | 8 positions, submitted in 0.96 s as W-000002; the six data nodes `handed_over`, both services `configured`; the order carries an open quote over 0060 and 0080 |
+| Z2 | the provider's start page | „1 Angebot(e)“ next to the account |
+| Z3 | a quote with „abc“ as price / a quote sent by Erika | „Position 0060: ein Preis (Zahl) oder ein Grund …“ / „Ein Angebot gibt nur der Dienstleister ab.“ |
+| Z4 | the quote: 180,50 and 95 EUR, planned 18 and 19 Dec | both `offered` in `bestand` and in the twin, `stockPlannedFor` in `bestand.lifecycle`, total 275.50, valid until 2026-12-21 |
+| Z5 | Erika accepts | 0.63 s; both `ordered`, bundle B-000001 opened as case V-2026-0001 |
+| Z6 | case → `in_progress` | the push arrived in the same second; both services `in_work`, the bundle „in Arbeit“ |
+| Z7 | Erika asks to cancel one service (`in_work`) / decides herself / the provider accepts | „Um Storno gebeten …“ / „Hier wartet keine Bitte um Storno.“ / `cancelled`, in the twin too (the new transition) |
+| Z8 | `bestand` stopped, case → `answered`, started after 20 s | the feed at start delivered it: the other service `handed_over`, `stockHandedOverAt` 2026-12-07 in the twin; the cancelled one stays cancelled |
+| Z9 | case → `closed` | pushed, nothing changes any more |
+| Z10 | Erika locks DE88; a floor under its building; unlocks; the same floor | „Gesperrt: hier wird nichts mehr bestellt.“ / „Position 0010 liegt im Warenkorb.“ |
+| Z11 | another service submitted, then cancelled at once | W-000003 `configured` → `cancelled`; its quote „storniert“ (no longer counted as waiting) |
+| Z12 | a push without signature / with a wrong one | `401` / `401` |
+| Z13 | the account page as Erika and as provider | 200 in 0.33 / 0.14 s; quotes, bundles and dates shown, the log only to the provider |
+
+**Findings.**
+
+- **Fixed:** the additive status declaration (platform 0.1.485, above).
+- **Open:** the article's queue `service` does not exist in `inv1`'s
+  `vorgaenge`, which put the case into `eingang` without a word (its
+  fallback). The provider has to create the team's queue, or the
+  sortiment should offer the queues that exist; nothing tells either side
+  today.
+- **Cosmetic:** `answered` and then `closed` both log „erledigt“ for the
+  bundle.
+- **Not measured:** declining a quote and the expiry (unit tests only,
+  `test_stock.py`); a real partner login (headers as in stage 1); ten
+  failed pushes in a row; regrouping bundles before sending (§8.2, not
+  built: one bundle per order and team, sent at once); case templates
+  (`cases.templates`, F8, not built: kind `internal`).
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht.** Ein Dienstleister betreibt IT-Landschaften für Kunden über
@@ -868,3 +968,33 @@ darüber; ein fremdes Konto antwortet 404. Unterwegs behoben: Gruppentypen
 aktivieren, Bindung an den richtigen Typ, alte Bindungen aufräumen
 (0.1.480–0.1.481). Offen: Angebote (Stufe 2), Erfüllung (§8) und die
 eigene Kopie des Kunden (RFC-0145 §14.2, D14–D18).
+
+**Nachtrag 07.12.2026: Stufe 2 gebaut und gemessen (§12.8).** `sortiment`
+0.2.0 kennt Leistungen (Klasse B) mit dem Eingang des Teams und dem Schalter
+„Angebot“. `bestand` 0.3.0 kann jetzt vier Dinge:
+
+- **Angebot:** Positionen, die ein Angebot brauchen, bleiben „konfiguriert“.
+  Der Dienstleister gibt je Position Preis und Termin ein oder lehnt ab, und
+  der Kunde nimmt das Angebot als Ganzes an oder lehnt es ab. Läuft es ab,
+  wird storniert.
+- **Sperren und Storno:** Bis „angeboten“ storniert der Kunde selbst, danach
+  bittet er darum, und der Dienstleister entscheidet.
+- **Bündel:** Eine beauftragte Leistung geht als Bündel an einen Vorgang.
+- **Rückmeldung:** Den Status des Vorgangs meldet `vorgaenge` als Ereignis
+  zurück; ein Faden liest zusätzlich den Feed nach.
+
+Gemessen auf oaap-test im Mandanten inv1:
+
+- Acht Positionen in 0,96 s, das Angebot abgegeben und angenommen.
+- Das Bündel ging als Vorgang V-2026-0001 hinaus. „In Arbeit“ kam als Push
+  in derselben Sekunde an.
+- Während `bestand` gestoppt war, wurde der Vorgang beantwortet; der Feed
+  hat das nach dem Start nachgeholt.
+- Storno aus „in Arbeit“ funktioniert, ebenso Sperren und Entsperren.
+- Ein Push mit falscher Signatur bekommt 401.
+
+Unterwegs behoben, Plattform 0.1.485: Ein neuer Statusübergang galt bei der
+Installation als destruktiv, obwohl die Spezifikation ihn additiv nennt.
+Offen: Den Eingang „service“ gibt es in den Vorgängen von inv1 nicht, und
+`vorgaenge` legt den Vorgang dann ohne Hinweis in „eingang“ ab. Nicht
+gemessen: Ablehnen und Ablauf eines Angebots (nur Unit-Tests).
