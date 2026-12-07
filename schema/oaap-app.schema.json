@@ -2289,6 +2289,64 @@
         }
       }
     },
+    "shares": {
+      "type": "object",
+      "description": "Manifest 0.27, oaap.data.twin 0.25 §2.33 (RFC-0145 §14, D14-D18): the one shape of share this app may lay for a partner, per root object it owns (POST /twin/v1/shares with its platform key). The app chooses root, ref and title per share, never the shape. Laying needs the tenant admin's switch (app_shares, off by default); the install prints the shape once.",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "relations",
+        "reads"
+      ],
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "An object type this app contributes; a share's root is an object of it that the app owns."
+        },
+        "relations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^\\^?[A-Za-z][A-Za-z0-9]*$"
+          },
+          "description": "Relation keys followed from the root; '^key' follows key backwards (oaap.data.twin §2.32)."
+        },
+        "reads": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "The types the share reads; `from` among them."
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$"
+          },
+          "description": "Group keys that leave; absent: every group."
+        },
+        "personal": {
+          "type": "object",
+          "description": "D18: each personal attribute that may leave, with the reason the partner sees (8 to 200 characters).",
+          "propertyNames": {
+            "pattern": "^[A-Za-z][A-Za-z0-9]{0,62}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 200
+          }
+        },
+        "link": {
+          "type": "string",
+          "pattern": "^/[A-Za-z0-9._~\\-/?=&{}]{0,199}$",
+          "description": "The way back: an app path, '{ref}' replaced by the share's ref; the partner's replica shows it as 'Beim Anbieter bestellen'."
+        }
+      }
+    },
     "mcp_store": {
       "type": "object",
       "description": "Manifest 0.23, oaap.apps.runtime 2.32.7 (RFC-0121, portal 2.20): the app's MCP door is a store connector of this kind (bookstack, forgejo, ...); the portal offers 'Für den Chat freigeben'. The node checks the form only. Only next to 'mcp'.",

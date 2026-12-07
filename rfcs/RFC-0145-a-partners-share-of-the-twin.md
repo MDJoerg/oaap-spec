@@ -19,8 +19,10 @@
   in the twin and a test of every door (§13.6, `oaap.data.twin` 0.23,
   reference 0.1.478). Stage 4: the app `bestand` exists (RFC-0123 §12.7);
   a share follows a relation backwards (`^key`, §14.1, reference 0.1.482,
-  measured); the door through which `bestand` lays a share is proposed
-  (§14.2, D14–D18 open).
+  measured); the door through which `bestand` lays a share (§14.2,
+  D14–D18 decided 2026-12-07 as recommended: „Wie empfohlen“) built and
+  measured on `oaap-test` (§14.3, `oaap.data.twin` 0.25 §2.33, manifest
+  0.27, reference 0.1.483-0.1.484, `bestand` 0.2.0); across two nodes open.
 - **Date:** 2026-12-06
 - **Authors:** Jörg (the need: partners reach no twin data today — „Wäre es
   eine Option, dass wir die relevanten Daten ausleiten analog den
@@ -312,7 +314,7 @@ decision.
 | **1** | Subtree scope (`in_share`) on every `/twin/v1` read and the feed, `share.left`/`share.entered`; the page *Freigaben* | the bait is never named, on every path; leaving and re-entering measured; cost measured on 11 111 nodes |
 | **2** | Incoming share on the target: coupling kind `twin-share`, the puller (in the twin's `hooks` service), the replica, read-only, the page *Eingehende Freigaben* | two tenants on `oaap-test`, then two nodes; revocation refuses the next read |
 | **3** | Personal fields by name, `object.erased` to the replica, the end of a share | an erasure at the provider is gone at the partner |
-| **4** | `bestand` lays a share per account through a platform door; the link back to ordering | a customer's account gets its share without the provider's admin (§14: `^key` built; door proposed, D14–D18) |
+| **4** | `bestand` lays a share per account through a platform door; the link back to ordering | a customer's account gets its share without the provider's admin (§14: `^key` built; door built and measured on `oaap-test`, §14.3; two nodes open) |
 
 ## 12. Progress
 
@@ -946,7 +948,7 @@ Measured on `oaap-test` (0.1.482) inside the twin, on the account
 contacts) in 7 ms; without `^` only the root; the two other accounts of
 the tenant are not reached.
 
-### 14.2 The door (proposed, D14–D18 open)
+### 14.2 The door (D14–D18 decided 2026-12-07 as recommended)
 
 What stage 4 asks: „a customer's account gets its share without the
 provider's admin“. Today a share is made by the `tenant_admin` (D7): a
@@ -1009,11 +1011,41 @@ authority.
 | **D17** | What may the app put into the share? | **Exactly the manifest's shape**; the root per call, nothing else. | the app names relations and groups per call |
 | **D18** | Personal fields in app shares? | **Only those the manifest names with a reason**; the reason shown at install, in the ticket and at the partner. | none at all (the partner would not know its own contacts' addresses) |
 
-Open after D14–D18: the build (twin door, identity call, manifest 0.23,
-portal switch, `bestand` page „Freigabe für Ihre Plattform“), then the
-measurement across two nodes: an account laid in `bestand` on `oaap-test`,
-redeemed by a tenant on `oaap-demo`, an order at the provider arriving in
-the replica, the link back leading to `bestand`.
+### 14.3 Built and measured (reference 0.1.483-0.1.484, `bestand` 0.2.0)
+
+Built as §14.2 and `oaap.data.twin` §2.33 say: manifest 0.27 `shares`
+(checked by `appctl`, kept in the registry, printed at the install), the
+tenant switch `app_shares` (`oaap tenant shares`, portal *Integration*,
+management op `app-shares-switch`), the twin's door `POST/GET
+/twin/v1/shares` with the rows in the tenant's `app_shares`, identity's
+`POST /internal/app-shares` (an `instance:` branch of the coupling checks,
+at issue and at redemption), the end by the app, the tenant admin and the
+removal of the app, `link`/`by` in the summary and on every replica object,
+and in `bestand` 0.2.0 the card „Freigabe für Ihre Plattform“ for the
+account's `account_admin` only, with the ticket shown once.
+
+Measured on `oaap-test` 2026-12-07, provider tenant `inv1`
+(`inv1-bestand`), partner tenant `s0`; the ticket only ever passed through a
+pipe from the app's page to the partner portal's redemption:
+
+| # | what | result |
+|---|---|---|
+| M1 | a `responsible` contact (Max) posts *Freigabe anlegen* | nothing (404): D16 holds |
+| M2 | the `account_admin` (Erika) lays the share of her account | ticket page in 0.38 s; summary with `^stockPartOf`, `StockNode`, both groups, `stockEmail` with its reason, `link`, `by: inv1-bestand` |
+| M3 | `s0` redeems it on *Integration* | 302 in 0.23 s; replica of exactly 2 objects (the account root and Erika); the other account (`10c6ccd0`, with an order) never arrives |
+| M4 | the partner's object page | „Kopie aus der Freigabe bestand …“ with *Beim Anbieter bestellen* → `bestand …/konto?id=92077968` |
+| M5 | Erika ends the share in `bestand`, the partner reads again | `refused` after 2.1 s (HTTP 401); the 2 copies stay, marked ended (as §13 wants) |
+| M6 | the switch off, Erika lays again | refused with the switch named; on again |
+
+A first ticket was lost unredeemed (the measuring script failed before the
+redemption); ending that share in `bestand` was the first measurement of the
+end (`a989f8`, ended). The refusal at a switched-off tenant first named a
+page *Freigaben* that does not exist; 0.1.484 names *Zugänge → Integration*.
+
+Open: across two nodes (`oaap-demo` needs 0.1.484 — only on Jörg's word);
+an order at the provider arriving in the replica (scenario R35 for Jörg);
+the partner portal's preview of a ticket before redemption does not show
+the link yet.
 
 ## Non-goals
 
@@ -1024,6 +1056,17 @@ the replica, the link back leading to `bestand`.
   and RFC-0090's business.
 
 ## Deutsche Zusammenfassung
+
+**Stand 2026-12-07 (Stufe 4).** D14–D18 sind wie empfohlen entschieden
+und gebaut (Referenz 0.1.483/0.1.484, `bestand` 0.2.0, Manifest 0.27). Die
+App `bestand` legt jetzt selbst eine Freigabe je Kundenkonto an. Die Form
+steht fest im Manifest. Der Mandanten-Admin muss den Schalter „Apps dürfen
+Freigaben anlegen“ einschalten. Das Ticket sieht nur der Konto-Admin des
+Kunden, und nur einmal. Auf oaap-test gemessen (inv1 → s0): Es kamen genau
+die 2 Objekte des Kontos an, das andere Konto blieb draußen. An der Kopie
+steht „Beim Anbieter bestellen“. Nach dem Ende wird der nächste
+Lesezugriff in 2,1 s abgewiesen. Noch offen sind zwei Knoten (nur auf
+Jörgs Wort) und eine Bestellung, die in der Kopie ankommt (Szenario R35).
 
 **Worum es geht.** Ansprechpartner eines Kunden haben die Rolle `partner`
 und kommen an keine Tür des Zwillings. Das ist im Code gelesen und am
