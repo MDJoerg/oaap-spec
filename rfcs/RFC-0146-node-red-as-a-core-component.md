@@ -1,0 +1,252 @@
+# RFC-0146: Node-RED as a Core Component — Flows in Our World
+
+- **Status:** **Accepted (2026-12-07)** — D1–D8 decided by Jörg one by one
+  (§9), with his additions to D3 (a per-instance allowlist or, on test and
+  demo systems, the palette manager switched on explicitly), D5 (Node-RED
+  is also an integration layer: outward connections such as an external
+  MQTT broker, both directions, are allowed) and D7 (a dashboard can also
+  be public, per instance). Stage 0 measured on `oaap-test` (§11.1).
+- **Date:** 2026-12-07
+- **Authors:** Jörg (the need, I-74: Node-RED „ähnlich BookStack und Forgejo
+  als Kernlösung“, open source that stays open, „in unsere Welt“: SSO,
+  Forgejo versioning, test → production, real-time dashboards), Claude
+  (design, measurement)
+- **Depends on:** `oaap.apps.manifest` (identity.oidc_client, consumes,
+  cases.submit, routes), RFC-0091 stage 3 (an app's own realm client),
+  RFC-0110 (BookStack, the pattern of a wrapped core app), RFC-0121
+  (Forgejo connector), RFC-0120 (twin `/twin/v1`), RFC-0061/RFC-0123 D15
+  (cases submit), RFC-0127 (event door), RFC-0054 (broker), RFC-0068
+  (closed tenant), RFC-0135 (gates), RFC-0136 (coupling), RFC-0086
+  (dashboards), RFC-0134 §3a (one door for every trigger)
+- **Idea:** I-74 in `program/capability-ideas.md`
+
+## Summary
+
+Node-RED (Apache-2.0, OpenJS Foundation) becomes a package `node-red` that
+the platform knows the way it knows Forgejo and BookStack: persons sign in
+through the tenant's realm, a small realm group per instance edits flows,
+everyone else reads or only sees the dashboard. A tenant runs several
+instances, one per purpose (team, project, hall), each with its own narrow
+keys. Flows are a Node-RED *project* in a Forgejo repository per instance;
+production receives a released commit of the test instance. The platform's
+doors (twin, cases, events, MCP, AI, gates) reach a flow through keys the
+manifest asks for; foreign systems through coupling or Node-RED's own
+encrypted credential store. Outward connections are free unless the tenant
+is closed. Dashboard 2.0 serves real-time pages behind a role route, and an
+instance may switch one on for the public (a hall display).
+
+Stage 0 measured all of it except the sign-in of a real person: a probe
+package on `oaap-test` got its realm client, the realm accepts its callback,
+a flow read the twin and opened a case, Node-RED committed and pushed its
+project to Forgejo, Exec is gone, the palette cannot install, Dashboard 2.0
+serves a page.
+
+## 1. Facts (checked 2026-12-07)
+
+1. `node-red` 5.0.10 — Apache-2.0. `@flowfuse/node-red-dashboard` 1.39.0 —
+   **Apache-2.0** (npm metadata and the repository's LICENSE). The licence
+   condition of I-74 is met for both. `passport-openidconnect` 0.1.2 — MIT.
+2. n8n was checked on 2026-11-26 and fails the condition (I-74): SSO and
+   Git are enterprise features under their own licence.
+3. Node-RED signs persons in through `adminAuth` with a passport strategy;
+   its callback is `<httpAdminRoot>/auth/strategy/callback`.
+4. Node-RED keeps *projects* as Git repositories under `<userDir>/projects`
+   and can stage, commit, push and pull through its admin API.
+5. The admin API accepts a custom token through `adminAuth.tokens` and a
+   header named in `adminAuth.tokenHeader`.
+
+## 2. Words
+
+- **instance** — one Node-RED of a tenant, for one purpose (D1).
+- **editors** — the realm group of an instance that may change flows (D2).
+- **door** — a platform endpoint a flow calls with a key the manifest asked
+  for (twin, cases, events, MCP, AI, people, short links).
+- **machine token** — the platform's own key into an instance's admin API
+  (§11.1 F3); never given to a person.
+
+## 3. The package `node-red`
+
+- One service: Node-RED pinned to an exact version, with the vetted extra
+  nodes baked in (D3), started with a settings file the package owns.
+- Editor at `/editor` (route roles: admin, keyuser — the instance's
+  editors decide inside), dashboard at `/dashboard` (route roles per D7),
+  HTTP-in flows at `/` behind the gateway.
+- `identity.oidc_client` with the callback `/editor/auth/strategy/callback`;
+  `groups_claim: true`. Without a client nobody signs in to the editor.
+- Exec removed (`nodesExcludes`), Function on (D4), external modules in
+  Function off, palette install off unless D3 says otherwise.
+- `credentialSecret` generated per instance; Node-RED's credential store is
+  encrypted with it.
+- The package replaces the image's own `HEALTHCHECK` (§11.1 F5) and checks
+  `/editor/auth/login`.
+- A setup door (RFC-0104 pattern) lets the platform set the project
+  remote, its key and the editor group with the machine token.
+
+## 4. Who may do what (D2)
+
+The realm's `groups` claim decides at sign-in: a member of the instance's
+editor group (`OAAP_NR_EDIT_GROUP`, default `/oaap-verwalter`) gets
+`permissions: "*"`, everyone else `read`. Dashboard viewers need no
+Node-RED account at all; the gateway route decides.
+
+## 5. Nodes and palette (D3, D4)
+
+- Default: a vetted list of extra nodes inside the package (Dashboard 2.0
+  and what the platform's own nodes `@oaap/node-red-*` need); the palette
+  manager is off.
+- Per instance, configurable:
+  - an **allowlist** of further modules (`externalModules.palette.allow`),
+    installed from the registry on that list only;
+  - **palette open** for test and demo systems — explicitly switched on,
+    shown on the instance page as a warning, never the default.
+- Exec off everywhere. Function on, with a warning on the instance page
+  (code runs inside the container with the instance's keys).
+
+## 6. Connections (D5, D8)
+
+- **Outward** (HTTP, MQTT, TCP, databases): free while the tenant's egress
+  is open (RFC-0068). An external MQTT broker in both directions is a
+  normal use: Node-RED is also an integration layer. The instance page
+  lists the targets the flows name (read from the deployed flows). A
+  closed tenant's egress rules apply unchanged.
+- **Platform doors**: through keys the manifest asks for (`consumes`,
+  `cases.submit`, `events`, MCP/AI client keys) — environment variables a
+  flow reads with `env.get()`. The OAAP broker is reached with a key
+  limited to named topics (RFC-0054) as the default for platform events;
+  events from the platform come through the event door (RFC-0127).
+- **Foreign systems**: by coupling (RFC-0136) or Node-RED's encrypted
+  credential store.
+
+## 7. Versioning and test → production (D6)
+
+Each instance's flows are a Node-RED project in a Forgejo repository of the
+tenant (connector RFC-0121). Persons commit in the editor. Production
+receives a commit released on the test instance (RFC-0143 promotion);
+production does not edit. Git access is a per-repository **deploy key**
+(§11.1 F4): Node-RED keeps HTTPS credentials only in memory.
+
+## 8. Dashboards (D7)
+
+Dashboard 2.0 behind a role route. Per instance, an operator may switch on
+a **public** dashboard path (hall display, no sign-in), shown on the
+instance page; the editor never becomes public. The dashboard's socket
+(`/dashboard/socket.io`) goes through the gateway as a WebSocket.
+
+## 9. Decisions (decided 2026-12-07, one by one)
+
+| | Decision |
+|---|---|
+| D1 | Several instances per tenant, one per purpose, each with its own narrow keys |
+| D2 | A small realm group per instance edits; others read or only see the dashboard |
+| D3 | Vetted node list in the package as default; per instance an allowlist, or the palette manager explicitly on for test/demo systems |
+| D4 | Exec off; Function on, with a warning |
+| D5 | Outward connections free while egress is open (e.g. external MQTT, both directions); instance page lists the targets; platform events via event door, OAAP broker with a topic-limited key |
+| D6 | Node-RED projects + one Forgejo repository per instance; production gets a released commit of the test instance |
+| D7 | Dashboard 2.0 with role route, plus an optional public dashboard per instance |
+| D8 | Platform doors via instance keys from the manifest; foreign access via coupling or Node-RED's encrypted credential store |
+
+## 10. Stages
+
+0. **Measure** (done, §11.1).
+1. **Package `node-red`** in `oaap-apps`: settings, health, setup door,
+   editor group, D3/D4 switches, docs.
+2. **Platform nodes `@oaap/node-red-*`**: case, event, twin, MCP, AI —
+   each reads its key from the environment, no key in a flow.
+3. **Test → production** with Forgejo deploy key and RFC-0143 promotion.
+4. **Dashboards**: public path per instance, instance page lists targets
+   (RFC-0086).
+
+## 11. Progress
+
+### 11.1 Stage 0 measured on `oaap-test` (2026-12-07)
+
+A throw-away package `node-red-probe` 0.0.3 (Node-RED 5.0.10, Dashboard
+1.39.0, passport-openidconnect 0.1.2) was installed as `inv1-inv1-nr` in
+the tenant `inv1` (realm `inv1` on the connector `auth`, apps `vorgaenge`,
+`sortiment`, `bestand`).
+
+| | Measured | Result |
+|---|---|---|
+| M1 | realm client by `oaap idp app auth --instance inv1-inv1-nr` | client `oaap-app-inv1-nr` made, container recreated with the three variables |
+| M1 | `/editor/auth/login` | `{"type":"strategy", … "Anmeldedienst"}` |
+| M1 | `/editor/auth/strategy` → realm | 302 to the realm; the realm answers 200 with its login form (redirect URI accepted) |
+| M1 | container → realm (token exchange path) | 200 on the discovery document (the node itself cannot, hairpin; the container can) |
+| M1 | gateway without session | 303 to `/auth/login` |
+| M2 | Node-RED project `nr-probe`, remote in `ws375-git` (Forgejo 15.0.11), commit and push through the admin API | commit `9a5c07c` by `oaap-platform` on `main` in Forgejo |
+| M3 | flow → twin `/twin/v1/objects?type=StockArticle` with `OAAP_PLATFORM_KEY` | 200, five articles |
+| M3 | flow → cases submit with `OAAP_CASES_KEY` | 201, case `V-2026-0004` in `inv1-vorgaenge`, queue `eingang` |
+| M4 | node list | Exec absent, Function, MQTT in and `ui-chart` present (76 types) |
+| M4 | palette install | route absent (404); admin API without token 401 |
+| M5 | Dashboard 2.0 page `/dashboard/lage` fed by a flow counting twin articles | 200; „Dashboard 2.0 (v1.39.0) started at /dashboard“ |
+| — | footprint | 77 MiB RAM idle; image 1.27 GB |
+
+**Findings**
+
+- **F1** `OAAP_INSTANCE_NAMES` carries origins (`https://…`), not host
+  names; the first probe built `https://https://…`.
+- **F2** Node-RED's callback lies under `<httpAdminRoot>/auth/`; `/auth/`
+  belongs to the platform (runtime 2.4), so the editor lives at `/editor`.
+- **F3** `adminAuth.tokens` must resolve `{username, permissions}`; with it
+  the platform reaches the admin API without a person — the setup door
+  needs no second service.
+- **F4** HTTPS credentials of a project remote live only in Node-RED's
+  memory (none in `.git/config`); a restart forgets them → deploy key.
+- **F5** The image's own `HEALTHCHECK` requires `/data/settings.js` and
+  reports the container unhealthy otherwise → the package replaces it.
+- **F6** `editorTheme.palette.editable` is deprecated; use
+  `externalModules.palette.allowInstall`.
+- **F7** A `storage[].service` in a one-service app is skipped with a
+  warning; leave it out.
+- **Not measured:** the sign-in of a real person and the `groups` claim
+  deciding editor or reader, and the dashboard socket through the gateway
+  → scenario R38 for Jörg.
+
+Left on `oaap-test` for R38: instance `inv1-inv1-nr`; in `ws375-git` the
+user `nrprobe` with the private repository `nr-probe`.
+
+## Non-goals
+
+- n8n or another flow engine as a core component.
+- A flow engine of our own.
+- Node-RED as the place where business data is owned (the twin and the
+  apps stay owners).
+
+## Deutsche Zusammenfassung
+
+**Worum es geht:** Node-RED wird ein Paket `node-red`, das die Plattform
+kennt wie Forgejo und BookStack. Anmeldung über den Realm des Mandanten,
+eine kleine Gruppe je Instanz bearbeitet, alle anderen lesen oder sehen nur
+das Dashboard. Mehrere Instanzen je Mandant, je Zweck.
+
+**Entschieden (D1–D8, von dir einzeln):** mehrere Instanzen; kleine
+Bearbeiter-Gruppe; geprüfte Knotenliste, je Instanz eine Positivliste oder
+für Test/Demo der Palette-Manager ausdrücklich an; Exec aus, Function an
+mit Warnung; Verbindungen nach außen frei bei offenem Abfluss (z. B.
+externer MQTT-Broker in beide Richtungen), die Instanzseite zeigt die
+Ziele; Projects + Forgejo-Repo je Instanz, Produktion bekommt einen
+freigegebenen Commit; Dashboard 2.0 mit Rollen, je Instanz auch öffentlich
+schaltbar; Plattformtüren über Schlüssel aus dem Manifest, fremde Zugänge
+über Kopplung oder den verschlüsselten Zugangsspeicher.
+
+**Lizenz:** Node-RED und Dashboard 2.0 sind beide Apache-2.0. Die Bedingung
+aus I-74 ist erfüllt.
+
+**Stufe 0 gemessen auf oaap-test (Probe `inv1-inv1-nr` im Mandanten inv1):**
+Realm-Client angelegt, der Realm nimmt die Rücksprungadresse an und zeigt
+das Anmeldeformular; ein Flow liest den Zwilling (fünf Artikel) und eröffnet
+einen Vorgang (V-2026-0004); Node-RED committet und pusht sein Projekt nach
+Forgejo; Exec fehlt, die Palette kann nichts installieren; eine
+Dashboard-Seite läuft. 77 MiB Speicher im Leerlauf.
+
+**Befunde:** Instanznamen kommen mit `https://`; der Editor muss unter
+`/editor` liegen, weil `/auth/` der Plattform gehört; ein Maschinen-Token
+öffnet die Admin-API für die Plattform (Einrichtungstür ohne Zusatzdienst);
+Git-Zugangsdaten hält Node-RED nur im Speicher → in Stufe 3 ein
+Deploy-Schlüssel je Repo; die eingebaute Gesundheitsprüfung des Abbilds
+muss das Paket ersetzen.
+
+**Offen für dich (R38):** Anmeldung als echte Person, Gruppe entscheidet
+Bearbeiten oder Lesen, Dashboard live über das Gateway.
+
+**Stufen:** 1 Paket, 2 Plattform-Knoten `@oaap/node-red-*`, 3 Test →
+Produktion, 4 Dashboards öffentlich und Zielliste.
