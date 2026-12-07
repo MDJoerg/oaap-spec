@@ -7,7 +7,9 @@
   portal 0.3.66 -- on oaap-test through the edge; findings F4–F6. Not pushed,
   not rolled out. **Stage 2, first part (platform keys) built and measured
   2026-12-05 (§13)**: reference 0.1.459, identity 0.6.28, portal 0.3.90 --
-  only on oaap-test; the fleet pairing (`fleet-node`) still open.
+  only on oaap-test. **Stage 2, second part (`fleet-node`) built
+  2026-12-07 (§14)**: reference 0.1.486, tests; the coupling across nodes
+  and tenants still open.
 - **Date:** 2026-11-26
 - **Authors:** Jörg (the need, I-76: couplings — destinations, Node-RED, SAP,
   AI gateways in a cascade, across tenants and nodes — "angenehm aber sicher",
@@ -456,6 +458,40 @@ trusted). **Still open in stage 2:** `fleet-node` tickets (the pairing of
 RFC-0085 A3 in this form, which needs a second node on the new version)
 and the coupling across nodes and tenants.
 
+## 14. Stage 2, second part: the fleet pairing as `fleet-node` (2026-12-07)
+
+**Built** (reference 0.1.486, `fleet_pair.py`):
+
+- The hub hands a node code over as **`OAAP-COUPLE1.<base64url(json)>`** of
+  kind `fleet-node` (`oaap fleet pair code`, the page „Flotte“). Its content
+  is the node code of RFC-0085 A3 itself (type, hub, entry, node, nonce,
+  expires, pin `fp`) plus `kind`, `redeem` (`https://<entry>/fleet/pair/claim`),
+  `until` and `issuer` -- all under the code's HMAC, so a ticket whose
+  redemption address is rewritten is refused.
+- The pairing keeps its own secret model: the code is signed by the hub with
+  the secret it shares with the entry, and the entry spends the nonce once.
+  That is RFC-0085's answer to D2 already (nothing in the code is a key; the
+  key is born at the entry's claim), so `fleet-node` takes the form, not
+  identity's ticket store.
+- **Older nodes:** a node reads `OAAP-COUPLE1` from 0.1.486 on; for an older
+  one the hub writes `OAAP-PAIR1` with `--old-form` (`old_form` on the page's
+  job). The node passes the code on to the entry in `OAAP-PAIR1` form --
+  the same object, the same mac -- so an entry of an older version checks it
+  unchanged.
+- A coupling ticket of another kind (`platform-key`, `gate-access`,
+  `twin-share`) pasted where a node code belongs is refused with a sentence:
+  it is redeemed at its issuer, not by the fleet.
+- Tests: `test_fleet_pair` A2 (form, fields, line breaks, preview, the entry
+  checks both forms, rewritten `redeem` refused, other kinds refused) and D2/D11
+  end to end (hub writes `OAAP-COUPLE1`, node passes `OAAP-PAIR1`, `--old-form`).
+
+**Not built here:** the page „Kopplungen“ does not list fleet codes (they
+live in the hub's pairing file, not identity's); the coupling across nodes
+and tenants (a `platform-key` redeemed by the other side's connector) stays
+the open part of stage 2. **Not measured on a node:** pairing a real node
+with the new form -- each pairing re-keys a node's sender, so it is left to
+a scenario.
+
 ## Non-goals
 
 - A secret store for the receiver (where Node-RED or SAP keeps the key is
@@ -568,5 +604,16 @@ Mandanten mit Tor. Gemessen in ws375, durch den Edge:
 - Ein Prinzipal eines fremden Mandanten wird abgewiesen.
 - Kein Code steht in der Ablage oder im Protokoll.
 
-Noch offen in Stufe 2: die Kopplung von Flottenknoten (`fleet-node`), die
-einen zweiten Knoten auf neuem Stand braucht.
+**Stufe 2, zweiter Teil (07.12.2026, §14):** Die Zentrale gibt den Code
+für einen neuen Flottenknoten jetzt als Kopplung `OAAP-COUPLE1` der Art
+`fleet-node` aus. Die alte Form `OAAP-PAIR1` bleibt lesbar. Für Knoten
+vor 0.1.486 gibt es `--old-form`. Der Knoten reicht den Code in alter Form
+an den Eingang weiter, mit derselben Unterschrift. Deshalb prüft auch ein
+älterer Eingang ihn unverändert. Eine umgeschriebene Einlöseadresse bricht
+die Unterschrift. Eine Kopplung für einen Schlüssel wird an dieser Stelle
+mit einem Satz abgelehnt.
+
+Noch offen in Stufe 2 ist die Kopplung über Knoten und Mandanten hinweg.
+Auf einem echten Knoten ist die neue Form noch nicht gemessen, denn jede
+Kopplung richtet den Sender eines Knotens neu ein. Das übernimmt ein
+Szenario.

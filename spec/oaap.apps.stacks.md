@@ -1,8 +1,10 @@
 # oaap.apps.stacks — Guest Stacks: Found, Adopted, Exposed
 
 - **ID:** `oaap.apps.stacks`
-- **Version:** 0.6.1
-- **Maturity:** draft. 0.6.1 opens and closes that remote access from the page
+- **Version:** 0.6.2
+- **Maturity:** draft. 0.6.2 records RFC-0122 §12 line 10 as measured: a
+  database stack restored onto a node that never had it starts with its data
+  (§13, 2026-12-07). 0.6.1 opens and closes that remote access from the page
   `/stacks` too (oaap-reference 0.1.455, §12 point 9). 0.6 is RFC-0122 stage 5 in
   part (oaap-reference 0.1.452-0.1.454, §12): mode `hook`, a remote access into one
   network of a stack, the reading tool `gast_stacks`; templates are not built
@@ -466,7 +468,15 @@ the socket grant (only true, only with the profile, only confirmed, never
 a rehearsal, the `server_admin` door); the adapter (names of variables
 only, the order of the tokens on connect). Line 10 (a database stack
 restored onto a node that never had it starts with its data) is a
-measurement on a node, not a test. 0.4 (`test_guest_stacks_eye`): §10
+measurement on a node, not a test -- **measured 2026-12-07 (0.6.2):** the
+stack part of oaap-test's nightly archive (`gastdb`, Postgres with 5000
+rows, a bind path, the hook's dump) onto oaap-demo (0.1.484), which never
+had the stack: `oaap stacks restore` 2.7 s (volume 41 MB, path, definition,
+dump), the stack started from the restored definition under its own name
+in 7 s with its images pulled, 5000 of 5000 rows, the file of the path
+served, the dump beside it (`COPY public.t`). The archive carried only
+the stack's members (the full one is 3.9 GB, the node is on WLAN); the
+code path is the same. Everything removed afterwards. 0.4 (`test_guest_stacks_eye`): §10
 points 1–7 -- trouble and the finished job, the restart loop, the grace,
 the hold, the matter's text and its missing close for a retired stack,
 only adopted stacks read, the guest images' own block, the twin's kinds,
@@ -486,6 +496,13 @@ WireGuard refused with a foreign container, retire closes; the tool's
 roles (D13) and its read-only annotations.
 
 ## Deutsche Zusammenfassung
+
+**0.6.2:** Rücksicherung auf einer fremden Maschine gemessen. Der Stack
+`gastdb` aus der Nachtsicherung von oaap-test wurde auf oaap-demo
+zurückgeholt, das ihn nie hatte. Die Rücksicherung dauerte 2,7 s, der
+Start 7 s. Danach waren 5000 von 5000 Zeilen da, die Datei aus dem Pfad
+und der Dump lagen daneben. Danach wurde alles entfernt.
+
 
 **Was gebaut ist (oaap-reference 0.1.440/0.1.441, RFC-0122 Stufe 1).** Mit
 dem Profil `stacks` listet ein Knoten fremde Compose-Projekte. Eigene

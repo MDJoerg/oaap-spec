@@ -1,7 +1,7 @@
 # oaap.data.model — Type Registry for the Digital Twin
 
 - **ID:** `oaap.data.model`
-- **Version:** 0.5 (0.5: an object type may declare a **status** -- values, initial value, transitions with who may make each; additive only; §2.11, `oaap.data.twin` 0.15 §2.27, RFC-0120 D7, 2026-11-22; 0.4: 0.4: **types of a tenant made through the twin** -- an object type a tenant (an integration client with `models`) registers is named `t.<tenant label>.<key>` and carries `created_by`; attribute, relation and group keys stay node-wide and are reused when registered with the same meaning; §2.10, `oaap.data.twin` 0.13 §2.23, RFC-0120 D8/D9, 2026-11-22; 0.3: an attribute type may say **`"periodic": true`** and a **`"unit"`** -- values with a period, `oaap.data.twin` 0.12 §2.20; and **`"personal": true`** -- left out of exports, `oaap.data.twin` 0.11 §2.18; RFC-0120, 2026-11-22; 0.2: **semantic IDs** -- the optional `semantic_id` of a type, its three forms and the one setting for the domain of OAAP's own, §2.9, RFC-0085 amendment A2, 2026-11-14)
+- **Version:** 0.5.1 (0.5.1: the one additive change of a tenant's own type goes through the function `oaap_model.extend_tenant_type`, never a broad `UPDATE`; §4, oaap-reference 0.1.486, 2026-12-07; 0.5: an object type may declare a **status** -- values, initial value, transitions with who may make each; additive only; §2.11, `oaap.data.twin` 0.15 §2.27, RFC-0120 D7, 2026-11-22; 0.4: 0.4: **types of a tenant made through the twin** -- an object type a tenant (an integration client with `models`) registers is named `t.<tenant label>.<key>` and carries `created_by`; attribute, relation and group keys stay node-wide and are reused when registered with the same meaning; §2.10, `oaap.data.twin` 0.13 §2.23, RFC-0120 D8/D9, 2026-11-22; 0.3: an attribute type may say **`"periodic": true`** and a **`"unit"`** -- values with a period, `oaap.data.twin` 0.12 §2.20; and **`"personal": true`** -- left out of exports, `oaap.data.twin` 0.11 §2.18; RFC-0120, 2026-11-22; 0.2: **semantic IDs** -- the optional `semantic_id` of a type, its three forms and the one setting for the domain of OAAP's own, §2.9, RFC-0085 amendment A2, 2026-11-14)
 - **Maturity:** draft
 - **Based on:** RFC-0031 (data model & digital twin — Model is Schritt
   2 of the build order: Store, Model, Twin, reference apps, browser,
@@ -396,6 +396,19 @@ on an older reference version.
   `UPDATE`/`DELETE`; the additive/destructive version diff this section
   otherwise relies on is exclusively `appctl.py`'s own code path, run
   by a human on the host, not reachable from a tenant's own session.
+- **0.5.1:** the one change a tenant's session may make to an existing
+  row -- the additive extension of §2.10/§2.11 (a group type gains
+  attributes or relations, an object type a status value) -- goes through
+  the function `oaap_model.extend_tenant_type(tenant, key, definition)`,
+  which runs as its owner and on which only the tenants' twin roles hold
+  `EXECUTE` (not `PUBLIC`). It checks in the database what a broad grant
+  could not: the caller's login role is `twin_<tenant>` (or a superuser),
+  the row is of origin `tenant:<tenant>`, activated for that tenant, of
+  kind `object_types` or `group_types`; `key`, `on` and `created_by` stay,
+  `attributes` and `relations` only grow. Until 0.1.485 the twin issued a
+  plain `UPDATE` there, which the role does not hold, so the change failed
+  on every node (the tests ran as superuser); `test_twin_type_extend` now
+  logs in as the tenant's role.
 - Binding (§2.4) never infers a tenant or origin from anything but the
   caller's own identity (the instance being installed, or — for the
   CLI `register`/`alias` actions — the node operator); RFC-0031 §5's
@@ -545,6 +558,20 @@ darf), heißt er `t.<Mandantenkürzel>.<Name>` und trägt `created_by`. So werde
 einem Knoten nie aus Versehen ein Typ. Attribut-, Beziehungs- und Gruppenschlüssel bleiben
 knotenweit; gibt es sie schon mit derselben Bedeutung, werden sie wiederverwendet, sonst
 abgewiesen. Es gilt die Regel „nur hinzufügen“ (§2.5).
+
+## Deutsche Zusammenfassung (0.5.1 — ergänzende Typänderung)
+
+Ein Mandant darf eigene Typen über den Zwilling ergänzen: Eine Gruppe
+bekommt Attribute oder Beziehungen dazu, ein Objekttyp einen Statuswert.
+Seine Datenbankrolle durfte im gemeinsamen Typregister aber nur
+einfügen. Deshalb scheiterte jede solche Ergänzung, und die Tests
+merkten es nicht, weil sie als Superuser liefen. Jetzt geht die
+Ergänzung über eine enge Funktion. Sie prüft in der Datenbank:
+- richtige Rolle,
+- eigener Typ des Mandanten,
+- nur Zusatz, nichts entfernt oder umgehängt.
+
+Ein breites UPDATE-Recht gibt es weiterhin nicht.
 
 ## Deutsche Zusammenfassung (0.5 — Status am Objekttyp)
 
