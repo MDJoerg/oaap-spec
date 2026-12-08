@@ -6,7 +6,7 @@
   strict). **Stage 1 in part built 2026-12-06: attributes on relations
   (D6, §8) for RFC-0123 stage 1 (`oaap.data.twin` 0.24 §2.32, reference
   0.1.479, §14); concepts (D2) and the setting `semantics` (D1) not yet.
-  §8.1 relations with one target proposed 2026-12-08 (D10 open).** The facts in §1 were read the
+  §8.1 relations with one target proposed 2026-12-08, D10 decided the same day as recommended (not built).** The facts in §1 were read the
   same day in RFC-0031, RFC-0120, `oaap.data.model` 0.5, `oaap.data.twin`
   0.16, the twin's tables in reference 0.1.359 (`platform/appctl.py`),
   `program/aas-zuordnung-knotendaten.md` (14.11.) and the IDTA publications
@@ -374,7 +374,7 @@ relation_types:
   material does **not** use it for quantities: as in 02011, the quantity is on
   the node (§9).
 
-### 8.1 Relations with one target (proposed 2026-12-08, D10 open)
+### 8.1 Relations with one target (D10 decided 2026-12-08, not built)
 
 Found while measuring a game model in the twin (I-92 spike P4,
 `program/games/spikes/p4-ergebnis.md` B2): a group write compares relations
@@ -406,7 +406,7 @@ relation_types:
 - Until it is built, a "exactly one" link is kept as an attribute of type
   `ref` by the writer (the game engine does so).
 
-Belongs to stage 2 with the ontology (§12). **D10** (§13) is Jörg's.
+Belongs to stage 2 with the ontology (§12). **D10** (§13) decided by Jörg 2026-12-08 as recommended.
 
 ## 9. IDTA templates as artefacts, and where an entity lives (D7, D8)
 
@@ -478,7 +478,7 @@ semantic ID of what changed, so a subscriber can filter by meaning.
 |---|---|---|
 | **0** | Read AAS Part 1 and Part 3a for the element kinds and IEC 61360 fields; clear the licences of IEC CDD and ECLASS for a catalogue; count attribute types without semantic ID on the fleet; load one hand-written export into BaSyx; measure `jsonb` writes and reads of a `list` of 500 `struct`s and a path query on 11 111 nodes. | this RFC's §1.4 answered |
 | **1** | Attributes on relations (D6); platform and tenant concepts (D2) with `is_case_of`; the tenant setting `semantics` (D1 §4.5). **RFC-0123 stage 1 needs this stage.** | a responsibility with a role written and read; concepts through portal, `/twin/v1` and MCP; `require` refuses, `suggest` does not |
-| **2** | Structured values (D3), several instances (D4), the default group (D5); the ontology (D1 §4.2); relations with one target (§8.1, if D10 is taken). | a BOM with nested positions; two BOM views on one article; the ontology answers what a type can/must carry; a van moved eight times has one current place and eight history rows |
+| **2** | Structured values (D3), several instances (D4), the default group (D5); the ontology (D1 §4.2); relations with one target (§8.1, D10). | a BOM with nested positions; two BOM views on one article; the ontology answers what a type can/must carry; a van moved eight times has one current place and eight history rows |
 | **2b** | The catalogue (D2), drafts with suggestions (D1 §4.3), enriching in the tenant (D1 §4.4). | a draft without IDs gets suggestions for every attribute; a tenant mapping shows in the AAS read |
 | **3** | `model:idta-02011` and `model:idta-02006` (D7, D8); one object read out as AAS JSON (D9) and opened in BaSyx. | BaSyx shows the shell and both submodels unchanged |
 | **4** | The template reader (D9 "in"). | 02011 read from its published JSON gives the same artefact as stage 3 |
@@ -497,7 +497,7 @@ semantic ID of what changed, so a subscriber can filter by meaning.
 | **D7** | How do IDTA templates enter? | **As `model:` artefacts** with the template's own IDs, first 02011 (with 02011-1) and 02006 (§9). | Built into the node; each app copies. |
 | **D8** | Where does a 02011 entity live? | **The AAS's own line:** self-managed = own object (the stock), co-managed = `struct` in the group (an article's positions); nesting by reference, never copy (§9). | Every position an object; every BOM a single value. |
 | **D9** | Which way in and out first? | **Out first**: one object as AAS JSON, opened in BaSyx; in: IDTA templates as artefacts; partner instances later (§10). | In first; the full repository API first. |
-| **D10** | *(open, proposed 2026-12-08)* A maximum number of targets on a relation type? | — recommended: **`max` on the relation type**, `max: 1` replaces the old target, `max: n` refuses beyond n; `min` in the ontology (§8.1). | The writer ends the old relation itself (two calls, not atomic); keep "exactly one" as a `ref` attribute for good. |
+| **D10** | A maximum number of targets on a relation type? *(decided by Jörg 2026-12-08)* | **`max` on the relation type**, `max: 1` replaces the old target, `max: n` refuses beyond n; `min` in the ontology (§8.1). | The writer ends the old relation itself (two calls, not atomic); keep "exactly one" as a `ref` attribute for good. |
 
 ## 14. Progress
 
@@ -591,7 +591,7 @@ gelesen. Nicht erklärte Schlüssel werden mit Namen abgewiesen. Noch offen
 sind die AAS-Ausgabe, Konzepte (D2) und die Einstellung `semantics` (D1).
 Befund: Die Kopie beim Partner (RFC-0145) übernimmt diese Werte noch nicht.
 
-**Nachtrag 08.12.2026: Beziehung mit genau einem Ziel (§8.1, D10 offen).**
+**Nachtrag 08.12.2026: Beziehung mit genau einem Ziel (§8.1, D10 entschieden).**
 Beim Spike P4 der KI Business Games (I-92) „stand“ der Transporter nach acht
 Runden an zwei Orten: Ein neues Ziel einer Beziehung kommt dazu, das alte
 endet nicht. Vorschlag: Ein Beziehungstyp kann `max` angeben. Mit `max: 1`
@@ -599,4 +599,4 @@ beendet ein neues Ziel das alte in derselben Transaktion (die Historie behält
 beide). Mit `max: n` wird ein Schreiben über n hinaus abgewiesen. Ein Minimum
 („muss haben“) gehört in die Ontologie und wird nach der Strenge des Mandanten
 geprüft. Das gehört zu Stufe 2. Bis dahin führt die Engine die Position als
-Attribut vom Typ `ref`. **Entscheidung D10 liegt bei Jörg.**
+Attribut vom Typ `ref`. **D10 hat Jörg am selben Tag wie empfohlen entschieden: `max` am Beziehungstyp. Gebaut ist es noch nicht.**
