@@ -14,7 +14,10 @@
   on `oaap-test` (§12.4), with finding F10; D11 decided 2026-12-08 as (a),
   a write grant with its group (reference 0.1.489), measured (§12.5), with
   finding F11; D12 decided 2026-12-08 as (a), the origin per instance
-  (reference 0.1.490), measured (§12.6).
+  (reference 0.1.490), measured (§12.6). Stage 3 planned 2026-12-08 (§13),
+  D13–D16 decided the same day, all as (a); D17 (SSH only inside) after
+  F12; stage 3 built and measured on `oaap-test` (§13.5: reference 0.1.491,
+  `node-red` 0.3.0, `forgejo` 15.0.11+oaap.5).
 - **Date:** 2026-12-07
 - **Authors:** Jörg (the need, I-74: Node-RED „ähnlich BookStack und Forgejo
   als Kernlösung“, open source that stays open, „in unsere Welt“: SSO,
@@ -163,6 +166,8 @@ instance page; the editor never becomes public. The dashboard's socket
 | D8 | Platform doors via instance keys from the manifest; foreign access via coupling or Node-RED's encrypted credential store |
 | D9 | Twin types and event types are granted **per instance** by the tenant (manifest 0.28 `instance_rights`), not by the package's manifest (§12.1, decided 2026-12-07) |
 | D10 | MCP and AI only in a flow a signed-in person starts, with that person's rights; AI for flows without a person through a destination `ki` per instance; no machine rights (§12.2, decided 2026-12-07) |
+| D13–D16 | The platform makes the repository and the deploy keys; production gets the commit the test instance runs; nobody edits a released production instance; credentials stay per instance (§13.3, decided 2026-12-08) |
+| D17 | Git over SSH only inside, through an app link; no published SSH port; HTTPS with a token later as its own way (§13.5, decided 2026-12-08) |
 
 ## 10. Stages
 
@@ -419,6 +424,124 @@ portal says „App node-red (inv1-flows)“. Measured on `oaap-test`:
 | R5 | `inv1-sortiment`, `inv1-bestand` read `StockArticle` | 200, as before (`app:<id>`) |
 | R6/R7 | retire the probe, revoke the write | 200; revoked |
 
+## 13. Stage 3: flows in Forgejo, test → production (planned 2026-12-08)
+
+### 13.1 What is there
+
+- Promotion (RFC-0020, `promote_artifact`) installs the test instance's
+  **package** into production; the volume `/data` (flows, projects, the
+  encrypted credential store) stays where it is. Today a promoted
+  production Node-RED therefore starts with its own, empty flows.
+- Node-RED projects are on (`projects.enabled`, workflow `manual`):
+  persons commit in the editor; stage 0 pushed a project to Forgejo
+  (§11.1 M2), but HTTPS credentials live only in memory (F4).
+- The Forgejo connector (RFC-0121, store package `forgejo`) has a setup
+  door with one kind, `area` (an organization). It knows no repository and
+  no deploy key.
+- Node-RED encrypts `flows_cred.json` with `OAAP_NR_CREDENTIAL_SECRET`,
+  generated per instance: a credential file of the test instance cannot be
+  read by production, and should not be (test talks to test systems).
+
+### 13.2 The plan
+
+1. **The instance holds the key.** The setup plugin creates an SSH key
+   pair per instance in `/data/oaap/git/` on first start and shows the
+   public key through its door (`GET /oaap/setup?kind=git`). The private
+   key never leaves the volume.
+2. **A repository per instance pair** in the tenant's Forgejo, named
+   after the test instance, holding the Node-RED project. The test
+   instance's key is a **writing** deploy key, the production instance's
+   key a **reading** one.
+3. **Persons commit, the instance pushes.** Editors commit in the editor
+   as themselves (author = their realm name); the plugin pushes the
+   project with the instance's deploy key after each commit, so no person
+   needs a key of their own and nothing lives only in memory.
+4. **Production receives a commit.** A promotion (portal or `oaap app
+   promote`) carries the commit the test instance has deployed; after the
+   package is installed the platform asks production's setup door
+   (`kind: release`, `{commit}`) to fetch that commit with its reading key,
+   check it out and load the flows. Production records the commit
+   (`source.flows_commit`), and a rollback goes back to the previous one.
+5. **Production does not edit.** On a production instance that received
+   a release the editor reads for everyone (D2's edit group applies only
+   off production). Refined while building: a production instance without
+   a test partner stays editable, otherwise a tenant with one Node-RED
+   could never change a flow.
+6. **Credentials per instance.** Credentials are not carried. Flows take
+   addresses and secrets from environment values (`${OAAP_…}`) or from
+   each instance's own credential store; the instance page lists the
+   nodes whose credentials are empty after a release.
+
+### 13.3 Decisions (decided 2026-12-08: all four as (a))
+
+| | Question | Options (recommended first) |
+|---|---|---|
+| D13 | Who makes the repository and registers the deploy keys? | (a) the platform through the Forgejo setup door, new kind `repo` with deploy keys (store package `forgejo` +oaap.5); (b) a person in Forgejo by hand, the instance page shows the key to paste; (c) no Forgejo: the platform copies the flows from test to production itself |
+| D14 | What does production receive? | (a) the commit the test instance has **deployed** at the moment of promotion; (b) a tag a person sets in Forgejo („freigegeben-…“); (c) the newest commit on `main` |
+| D15 | Who may edit on production? | (a) nobody, the editor only reads; (b) the edit group, with a warning that the next release overwrites; (c) a separate emergency group |
+| D16 | Credentials on production? | (a) per instance, never carried; environment values and the instance's own store, list of empty ones on the instance page; (b) carried with a shared credential secret for the pair |
+
+### 13.4 Stage 3 steps after the decisions
+
+| # | Step | Measured on `oaap-test` by |
+|---|---|---|
+| 1 | key per instance, door `kind=git`; push after commit | a commit by `ev23-ta` arrives in Forgejo with the instance's key, author `ev23-ta` |
+| 2 | Forgejo door `repo` (D13 a) | repository with a writing and a reading deploy key; a second call changes nothing |
+| 3 | promotion carries the commit, door `release` | `inv1-flows-test` → `inv1-flows`: production runs exactly that commit; rollback runs the previous |
+| 4 | production reads only (D15) | `ev23-ta` sees the flows on production and cannot deploy |
+
+### 13.5 Built and measured (2026-12-08)
+
+**D17 (Jörg, 2026-12-08, after F12):** Git speaks SSH only inside: Forgejo
+accepts keys, the platform links each Node-RED instance with the Forgejo
+instance (RFC-0016), no SSH port is ever published — several instances on
+one node would otherwise mean open ports and confusion. A platform-supported
+way over HTTPS with a token, also for external parties into a tenant's
+Forgejo, is noted for later (I-91).
+
+What was built: reference 0.1.491 (`OAAP_INSTANCE_CHANNEL`, runtime 2.48;
+`oaap app flows connect|status|release`; the promotion carries the commit;
+the record keeps `flows`), `node-red` 0.3.0 (key per instance, setup kinds
+`git` and `release`, push after a commit, read only on a released
+production instance), `forgejo` 15.0.11+oaap.5 (setup kind `repo` with the
+deploy keys `oaap-writer`/`oaap-reader`, `OAAP_FORGEJO_INTERNAL_SSH`).
+
+**Findings**
+
+- **F12** Forgejo ran with SSH off on the platform; deploy keys work only
+  over SSH. The image starts `sshd` anyway; Forgejo accepts keys only with
+  `DISABLE_SSH=false` → D17.
+- **F13** Creating a repository in an organisation needs the scope
+  `write:organization`; the connector lacked it (403) → added in +oaap.5.
+- **F14** A promotion demanded a higher package version, but flows change
+  far more often than the package. The same version now promotes the flows
+  only: nothing installs, there is no envelope to weigh, production gets
+  the commit.
+- **F15** "Deployed = committed" compared the flow file with the commit,
+  not with what Node-RED runs. The door now compares the running flows
+  (admin API with the process's own token) with the committed file; a
+  test instance that runs anything else, or does not say, is not
+  promotable.
+
+**Measured on `oaap-test`** (tenant `inv1`; `inv1-git` Forgejo +oaap.5,
+`inv1-halle-test` → `inv1-halle`, Node-RED 0.3.0; the editor's commit was
+made in the container as `ev23-ta`, as the editor makes it):
+
+| # | What | Result |
+|---|---|---|
+| S1 | Forgejo with internal SSH | `DISABLE_SSH = false` in `app.ini`, port 22 only in the container, nothing published (`docker port` empty) |
+| S2 | key of the instance | `id_ed25519` 0600 in `/data/oaap/git`, the door shows only the public half |
+| S3 | `oaap app flows connect inv1-halle-test --forgejo inv1-git` | link network `oaap-link-inv1-git-inv1-halle-test`; repository `inv1/halle` (private) with `oaap-writer`; the instance pushed its commit within 15 s; author `ev23-ta` in Forgejo |
+| S4 | promotion of a directory install | refused (same bytes only from a package or a Git commit) — reinstalled from a zip, `flows` kept |
+| S5 | promotion → new `inv1-halle` | package installed, `oaap-reader` (read only) added, address given, commit `8815569` loaded via reload (audit user `oaap-platform`); the flow answers „Stand eins“; status: the editor reads only |
+| S6 | second commit, same package version | flows only (F14): production „Stand zwei“, nothing installed |
+| S7 | `oaap app flows release inv1-halle --previous` | back to „Stand eins“, the record names the commit before |
+| S8 | a commit Node-RED does not run | status „runs OTHER flows than this commit“, the promotion refuses with that sentence, production unchanged; after a restart it promotes („Stand drei“) |
+| S9 | the test instance reinstalled | the link holds, the next commit was pushed |
+
+Not yet measured with a person: signing in to the production editor
+(read only for the edit group) and a commit from the editor itself → R40.
+
 ## Non-goals
 
 - n8n or another flow engine as a core component.
@@ -507,3 +630,7 @@ D12 am 08.12. entschieden (a) und gebaut (0.1.490): Node-RED schreibt als
 `app:node-red:<instanz>`, alle anderen Apps wie bisher. Gemessen: eigenes
 Objekt mit eigener Herkunft, das Portal nennt die Instanz, Sortiment und
 Bestand lesen unverändert.
+
+Stufe 3 geplant (08.12., §13): Heute nimmt eine Promotion nur das Paket mit, die Flows bleiben in der Testinstanz. Plan: Jede Instanz hat einen eigenen SSH-Schlüssel; ein Forgejo-Repository je Paar Test/Produktion, Test schreibt, Produktion liest; Personen committen im Editor, die Instanz pusht; die Promotion bringt den freigegebenen Commit nach Produktion, Zurück geht auf den vorigen; Produktion bearbeitet niemand; Zugangsdaten bleiben je Instanz. Jörg entschied am selben Tag D13–D16 jeweils (a): Die Plattform legt Repository und Deploy-Schlüssel über die Forgejo-Tür an; Produktion bekommt den in Test deployten Commit; in Produktion bearbeitet niemand; Zugangsdaten bleiben je Instanz.
+
+Stufe 3 gebaut und gemessen (08.12., §13.5). Nach Befund F12 (Forgejo hatte SSH aus, Deploy-Schlüssel gehen nur über SSH) entschied Jörg D17: SSH nur intern über einen App-Link, nie ein offener SSH-Port; HTTPS mit Token später als eigener Weg, auch für Externe (I-91). Gebaut: Plattform 0.1.491 (`oaap app flows connect|status|release`, Promotion nimmt den Commit mit, `OAAP_INSTANCE_CHANNEL`), Node-RED 0.3.0, Forgejo 15.0.11+oaap.5 (Art `repo`). Weitere Befunde: F13 dem Konnektor fehlte `write:organization`; F14 eine Promotion verlangte eine höhere Paketversion – jetzt geht bei gleicher Version nur der Flow-Stand; F15 die Prüfung „deployt = committet“ verglich nur die Datei – jetzt vergleicht sie, was Node-RED wirklich laufen hat. Auf oaap-test: Repository und Schlüssel angelegt, Push nach dem Commit, Promotion in eine neue Produktion mit genau dem Commit, zweite Promotion nur Flows, zurück auf den vorigen, ein nicht laufender Commit wird abgewiesen. Offen mit Person: R40.
