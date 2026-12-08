@@ -1,6 +1,8 @@
 # RFC-0148: A Movable Origin — Forge Addresses with a Fallback
 
-- **Status:** Draft (2026-12-08) — D1–D6 open (§8). Nothing built.
+- **Status:** **Accepted (2026-12-08)** — D1–D5 decided as recommended, D6
+  (target and name) stays open and is not needed for stages 0–2 (§8).
+  Nothing built yet.
 - **Date:** 2026-12-08
 - **Authors:** Jörg (the need, 2026-12-08: „ich würde gern in der nächsten
   Zeit unsere Git Repos aus MDJoerg verlegen … eventuell eine eigene
@@ -229,7 +231,12 @@ Jörg asked for.
   the node learned it from code it already runs; signed tags are a later
   question (D5).
 
-## 8. Decisions (open)
+## 8. Decisions (decided 2026-12-08, Jörg: „Ja, wie empfohlen“)
+
+D1–D5 are decided as recommended, each as option (a). D6 stays open: it is
+the target of the move, decided when stage 3 comes. The one-sentence
+amendment of `oaap.core.updates` §2.2 (D2) is written with stage 1.
+
 
 - **D1 — Where the origin set lives.** (a) a file shipped with the platform,
   operator override in `.env`; (b) only in `.env`. *Recommended: (a)* — a
@@ -310,7 +317,7 @@ lesen (Store-Quellen, Instanzwerte, Rezepte, Store-Editor, Imager). 3 der
 Umzug selbst, sobald du das Ziel entschieden hast. **Stufen 1 und 2 können
 jetzt gebaut werden.** Sie sind die Vorbereitung, um die du gebeten hast.
 
-**Offene Entscheidungen D1–D6** (jeweils mit Empfehlung): D1 Liste als
+**Entscheidungen (08.12., Jörg: „Ja, wie empfohlen“):** D1–D5 wie empfohlen, D6 bleibt offen bis Stufe 3. Die Empfehlungen im Einzelnen: D1 Liste als
 mitgelieferte Datei mit Knoten-Override (empfohlen); D2 Update darf seinen
 Ursprung selbst umstellen, nur von einer früheren Adresse unserer Liste
 (empfohlen, kleine Änderung an `oaap.core.updates` §2.2); D3 automatisches
