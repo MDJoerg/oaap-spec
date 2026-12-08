@@ -17,7 +17,9 @@
   (reference 0.1.490), measured (§12.6). Stage 3 planned 2026-12-08 (§13),
   D13–D16 decided the same day, all as (a); D17 (SSH only inside) after
   F12; stage 3 built and measured on `oaap-test` (§13.5: reference 0.1.491,
-  `node-red` 0.3.0, `forgejo` 15.0.11+oaap.5).
+  `node-red` 0.3.0, `forgejo` 15.0.11+oaap.5). Stage 4: D18–D21 decided
+  2026-12-08 (§14.1), built and measured on `oaap-test` (§14.3: reference
+  0.1.492, manifest 0.29, `node-red` 0.4.0). All four stages are built.
 - **Date:** 2026-12-07
 - **Authors:** Jörg (the need, I-74: Node-RED „ähnlich BookStack und Forgejo
   als Kernlösung“, open source that stays open, „in unsere Welt“: SSO,
@@ -168,6 +170,7 @@ instance page; the editor never becomes public. The dashboard's socket
 | D10 | MCP and AI only in a flow a signed-in person starts, with that person's rights; AI for flows without a person through a destination `ki` per instance; no machine rights (§12.2, decided 2026-12-07) |
 | D13–D16 | The platform makes the repository and the deploy keys; production gets the commit the test instance runs; nobody edits a released production instance; credentials stay per instance (§13.3, decided 2026-12-08) |
 | D17 | Git over SSH only inside, through an app link; no published SSH port; HTTPS with a token later as its own way (§13.5, decided 2026-12-08) |
+| D18–D21 | A public dashboard is the whole dashboard of an instance; its inputs stay usable; the tenant admin (portal, with a tick) or the operator opens it; targets show scheme, host and port only (§14.1, decided 2026-12-08) |
 
 ## 10. Stages
 
@@ -542,6 +545,67 @@ made in the container as `ev23-ta`, as the editor makes it):
 Not yet measured with a person: signing in to the production editor
 (read only for the edit group) and a commit from the editor itself → R40.
 
+## 14. Stage 4: dashboards without login, outward targets (2026-12-08)
+
+### 14.1 Decisions (decided 2026-12-08)
+
+Checked on the running Node-RED before planning: Dashboard 2.0 sends every
+viewer, on connecting, the whole UI (`ui-config` with all pages, groups and
+widgets) and every widget message to every connection (`ui_base.js`); there
+is one base per instance. A single page cannot be made public safely, and a
+visitor's button press reaches the flows.
+
+| | Decision | Options |
+|---|---|---|
+| D18 | **The whole dashboard** of an instance is opened; a hall display gets an instance of its own (D1) | (a) whole dashboard ✔ · (b) only a page a flow builds itself |
+| D19 | **Inputs stay usable** on a public dashboard — anyone with the address can trigger flows through its widgets | (a) view only · (b) inputs allowed ✔ |
+| D20 | **The tenant admin** of the instance (portal, a tick as second confirmation) **or the operator** (`--confirm-public`) opens it; logged; never in a rehearsal | (a) both ✔ · (b) operator only |
+| D21 | **Targets**: scheme, host and port only, from the running flows; a target set at runtime by its node type | (a) ✔ · (b) the whole URL without credentials |
+
+### 14.2 What was built
+
+- **Manifest 0.29** `routes[].may_be_public` (runtime 2.50): not on `/`, not
+  on a public route, without effect in a socket app. The record keeps the
+  declaration (`public_optional`) and the decision (`public_opened`) apart;
+  `opened_paths_of()` is the one rule, `site_body` applies it. Rehearsal,
+  maintenance and „login on every route“ win. Braked like a declared public
+  route. `oaap app public <instance> [open|close <path>] [--confirm-public]`,
+  portal card „Ohne Anmeldung“ (tab *Zugang*), worker action `public`,
+  tenant log `instance.public-route`.
+- **Targets** (D5/D21): setup door kind `targets` (one item `flows`, not a
+  list read), `oaap app targets <instance>`, portal card „Ziele nach außen“
+  (tab *Netz*) with „Neu lesen“, refreshed after every flows release; the
+  node keeps scheme, host, port, node types and counts only.
+- **`node-red` 0.4.0**: `/dashboard` is `may_be_public`; `targets.js` reads
+  HTTP request, HTTP proxy, WebSocket client, MQTT broker, TCP (client
+  side), UDP out and nodes of allowed extra modules with host and port;
+  disabled nodes and tabs and the platform's own nodes do not count.
+
+### 14.3 Measured on `oaap-test` (2026-12-08)
+
+`inv1-flows` (production, raised 0.2.1 → 0.4.0, page `/dashboard/lage`) and
+`inv1-halle-test` (test, 0.4.0, no dashboard).
+
+| # | What | Result |
+|---|---|---|
+| P1 | open without the second confirmation | refused with the sentence |
+| P2 | `oaap app public inv1-flows open --confirm-public`, LAN port | `/dashboard/lage` 200, all seven assets 200, `socket.io` polling 200, WebSocket upgrade 101; `/editor/` and `/` 303 |
+| P3 | the same through the edge (`flows.inv1.oaap-test…duckdns.org`) | `/dashboard/lage` and `socket.io` 200, `/editor/` and `/` 303 |
+| P4 | three page loads at once | 24 × 200; the site brakes `/dashboard` at 300 per 60 s |
+| P5 | portal as `ev23-ta` (tenant_admin) | card shows the state; close, open without tick (refused in the portal), open with tick — each takes effect at once; log names `ev23-ta`/`tenant_admin` |
+| P6 | portal as `ev23-user` (user) | 403, the dashboard stays as it was |
+| P7 | update of an instance with an opened route (test instance, same zip) | still opened afterwards |
+| P8 | three untriggered nodes added (HTTP with user, password and token in the URL; MQTT over TLS; UDP without address) | `https api.example.org`, `mqtts broker.example.org:8883`, „set at runtime: udp out“; no user, password, path or query anywhere; portal card the same |
+| P9 | `oaap app targets inv1-git` (Forgejo) | „names no targets“; no card on its page |
+
+**Finding F16** The first portal page answered 500: in Jinja
+`i.targets.items` is the method `dict.items`, not the key. Renamed to
+`rows`; `test_public_route_portal.py` renders both cards since.
+
+Afterwards both instances are behind the login again and `inv1-flows` runs
+its original flows. Not measured with a person: a hall display on a real
+screen and a phone → R41.
+
 ## Non-goals
 
 - n8n or another flow engine as a core component.
@@ -634,3 +698,5 @@ Bestand lesen unverändert.
 Stufe 3 geplant (08.12., §13): Heute nimmt eine Promotion nur das Paket mit, die Flows bleiben in der Testinstanz. Plan: Jede Instanz hat einen eigenen SSH-Schlüssel; ein Forgejo-Repository je Paar Test/Produktion, Test schreibt, Produktion liest; Personen committen im Editor, die Instanz pusht; die Promotion bringt den freigegebenen Commit nach Produktion, Zurück geht auf den vorigen; Produktion bearbeitet niemand; Zugangsdaten bleiben je Instanz. Jörg entschied am selben Tag D13–D16 jeweils (a): Die Plattform legt Repository und Deploy-Schlüssel über die Forgejo-Tür an; Produktion bekommt den in Test deployten Commit; in Produktion bearbeitet niemand; Zugangsdaten bleiben je Instanz.
 
 Stufe 3 gebaut und gemessen (08.12., §13.5). Nach Befund F12 (Forgejo hatte SSH aus, Deploy-Schlüssel gehen nur über SSH) entschied Jörg D17: SSH nur intern über einen App-Link, nie ein offener SSH-Port; HTTPS mit Token später als eigener Weg, auch für Externe (I-91). Gebaut: Plattform 0.1.491 (`oaap app flows connect|status|release`, Promotion nimmt den Commit mit, `OAAP_INSTANCE_CHANNEL`), Node-RED 0.3.0, Forgejo 15.0.11+oaap.5 (Art `repo`). Weitere Befunde: F13 dem Konnektor fehlte `write:organization`; F14 eine Promotion verlangte eine höhere Paketversion – jetzt geht bei gleicher Version nur der Flow-Stand; F15 die Prüfung „deployt = committet“ verglich nur die Datei – jetzt vergleicht sie, was Node-RED wirklich laufen hat. Auf oaap-test: Repository und Schlüssel angelegt, Push nach dem Commit, Promotion in eine neue Produktion mit genau dem Commit, zweite Promotion nur Flows, zurück auf den vorigen, ein nicht laufender Commit wird abgewiesen. Offen mit Person: R40.
+
+Stufe 4 entschieden, gebaut und gemessen (08.12., §14). Vorher geprüft: Dashboard 2.0 schickt jedem Betrachter alle Seiten und alle Werte einer Instanz. Jörg entschied D18–D21: Geöffnet wird das ganze Dashboard einer Instanz, für eine Hallenanzeige also eine eigene Instanz; Eingaben bleiben möglich; öffnen dürfen der Mandanten-Admin im Portal mit Haken und der Betreiber; Ziele nur als Schema, Host und Port. Gebaut: Plattform 0.1.492 mit Manifest 0.29 (`may_be_public`), `oaap app public` und `oaap app targets`, zwei Portalkarten; Node-RED 0.4.0 mit der Einrichtungsart `targets`. Gemessen auf oaap-test mit `inv1-flows`: Dashboard und Socket ohne Anmeldung, auch über die Edge, Editor bleibt zu; Portal als Mandanten-Admin öffnet und schließt, ein Benutzer bekommt 403; Ziele ohne Benutzer, Passwort, Pfad und Query. Befund F16: Die erste Portalseite brach ab, weil Jinja `items` als Methode las. Alle vier Stufen sind gebaut. Offen mit Person: R38–R41.
