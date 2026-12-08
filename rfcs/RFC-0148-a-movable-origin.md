@@ -359,9 +359,7 @@ addresses measured:
   only as long as nobody creates a repository with the old name under
   `MDJoerg`.
 
-The probe repository stays in `oaap-platform` (deleting needs the scope
-`delete_repo`, not granted); **no repository named `oaap-umzug-probe` may be
-created under `MDJoerg` again**, or the redirect measured here breaks.
+Jörg deleted the probe repository afterwards (2026-12-08).
 
 `fjorigin` stays on `oaap-test` for the measurements of stage 1 (fallback
 and re-pointing need a mirror); the empty organisations `oaap`,
