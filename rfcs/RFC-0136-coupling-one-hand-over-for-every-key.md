@@ -156,6 +156,8 @@ records `coupling.issue`, `coupling.redeem`, `coupling.withdraw`,
 | `gate-access` | key limited to `oaap.gate:<tenant>/<gate>`, principal activated | 1 |
 | `platform-key` | an RFC-0027 key with its scope and label | 2 |
 | `fleet-node` | the node key of RFC-0085 A3 (today `OAAP-PAIR1` node code) | 2 |
+| `twin-share` | the key of a partner's share client, scoped `oaap.twin`, redeemed by the partner's platform only (RFC-0145) | 2 |
+| `twin-client` | the key of an integration client, scoped `oaap.twin`; the ticket names the twin's REST, OpenAPI and MCP (RFC-0147 §6, D8) | 2 |
 | `app-key` | a key for an app's own API, held by the platform | 3 |
 
 **Stage 3, the app door.** An app declares in its manifest

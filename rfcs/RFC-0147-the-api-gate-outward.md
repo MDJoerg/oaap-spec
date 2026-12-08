@@ -1,9 +1,9 @@
 # RFC-0147: The API Gate Outward — Offerings, Subscriptions, and the Twin First
 
 - **Status:** **Accepted (2026-12-08)** — D1–D8 decided as recommended (§9),
-  with Jörg's rule on paths (§9.1). Stage 0 measured on `oaap-test`, stage 1
-  built and measured there (§10: reference 0.1.495, `oaap.data.twin` 0.28,
-  `oaap.core.portal` 0.3.95).
+  with Jörg's rule on paths (§9.1). Stage 0 measured on `oaap-test`, stages 1
+  and 2 built and measured there (§10: reference 0.1.495 and 0.1.496,
+  `oaap.data.twin` 0.28 and 0.29, `oaap.core.portal` 0.3.95 and 0.3.96).
 - **Date:** 2026-12-08
 - **Authors:** Jörg (the need, I-88 of 2026-11-28 and its widening on
   2026-12-08: „die Hauptverwendung ist ein API Gateway nach außen und damit ein
@@ -298,6 +298,75 @@ green), `test_twin_clients` (the OpenAPI path set now has `/mcp`),
 `test_data_twin` has one red check that is red without this change too
 („the E1 key is minted only when the app actually talks to the twin“).
 
+### 10.3 Stage 2 (2026-12-08, reference 0.1.496 copied onto `oaap-test`)
+
+Built: five writing tools in `twin/v1_mcp.py` (`twin_upsert`, `twin_set_group`,
+`twin_add_period`, `twin_set_status`, `twin_batch`; a write runs through the
+door's own route as a nested request with a JSON body, an object named by key
+is resolved by the door's own `GET /objects/by-key/{key}` first), listed only
+for a client with a writable type; the instructions name tenant, read and
+written types. The limit per client (`client_usage.over_limit`, the UNLOGGED
+table `client_rate`, one row per client and minute, `before_request` for every
+`/twin/v1/*` call of a `client:`; `rate` in the client's record, default 120,
+appctl `twin_client_rate` and the host job `twin-client-rate`). The coupling
+kind `twin-client` in `coupling.py` (`client_ticket`), identity (issue with the
+rules of `twin-share`: a `client:`, scope `oaap.twin`, role `user`; the
+redemption answers `twin`, `openapi`, `mcp`; the browser page shows the key
+once with the three addresses) and the portal (*Integration*: „Koppeln“ with a
+window, „Schlüssel sofort zeigen“, the column „Grenze“; *Kopplungen*: „Client
+des Zwillings“).
+
+Measured from outside, over https at `ws375.oaap-test.oaap-demo.duckdns.org`
+(tenant ws375, „Messung 0.1.375“), with a throwaway modelling client
+`client:s2messung`, limit 4 a minute; the redemption code made on the
+measuring machine, identity got only its SHA-256; the key stayed in the
+measuring process (14/14):
+
+| # | What | Result |
+|---|---|---|
+| K1 | identity issues a `twin-client` ticket (issuer the tenant's `tenant_admin`) | 201 |
+| K2 | the browser link at the external name | a button, „REST und MCP“, no key |
+| K3 | redemption by POST of the code | 200: key, `twin`, `openapi`, `mcp` of the external name |
+| K4 | the same code again | 410 |
+| M1 | the client creates its type `t.ws375.Messpunkt` over REST | 201 |
+| W1 | `tools/list` | 14 tools -- after F2 |
+| W2 | `twin_upsert` by key | created |
+| W3 | `twin_set_group` by key (the 4th call of the minute) | written |
+| L1 | the 5th call (MCP) | 429, `Retry-After`, the sentence |
+| L2 | REST `GET /types` right after | 429 -- one budget |
+| W4 | after `Retry-After`: `twin_object` by key | the new value |
+| W5 | retire over REST | 200 |
+| N1 | usage | `mcp twin_upsert`, `mcp twin_set_group`, `mcp limit`; `limited` 2; the last refusal in words |
+| C1 | the client removed, then its key | refused |
+
+**Finding F2 (fixed, test 57):** the MCP face first took the written types
+from the record's `writes`. A modelling client (`models`, as `client:sascha`)
+writes the object types it created without naming them there, so it would
+have got no writing tool. The face now asks the door's own bindings
+(`client_bindings`), as every write route does.
+
+**Finding F3 (fixed):** `GET /twin/v1/mcp` answered 405 before asking who
+calls; `test_twin_partner_doors` holds that no route of `/twin/v1` answers
+without a key. It now answers 403 with a sentence first.
+
+**Note N1 (no change):** on `oaap-test` the `server_admin` `oaap-admin` holds
+no role `user`, so identity refuses it any key for a client (also „Schlüssel
+sofort zeigen“: no role one does not hold). The measurement issued as the
+tenant's `tenant_admin`, as the portal does.
+
+The limit costs one more short connection per call of a client; the MCP face
+one more for the bindings per MCP request. Fine at 120 a minute; a pool is a
+later step if a tenant needs more.
+
+Tests (Linux runner on `oaap-test`): `test_twin_v1_mcp` (57 checks: writing
+32-48, 57; limit 49-55; `write_for` 56), `test_coupling_keys` (the
+`twin-client` section: issue, refusals, browser page, redemption, ticket,
+portal „Koppeln“, *Kopplungen*, the page's column „Grenze“, the job, appctl),
+`test_key_pages` (the shown key is the second way, the coupling hands identity
+only the hashes), `test_twin_partner_doors`, and every `test_twin_*`,
+`test_coupling*`, `test_identity*`, `test_gates*` green; `test_data_twin` keeps
+its one old red check; `test_recipe_request` needs `oaap-docs` beside the tree.
+
 ## Deutsche Zusammenfassung
 
 Ein Mandant gibt heute vieles nach außen, aber jedes auf einem eigenen Weg:
@@ -355,3 +424,14 @@ Client und die Anzeige auf der Seite *Integration*. Befund F1: Ein
 Worker-Prozess behielt seine Zählung, bis ihn der nächste Aufruf erreichte.
 Behoben mit einem Thread, der alle zehn Sekunden schreibt. Offen ist der
 Test mit einem echten KI-Client (Szenario R42).
+
+**Stufe 2, ebenfalls am 08.12. gebaut und gemessen (§10.3):** Ein schreibender
+Client bekommt fünf schreibende Werkzeuge. Die Grenze je Client liegt
+standardmäßig bei 120 Aufrufen pro Minute, REST und MCP zusammen, darüber kommt
+429. Der Schlüssel wird mit der Kopplung `twin-client` übergeben. Gemessen über
+den externen Namen mit einem Wegwerf-Client in `ws375`, 14 von 14 Punkten.
+Zwei Befunde, beide behoben: Ein modellierender Client wie `sascha` hätte keine
+schreibenden Werkzeuge bekommen (F2). Und `GET /mcp` antwortete ohne Schlüssel
+mit 405 statt 403 (F3). Hinweis N1: Auf oaap-test hat `oaap-admin` nicht die
+Rolle `user` und darf deshalb keinem Client einen Schlüssel ausstellen. Das ist
+die bestehende Regel.
