@@ -13,7 +13,8 @@
   (§11.3); the portal card „Rechte je Instanz“ (reference 0.1.488) measured
   on `oaap-test` (§12.4), with finding F10; D11 decided 2026-12-08 as (a),
   a write grant with its group (reference 0.1.489), measured (§12.5), with
-  finding F11 and the open decision D12.
+  finding F11; D12 decided 2026-12-08 as (a), the origin per instance
+  (reference 0.1.490), measured (§12.6).
 - **Date:** 2026-12-07
 - **Authors:** Jörg (the need, I-74: Node-RED „ähnlich BookStack und Forgejo
   als Kernlösung“, open source that stays open, „in unsere Welt“: SSO,
@@ -395,12 +396,28 @@ grant stays one instance's. Measured on `oaap-test` against `inv1-flows`:
   every instance of a package. Two Node-RED instances in one tenant share
   their keys (`by-key`) and own each other's groups and objects -- the rights
   are per instance (D9), the data are not.
-- **D12 (open, for Jörg)** (a) **Recommended:** a package with
+- **D12 (decided 2026-12-08 by Jörg: (a), §12.6)** (a) **Recommended:** a package with
   `instance_rights` writes under the origin `app:<app-id>:<instance>`, every
   other app keeps `app:<app-id>` (nothing existing moves; node-red has no
   objects yet but the probe, retired); (b) the origin per instance for every
   app (a migration of existing keys and group owners); (c) leave it, one
   writing Node-RED per tenant.
+
+### 12.6 D12 built: the origin per instance (measured 2026-12-08)
+
+The twin names an instance of a package with `instance_rights` `twin`
+`app:<app-id>:<instance>` (`resolve_instance` → `instance_origin`,
+`oaap.data.twin` 0.27 §2.35, reference 0.1.490); the package's own group types
+stay its own (the definition's origin up to the instance's last `:`); the
+portal says „App node-red (inv1-flows)“. Measured on `oaap-test`:
+
+| # | What | Result |
+|---|---|---|
+| R2 | `inv1-flows` creates with the key of the probe of §12.5 (owner `app:node-red`) | a new object (201): the key of the old origin is not its own |
+| R3 | read back | owner and group origin `app:node-red:inv1-flows` |
+| R4 | the portal's object page | „App node-red (inv1-flows)“ |
+| R5 | `inv1-sortiment`, `inv1-bestand` read `StockArticle` | 200, as before (`app:<id>`) |
+| R6/R7 | retire the probe, revoke the write | 200; revoked |
 
 ## Non-goals
 
@@ -485,3 +502,8 @@ Artikel an, die Gruppen des Sortiments bleiben dessen (403). Befund F11: alle
 Instanzen eines Pakets schreiben als `app:node-red` und teilen sich ihre
 Daten. Offen D12: Herkunft je Instanz für Pakete mit Rechten je Instanz
 (empfohlen), für alle Apps, oder so lassen.
+
+D12 am 08.12. entschieden (a) und gebaut (0.1.490): Node-RED schreibt als
+`app:node-red:<instanz>`, alle anderen Apps wie bisher. Gemessen: eigenes
+Objekt mit eigener Herkunft, das Portal nennt die Instanz, Sortiment und
+Bestand lesen unverändert.
