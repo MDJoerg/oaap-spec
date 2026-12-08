@@ -1,0 +1,320 @@
+# RFC-0148: A Movable Origin — Forge Addresses with a Fallback
+
+- **Status:** Draft (2026-12-08) — D1–D6 open (§8). Nothing built.
+- **Date:** 2026-12-08
+- **Authors:** Jörg (the need, 2026-12-08: „ich würde gern in der nächsten
+  Zeit unsere Git Repos aus MDJoerg verlegen … eventuell eine eigene
+  Organisation auf GitHub … oder eine Domäne und wir hosten selbst“; „so dass
+  wir für die wenigen Installationen eine Zeit parallel fahren könnten oder
+  zumindest das erste Update mit alternativen URLs starten können“), Claude
+  (inventory, design)
+- **Depends on:** `oaap.core.updates` (§2.2 recorded platform source),
+  RFC-0012 §4 (shipped sources survive a move, B4), `oaap.data.store`
+  (source objects), `oaap.apps.runtime` (instance source records)
+- **Amends:** `oaap.core.updates` §2.2 (see D2)
+
+## Summary
+
+All our repositories live under one GitHub account, `MDJoerg`. Jörg wants to
+move them — to a GitHub organisation of their own or to a forge we host
+ourselves under our own domain; the target is not decided. Whatever the
+target, the nodes that run today must not strand: the platform update, the
+store lists and a few values stored in instances all carry a fixed
+`github.com/MDJoerg/…` address.
+
+This RFC makes the origin **movable before the move**. One shipped file
+names the **forges** that carry our repositories, in order; one function
+builds every address from it, for GitHub and for Forgejo. The platform
+update falls back to another forge when the recorded one does not answer
+and re-points itself when its origin moved. Store sources carry more than
+one URL. Values that a recipe wrote into an instance are moved by the same
+rule RFC-0012 §4 already uses for store sources: *what still equals what we
+shipped moves with us; what someone edited stays and is reported.*
+
+The release that ships this must reach every node **while the old address
+still works**. After that, the move itself is a content change: a new
+primary forge in the shipped file.
+
+## 1. Motivation
+
+- **The target is open, the preparation is not.** A GitHub organisation and
+  a self-hosted forge need different things (§5), but both need the same
+  ground: addresses taken from one place, a second address that is tried,
+  and a way for a node to learn that its origin moved.
+- **The update would strand first.** `oaap update` fetches `origin`, the
+  remote stored in the node's working copy at clone time. Changing a default
+  in the code reaches no existing node, because the code that would read the
+  new default only arrives through the old address.
+- **Few nodes, but not all in our hand.** Six nodes in the fleet, oaapx02
+  updated by Jörg, foreign installations possible later. A move that needs a
+  hand on every node is the move we want to avoid.
+- **RFC-0012 saw this coming** („the repository is expected to move once
+  more“) and solved it for store sources, with one URL each. This RFC extends
+  the same rule to everything else that carries our address.
+
+## 2. What exists today (verified in the code, 2026-12-08)
+
+| Place | What carries the address | What happens on a move today |
+|---|---|---|
+| `platform/update.sh` | `git fetch origin` in the working copy; `OAAP_PLATFORM_REPO` (default `github.com/MDJoerg/oaap-reference`) is read **only to clone** a node that has no working copy | node keeps fetching the old address; changing the default changes nothing |
+| `install.sh` | `OAAP_PLATFORM_REPO` default, written to `.env` | new installs only |
+| `appctl.py` `SHIPPED_SOURCES` | two store sources with id, one `url`, `url_prefix`, `origin` text | moved by `reconcile_shipped_sources()` at the next update — only if the old URL still answers for that update; no fallback |
+| Store lists (`oaap-apps/oaap-store.json`, `oaap-store/oaap-store.json`) | `package.git`, `links[].url`, `publisher` | content; entries point at the old place until edited |
+| Instance source records | `{kind: git, url, path, ref}` per instance | a redeploy of a store-installed instance resolves again through the store; an instance installed by `oaap app install <url>` keeps its URL |
+| Recipes (`platform/recipes/hilfe-assistent.json`, `oaap-docs/szenarien/…`) | `codeload.github.com/MDJoerg/oaap-docs` as the target of the help instance's destination `docs-origin` | stored target stays; the help library stops refreshing |
+| App settings (`help` `HELP_WEB_TEMPLATE`, `studio` contract link) | defaults and examples in `oaap-app.yaml` | default changes with the package; a value already stored in an instance does not |
+| `store-editor` (`checker.py`, `editor.py`) | knows only GitHub address forms (`raw.githubusercontent.com`, `api.github.com/repos/…/contents`) | cannot check or edit entries on a Forgejo |
+| `oaap-imager` (`build-image.sh`, `install-oaap.sh`, example env) | clone URL, store source | new media only |
+| Root `.gitmodules`, `oaap-docs/tools/check-docs.py`, `recherche` user agent, Markdown links | fixed addresses | development side; no node depends on them |
+
+Container images are not affected: we build on the node; no image of ours is
+pulled from `ghcr.io`.
+
+## 3. Terms
+
+- **Forge** — a place that hosts our repositories: a `kind` (`github` or
+  `forgejo`), a `base` (`https://github.com/MDJoerg`,
+  `https://git.example.org/oaap`) and an `id`.
+- **Origin set** — the ordered list of forges for this platform version.
+  Exactly one has the role `primary`; others are `mirror` (carries the same
+  repositories now) or `previous` (carried them before; may still answer).
+- **Move** — a release whose origin set has a new `primary`. The old primary
+  becomes `previous`.
+
+## 4. Proposal
+
+### 4.1 One place for the address
+
+The platform ships `platform/origin.json`:
+
+```json
+{
+  "format": "oaap.origin/0.1",
+  "forges": [
+    {"id": "gh-mdjoerg", "kind": "github",  "base": "https://github.com/MDJoerg", "role": "primary"},
+    {"id": "fj-oaap",    "kind": "forgejo", "base": "https://git.example.org/oaap", "role": "mirror"}
+  ]
+}
+```
+
+One function builds every address from a forge, a repository name, a ref and
+a path:
+
+| What | `github` | `forgejo` |
+|---|---|---|
+| repository (clone) | `{base}/{repo}` | `{base}/{repo}` |
+| raw file | `https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}` | `{base}/{repo}/raw/branch/{ref}/{path}` |
+| archive | `https://codeload.github.com/{owner}/{repo}/tar.gz/{ref}` | `{base}/{repo}/archive/{ref}.tar.gz` |
+| browse | `{base}/{repo}/blob/{ref}/{path}` | `{base}/{repo}/src/branch/{ref}/{path}` |
+| file with token | `api.github.com/repos/{owner}/{repo}/contents/{path}?ref=` | `{base}/api/v1/repos/{owner}/{repo}/raw/{path}?ref=` |
+
+Every place in §2 that writes or reads one of our addresses takes it from
+here: `update.sh`, `install.sh`, `SHIPPED_SOURCES`, the recipes (a
+placeholder `{origin:oaap-docs:archive}` instead of a fixed URL), the
+store-editor, the imager. An operator may override the set on one node with
+`OAAP_ORIGIN=<path or inline list>` in `.env`; an override wins and is never
+moved by an update.
+
+### 4.2 The platform update: fallback and re-pointing
+
+- **Fallback.** `update.sh` fetches `origin` as today. If that fails, it
+  tries the other forges of the origin set in order, each as a remote named
+  `oaap-<forge id>`. A forge that answers is used for this run **only under
+  the rule that already holds**: fast-forward from the installed revision,
+  nothing else. The transcript says which forge delivered and why.
+- **Re-pointing.** After a successful run, a migration step compares the
+  `origin` URL with the origin set the *new* version ships:
+  - `origin` equals a forge marked `previous`, and the `primary` answers and
+    contains the installed revision → `git remote set-url origin <primary>`,
+    `OAAP_PLATFORM_REPO` follows, the transcript says so.
+  - `origin` is in no forge of the set → the operator chose it; left alone,
+    reported once per update.
+- **Why this does not break `oaap.core.updates` §2.2.** §2.2 forbids taking
+  a different source *as a parameter*. Here the recorded source itself, in
+  code delivered through it, announces where it moved; a source the operator
+  set stays untouched. §2.2 gets one sentence for this (D2).
+
+### 4.3 Store sources with more than one URL
+
+- A shipped source gets `urls` (ordered) instead of `url`; the first is the
+  one we mean, the others answer during a move. `url_prefix` gives way to the
+  origin set.
+- On the node the entry keeps `url` (the one in use) and `shipped_urls`.
+  Reading a list tries `url`, then the other `shipped_urls`; a fallback is
+  noted on the store page for the source („gelesen von …“).
+- `reconcile_shipped_sources()` keeps its rule with one change: the stored
+  `url` counts as *ours* if it is in **any** `shipped_urls` this node has
+  seen, not only the last one. That closes the gap of a node that skipped a
+  release.
+- Trust is bound to the id, not to the URL (RFC-0012 §2) — a list read from a
+  mirror is still the platform list.
+
+### 4.4 Values stored in instances
+
+Each release may carry a short list of **moved defaults**:
+
+```json
+[{"package": "help", "destination": "docs-origin",
+  "was": "https://codeload.github.com/MDJoerg/oaap-docs", "now": "{origin:oaap-docs:archive}"},
+ {"package": "help", "key": "HELP_WEB_TEMPLATE",
+  "was": "https://github.com/MDJoerg/oaap-docs/blob/main/{path}", "now": "{origin:oaap-docs:browse}"}]
+```
+
+An entry names either a setting (`key`) or the target of a destination
+(`destination`). A migration step at update applies it to every instance of
+the package whose stored value **equals `was` exactly**; anything else is left alone and
+listed in the transcript. Instance source records `{kind: git, url}` follow
+the same rule for URLs that start with a `previous` forge's base and name
+one of our repositories.
+
+### 4.5 Store lists and `package.git`
+
+The lists are content: at the move their entries are rewritten to the new
+primary (one script, checked by `check-store.py`). During a parallel phase
+both forges carry the same repositories, so an old `package.git` keeps
+working until the list is updated. Links into `oaap-spec` follow the same
+script.
+
+### 4.6 Outside the node
+
+`.gitmodules`, `check-docs.py` (`OWN_LINK` built from the origin set), the
+`recherche` user agent and the Markdown links are changed at the move by the
+same script. They need no parallel phase.
+
+## 5. How a move then runs
+
+**A — GitHub organisation.** GitHub's „Transfer repository“ keeps the old
+addresses redirecting (git, raw, codeload) as long as no new repository with
+the old name is created under `MDJoerg`. Order: transfer → release with
+`primary` = organisation, `previous` = `MDJoerg` → nodes re-point at their
+next update → content script. The redirect carries nodes that are late; we
+do not rely on it beyond that.
+
+**B — own domain with Forgejo.** No redirect. Order: Forgejo pulls every
+repository as a **mirror** of GitHub → release with `primary` = GitHub,
+`mirror` = Forgejo (parallel phase; both answer) → once every node runs that
+release: release with `primary` = Forgejo, `previous` = GitHub, mirror
+direction reversed (Forgejo is now written to, GitHub pulls or stands
+still) → content script → GitHub repositories archived, reachable for a
+while → `previous` removed in a later release.
+
+**Gate in both cases.** The release that brings §4.2/§4.3 must run on every
+node before the old address may stop answering. The fleet overview of the
+central node shows the version per node; the move waits for „all nodes at or
+above X“. oaapx02 needs Jörg's update.
+
+## 6. Stages
+
+- **Stage 0 — measure** (§9): address forms and token access on a Forgejo
+  mirror (candidate: projects.joomp.de), GitHub redirects after a transfer
+  with a throwaway repository.
+- **Stage 1 — the platform:** `origin.json`, the address function,
+  fallback and re-pointing in `update.sh`, `install.sh` from the origin set.
+  Shipped with `MDJoerg` as the only forge — nothing changes visibly.
+- **Stage 2 — what nodes read:** store sources with `urls`, moved defaults
+  for instances, recipes with the placeholder, store-editor for both kinds,
+  imager.
+- **Stage 3 — the move itself**, when Jörg has decided the target: second
+  forge in the set, then §5.
+
+Stages 1 and 2 can be built and rolled out now; they are the preparation
+Jörg asked for.
+
+## 7. What this RFC does not do
+
+- It does not choose the target or the name (D6).
+- It does not move foreign repositories that our lists name (BDT, partner
+  apps); their owners move them.
+- It does not add signatures. A mirror is trusted like the primary because
+  the node learned it from code it already runs; signed tags are a later
+  question (D5).
+
+## 8. Decisions (open)
+
+- **D1 — Where the origin set lives.** (a) a file shipped with the platform,
+  operator override in `.env`; (b) only in `.env`. *Recommended: (a)* — a
+  move must reach nodes without a hand on each.
+- **D2 — May an update re-point its own origin?** (a) yes, only from a
+  `previous` forge of our set, operator choices untouched, `oaap.core.updates`
+  §2.2 amended by one sentence; (b) no, report only. *Recommended: (a)* —
+  otherwise every node needs a hand at the move.
+- **D3 — Automatic fallback when `origin` does not answer.** (a) yes,
+  fast-forward only, said in the transcript; (b) only with
+  `oaap update --from <forge id>`. *Recommended: (a).*
+- **D4 — Values stored in instances.** (a) rewrite where the value equals the
+  old default exactly, report the rest; (b) report only. *Recommended: (a)* —
+  same rule as RFC-0012 §4.
+- **D5 — Trust in a mirror.** (a) like the primary for now, signatures later;
+  (b) signed tags required before a mirror may deliver. *Recommended: (a)* —
+  the mirror is named by the code itself; (b) belongs to a release-signing
+  RFC of its own.
+- **D6 — Target and name.** GitHub organisation or own domain, and which
+  name. Jörg's; not needed for stages 0–2.
+
+## 9. Measurement
+
+- **Stage 0:** on a Forgejo, a pull mirror of `oaap-store`: clone, raw file,
+  archive and file-with-token by the forms of §4.1; a throwaway GitHub
+  repository transferred to a test organisation: `git fetch`, raw and
+  codeload on the old address after the transfer.
+- **Stage 1** on `oaap-test`: origin set with a second forge that does not
+  answer → update as today; first forge blocked (hosts entry) → update from
+  the mirror, transcript says so; `origin` set to a `previous` forge →
+  re-pointed; `origin` set by hand to a foreign URL → left alone, reported.
+- **Stage 2** on `oaap-test`: store list read from the second URL; help
+  instance with the old archive URL moved, one with an edited URL left alone.
+
+## Deutsche Zusammenfassung
+
+**Worum es geht.** Unsere Repos sollen aus `MDJoerg` umziehen, entweder in
+eine eigene GitHub-Organisation oder auf ein selbst gehostetes Forgejo unter
+eigener Domäne. Das Ziel steht noch nicht fest. Die laufenden Knoten dürfen
+dabei nicht hängen bleiben. Heute steht `github.com/MDJoerg/…` fest im
+Plattform-Update, in den Store-Quellen, in den Store-Listen und in ein paar
+Werten, die Rezepte in Instanzen geschrieben haben.
+
+**Was heute passieren würde** (im Code nachgesehen): `oaap update` holt von
+der Remote-Adresse, die beim Klonen in der Arbeitskopie gespeichert wurde
+(`origin`). Ein neuer Standardwert im Code kommt nie an, weil der neue Code
+nur über die alte Adresse kommt. Die Store-Quellen ziehen schon heute mit
+(RFC-0012 §4), aber nur mit einer URL und nur, solange die alte noch
+antwortet. Bei Hilfe-Assistent und Studio bleiben gespeicherte Adressen
+stehen. Der Store-Editor kennt nur die Adressformen von GitHub.
+
+**Der Vorschlag.**
+- **Eine Datei** `origin.json` in der Plattform nennt die Forges (GitHub oder
+  Forgejo) in Reihenfolge: eine Hauptadresse, dazu Spiegel oder frühere
+  Adressen. Eine Funktion baut daraus alle Adressen (Klonen, Rohdatei,
+  Archiv, Ansicht) für beide Arten.
+- **Das Update weicht aus:** Antwortet `origin` nicht, versucht es die
+  anderen Forges, nur als Vorspulen ab der installierten Version. Liegt
+  `origin` auf einer früheren Adresse unserer Liste, stellt das Update selbst
+  um. Hat jemand die Adresse von Hand gesetzt, bleibt sie und wird gemeldet.
+- **Store-Quellen bekommen mehrere URLs**, gelesen wird die erste, die
+  antwortet.
+- **Gespeicherte Werte in Instanzen** werden nur umgeschrieben, wenn sie noch
+  genau dem alten Standard entsprechen. Das ist dieselbe Regel wie bei den
+  Store-Quellen.
+
+**Ablauf beim Umzug.** *GitHub-Organisation:* übertragen (GitHub leitet die
+alten Adressen weiter), dann ein Release mit der neuen Hauptadresse.
+*Eigenes Forgejo:* zuerst spiegeln, dann ein Release mit beiden Adressen
+(Parallelbetrieb), dann ein Release mit Forgejo als Hauptadresse, zuletzt
+GitHub archivieren. **In beiden Fällen gilt:** Das Release mit diesem
+Mechanismus muss auf allen Knoten laufen, bevor die alte Adresse wegfällt.
+oaapx02 braucht dein Update.
+
+**Stufen.** 0 Messung (Forgejo-Spiegel, GitHub-Weiterleitung). 1 Plattform
+(`origin.json`, Ausweichen und Umstellen im Update). 2 alles, was Knoten
+lesen (Store-Quellen, Instanzwerte, Rezepte, Store-Editor, Imager). 3 der
+Umzug selbst, sobald du das Ziel entschieden hast. **Stufen 1 und 2 können
+jetzt gebaut werden.** Sie sind die Vorbereitung, um die du gebeten hast.
+
+**Offene Entscheidungen D1–D6** (jeweils mit Empfehlung): D1 Liste als
+mitgelieferte Datei mit Knoten-Override (empfohlen); D2 Update darf seinen
+Ursprung selbst umstellen, nur von einer früheren Adresse unserer Liste
+(empfohlen, kleine Änderung an `oaap.core.updates` §2.2); D3 automatisches
+Ausweichen (empfohlen); D4 Instanzwerte umschreiben, wenn sie genau dem
+alten Standard entsprechen (empfohlen); D5 Spiegel vorerst so vertrauen wie
+der Hauptadresse, Signaturen später (empfohlen); D6 Ziel und Name: deine
+Entscheidung, für Stufen 0–2 nicht nötig.
