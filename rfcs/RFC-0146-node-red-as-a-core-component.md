@@ -11,7 +11,9 @@
   rights per instance (manifest 0.28, reference 0.1.487) and the nodes
   `@oaap/node-red-platform` in `node-red` 0.2.1, measured on `oaap-test`
   (§11.3); the portal card „Rechte je Instanz“ (reference 0.1.488) measured
-  on `oaap-test` (§12.4), with finding F10 and the open decision D11.
+  on `oaap-test` (§12.4), with finding F10; D11 decided 2026-12-08 as (a),
+  a write grant with its group (reference 0.1.489), measured (§12.5), with
+  finding F11 and the open decision D12.
 - **Date:** 2026-12-07
 - **Authors:** Jörg (the need, I-74: Node-RED „ähnlich BookStack und Forgejo
   als Kernlösung“, open source that stays open, „in unsere Welt“: SSO,
@@ -359,7 +361,7 @@ and the real worker:
   (`POST /twin/v1/types` is for clients with `models`). Measured: 404
   „group type 'sortiment.article' is not active for this tenant“. Reading and
   refusing work; writing is a grant without effect today.
-- **D11 (open, for Jörg)** What a write grant gives a Node-RED instance.
+- **D11 (decided 2026-12-08 by Jörg: (a), §12.5)** What a write grant gives a Node-RED instance.
   (a) **Recommended:** the grant names the group as well (`write
   StockArticle sortiment.article`), the platform activates exactly that group
   type for the tenant and the instance writes it as a second writer beside the
@@ -368,6 +370,37 @@ and the real worker:
   creates objects with its own group and never touches the app's data;
   (c) a write grant only for the tenant's own types (`t.<tenant>.*`), an
   app's types stay read-only for flows.
+
+### 12.5 D11 built: a write grant names its group (measured 2026-12-08)
+
+`oaap app rights <i> grant write <type> --group <group type>` and the field
+*Gruppe* on the portal card (`oaap.apps.runtime` 0.2.96, `oaap.data.twin` 0.26
+§2.34, `oaap.core.portal` §2.31, reference 0.1.489). The group must attach to
+the type; it rides on the instance's write binding (`group_key`, the column a
+manifest's `contributes ... group` fills) and the twin accepts exactly that
+group type from this instance, only on a binding marked `(instance right)`.
+Not as recommended in §12.4: nothing is activated for the whole tenant -- the
+grant stays one instance's. Measured on `oaap-test` against `inv1-flows`:
+
+| # | What | Result |
+|---|---|---|
+| Q1 | portal: write `StockArticle` with group `sortiment.article` | „Recht vergeben.“; binding `contributes` with `group_key` |
+| Q2 | a group of another type (`bestand.node`) | „attaches to 'StockNode', not 'StockArticle'“ |
+| Q3 | create a `StockArticle` with that group, the instance key | 201, read back with the group, owner `app:node-red` |
+| Q4 | write `sortiment.article` on the Sortiment's own object | 403 „group … belongs to 'app:sortiment'“ -- the Sortiment's data stay its own |
+| Q5 | CLI: revoke only the group | the type stays writable, `group_key` empty, creating answers 404 again |
+| Q6/Q7 | retire the probe object, revoke the write from the portal | 200; binding gone |
+
+- **F11** The twin's origin of an instance is `app:<app-id>` (§2.32), the same for
+  every instance of a package. Two Node-RED instances in one tenant share
+  their keys (`by-key`) and own each other's groups and objects -- the rights
+  are per instance (D9), the data are not.
+- **D12 (open, for Jörg)** (a) **Recommended:** a package with
+  `instance_rights` writes under the origin `app:<app-id>:<instance>`, every
+  other app keeps `app:<app-id>` (nothing existing moves; node-red has no
+  objects yet but the probe, retired); (b) the origin per instance for every
+  app (a migration of existing keys and group owners); (c) leave it, one
+  writing Node-RED per tenant.
 
 ## Non-goals
 
@@ -445,3 +478,10 @@ Schreib-Vergabe auf einen Typ einer anderen App legt heute kein Objekt an,
 weil die Gruppe dieser App für Node-RED nicht freigegeben ist. Offene
 Entscheidung D11: Gruppe mitvergeben (empfohlen), eigene Gruppe je Instanz,
 oder Schreiben nur in eigenen Typen des Mandanten.
+
+D11 am 08.12. entschieden (a) und gebaut (0.1.489): `grant write StockArticle
+--group sortiment.article`, auch im Portal. Gemessen: Node-RED legt eigene
+Artikel an, die Gruppen des Sortiments bleiben dessen (403). Befund F11: alle
+Instanzen eines Pakets schreiben als `app:node-red` und teilen sich ihre
+Daten. Offen D12: Herkunft je Instanz für Pakete mit Rechten je Instanz
+(empfohlen), für alle Apps, oder so lassen.
