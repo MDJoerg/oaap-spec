@@ -1,0 +1,283 @@
+# RFC-0147: The API Gate Outward — Offerings, Subscriptions, and the Twin First
+
+- **Status:** **Draft (2026-12-08)** — D1–D8 open (§9). Nothing built.
+- **Date:** 2026-12-08
+- **Authors:** Jörg (the need, I-88 of 2026-11-28 and its widening on
+  2026-12-08: „die Hauptverwendung ist ein API Gateway nach außen und damit ein
+  Weg, wie man die Komplexität und Sicherheit nach außen kontrollieren kann.
+  Interne Nutzung ist dabei ein Beifang“; „eine einfache Lösung, die normale
+  Anwender verstehen und bedienen können“; MCP, event subscriptions,
+  monitoring and billing, MCP servers modelled on standard interfaces, UI from
+  annotated metadata and hosted artefacts for MCP Apps), Claude (design)
+- **Depends on:** `oaap.data.twin` (§2.17 clients and `/twin/v1`, §2.16/§2.28
+  the MCP source, §2.25 webhooks, §2.29 share clients), `oaap.ai.mcp-gateway`
+  (keys, views, usage, report), RFC-0136 (coupling), RFC-0127 (events as
+  CloudEvents), RFC-0135 (gates), RFC-0146 stage 4 (`may_be_public`, targets),
+  RFC-0107 (client templates), RFC-0027 (platform keys)
+- **Idea:** I-88 in `program/capability-ideas.md`
+
+## Summary
+
+A tenant offers things to the outside world: a REST interface, an MCP server,
+a stream of events, later screens. Today each of them has its own way out —
+the twin's door `/twin/v1` with a client key, the MCP gateway with its own
+keys, webhooks of a client, a gate with a gate access, a public route of
+Node-RED. Each works; together they are hard to oversee for a normal tenant
+administrator, and nothing says in one place *who outside may do what, and
+how much they did*.
+
+This RFC names that one place, the **API gate outward**, in three plain terms
+— an **offering** (what goes out), a **subscription** (who may use it, with one
+key, handed over by coupling) and **usage** (what they did, the base for
+limits and billing) — and builds it first for the **twin**: its REST door gets
+an **MCP face** at `/twin/v1/mcp` with the same key and exactly the same
+rights, calls are counted per client, and the portal shows the twin as an
+offering with its three faces REST, MCP and events.
+
+The twin comes first because it is already the most used interface (BDT,
+`bestand`, the games, partners after RFC-0145) and because everything around
+it exists: clients, OpenAPI per caller, webhooks, share clients, the external
+name. The MCP face is useful at once: a partner's agent, Jörg's own Claude, a
+team in a game reach the tenant's twin with one key and no gateway in between.
+
+## 1. Motivation
+
+- **Outward is the main use** (Jörg). Inside the platform the parts already
+  talk to each other; the gate matters where a partner, a customer system or
+  an agent outside comes in. That is where complexity and security must be
+  controlled.
+- **More than REST.** Partners come with agents (MCP), want to be told when
+  something happens (events), and will want screens (MCP Apps, UI from
+  metadata). An API gate that only knows REST is half a gate.
+- **Normal users.** The tenant administrator, not an integrator with a shell,
+  decides what goes out and sees what happened (the rule „Schnittstellen im
+  Portal“, 2026-11-25).
+- **Monitoring and billing return.** The MCP gateway counts calls per key
+  and has a report; `/twin/v1` counts nothing and limits nothing per client
+  (`oaap.data.twin` §2.18: „not in this version: limits per client“).
+
+## 2. Scope: what can be an offering (the catalog, point 1 of 2026-12-08)
+
+| Kind of offering | Faces | Exists today | In this RFC |
+|---|---|---|---|
+| **The twin** | REST `/twin/v1` (OpenAPI per caller), events (webhooks, CloudEvents), MCP | REST, events | **MCP face, usage, portal** (stages 1–3) |
+| **A gate** (RFC-0135) | REST for cases, OpenAPI from the field list | gate access, template, check | named; OpenAPI from the field list later |
+| **An app's own API** | REST (`apis:` in the manifest), MCP (`mcp:`) | MCP sources | named, later |
+| **A view of the MCP gateway** | MCP (proxy to tools of several servers, SAP included) | keys, views, usage, report | shown in the catalog (stage 3), nothing new |
+| **Node-RED HTTP services** | REST | `may_be_public`, targets | shown as public routes (stage 3) |
+| **A public route** | REST/web without sign-in | RFC-0146 stage 4 | shown as „ohne Anmeldung“ (stage 3) |
+| **An MCP server modelled on a standard interface** | MCP from OpenAPI or OData `$metadata` | — | later RFC; the twin's tools are its reference |
+| **Screens** | MCP App artefacts (`ui://`) hosted by the platform; UI from annotated metadata (I-89) | MCP Apps views in the gateway | later RFC |
+| **Foreign backends** (SAP at the customer, SaaS) | REST/MCP through the gate | destinations, WireGuard (RFC-0044) | later; targets only from a list |
+
+Internal use (a flow of the tenant calls an offering) is a side catch: the
+same subscription works inside.
+
+## 3. Terms
+
+- **Offering** (*Angebot*) — one thing that goes out, with a title, an owner
+  (the tenant), a source (twin, gate, app, gateway view, public route) and one
+  or more **faces** (REST, MCP, events, screens). The source decides the
+  rights; the offering never widens them.
+- **Subscription** (*Abo*) — a principal outside (a `client:` of the twin, a
+  gateway key, a gate access) with **one key** that works on every face of its
+  offering, handed over by **coupling** (RFC-0136), revocable, with an expiry.
+  A gate access and a twin client are subscriptions of their offering, not a
+  second mechanism.
+- **Usage** (*Nutzung*) — what a subscription did: counted calls per day,
+  face, operation and result class, never arguments or bodies. Limits and
+  billing read it.
+
+Rules that hold for every offering:
+
+1. **The partner never sees a backend's credentials.** The gate or the source
+   sets them.
+2. **Targets only from a list** — never an open proxy into the network.
+3. **Default deny.** An offering with no subscription reaches nobody; a public
+   route is the only offering without one, and it says so.
+4. **Not intended:** a policy language as in APIM, transforming payloads in
+   the gate (Node-RED or n8n behind it), monetisation logic inside the gate.
+
+## 4. Stage 1 for the twin: the MCP face `/twin/v1/mcp`
+
+**Where.** `POST /twin/v1/mcp` on the twin service — JSON-RPC over Streamable
+HTTP, JSON answers only, no session, like the platform source (§2.16). It is
+under `/twin/v1/*`, so the node's own address and the generated external
+sites already pass it with the same identity check (RFC-0127 D15): at the
+external name only a `client:`.
+
+**Who.** Exactly the callers of `/twin/v1` (`require_caller`): a `client:`
+(also a share client, RFC-0145), an `instance:` or `remote:` on the node. The
+tenant comes from the client's record, never from the request. A person's
+session is not a caller here; persons keep the platform source behind the MCP
+gateway (§2.16, §2.28).
+
+**Rights.** The REST rights, unchanged: the client's bound types (`consumes`
+read, `produces` write), a share client only in its subtree, writing only for
+a writing client. One function per operation serves both faces („one rule,
+two doors“, §2.15); a tool never reaches further than the route.
+
+**Reading tools (stage 1).**
+
+| Tool | REST it calls | Note |
+|---|---|---|
+| `twin_types` | `GET /twin/v1/types` | the caller's types with groups, attributes, relations |
+| `twin_list` | `GET /twin/v1/objects` | `type`, `where`, `fields`, `limit` (≤100), `cursor`, `at` |
+| `twin_object` | `GET /twin/v1/objects/{id}` and `…/by-key/{key}` | `id` or `key` |
+| `twin_graph` | `GET /twin/v1/objects/{id}/graph` | neighbourhood with depth |
+| `twin_paths` | `GET /twin/v1/paths` | paths between two objects |
+| `twin_periods` | `GET /twin/v1/objects/{id}/periods` | values with a period |
+| `twin_series` | `GET /twin/v1/series…/latest|range` | measurement series |
+| `twin_changes` | `GET /twin/v1/changes` | change feed after `since` |
+
+All `readOnlyHint: true`, descriptions fixed (D4) so an MCP gateway that
+registers the face pins them once.
+
+**Writing tools (stage 2, writing clients only; D5).** `twin_upsert`
+(by key), `twin_set_group`, `twin_add_period`, `twin_set_status`,
+`twin_batch` — the REST writes of §2.22–§2.27 with their checks and
+sentences. Retire stays REST only. A reading client sees no writing tools in
+`tools/list`.
+
+**Instructions** of the server name the tenant, the client's types and which
+tools write.
+
+**One key** (D3): the client's `oaap.twin` key works on REST, MCP and its
+webhooks. Revoking it ends all three.
+
+**Through the MCP gateway (optional, no change there).** An operator may
+register `/twin/v1/mcp` in a tenant's gateway as a server by hand with access
+`bearer` and a client key (procedure T): the gateway then adds views, effect
+classes, light, approvals and its own keys for several partners — the
+„proxy“ use. The platform source for persons (§2.16) stays as it is.
+
+## 5. Usage and limits for twin clients (stages 1–2)
+
+- **Counting (stage 1).** Per client and day: face (`rest`, `mcp`),
+  operation (route name or tool), result class (`2xx`, `4xx`, `429`, `5xx`)
+  and count — in the twin's store, kept 400 days (D6). No arguments, bodies,
+  object ids or addresses.
+- **Limit (stage 2).** Per client requests per minute, default 120, set per
+  client in the portal; above it `429` with a sentence and `Retry-After`
+  (D7). The MCP face and REST share the one budget.
+- **Seeing it (stage 1).** The portal's page for the client shows calls of
+  the last 30 days per face and the last refusal in words.
+- **Billing** is not built here: the counts are the base a later report
+  (as `/report/v1` of the MCP gateway) reads.
+
+## 6. Handover (stage 2)
+
+- Coupling kind **`twin-client`** (RFC-0136 §6): the portal makes the
+  client and a ticket; redeeming issues the key once. „Schlüssel sofort
+  zeigen“ stays possible (D8).
+- The client page gives **ready configuration**: the REST address with the
+  OpenAPI link and a `curl` line, and for MCP the entry for Claude Code,
+  Claude Desktop and VS Code — the key only as the variable `OAAP_TWIN_KEY`,
+  never its value (as RFC-0107).
+
+## 7. Stage 3: the page „Schnittstellen“ in the portal
+
+*Zugänge → Integration* becomes **Schnittstellen**: one list of the tenant's
+offerings with their faces, subscriptions, usage and state.
+
+- The twin with REST, MCP and events (subscriptions = clients, share clients).
+- The tenant's gates with their accesses (read, link to the gate page).
+- The MCP gateway's views that accept keys, with their keys (read, link to the
+  gateway's page).
+- Public routes (RFC-0146 stage 4) marked „ohne Anmeldung“.
+- The OpenAPI of the twin rendered as a readable page, served by the platform
+  itself (no CDN); „Ausprobieren“ in the browser is a later step.
+
+## 8. Stages
+
+| Stage | What | Measured by |
+|---|---|---|
+| 0 | Measure: an external MCP client (Claude Code with a header, an MCP inspector) at `oaap-test`'s external name with a twin client key; does the external site pass `/twin/v1/mcp`; JSON-only without session accepted | sentences in §10 |
+| 1 | MCP face with the reading tools; counting per client; portal shows usage and the MCP configuration | tests + oaap-test |
+| 2 | Writing tools for writing clients; limit per client; coupling `twin-client` | tests + oaap-test |
+| 3 | Page „Schnittstellen“: twin, gates, gateway views, public routes; OpenAPI as a page | oaap-test, R-scenario |
+
+Later RFCs (named, not planned here): event subscriptions for partners beyond
+the twin (broker, MQTT); MCP servers modelled on OpenAPI or OData
+`$metadata`; hosting MCP App artefacts and UI from annotated metadata (I-89);
+billing from usage; foreign backends through the gate.
+
+## 9. Decisions (open)
+
+- **D1 Words in the portal.** (a) „Schnittstellen“ (page), „Angebot“, „Abo“,
+  „Nutzung“; (b) the English words API, subscription, usage.
+  *Recommendation: (a).*
+- **D2 Where the twin's MCP face runs.** (a) in the twin at `/twin/v1/mcp`,
+  same door and key; (b) only through a tenant's MCP gateway (a gateway
+  instance becomes mandatory); (c) a generic OpenAPI→MCP converter in the
+  gateway now. *Recommendation: (a) — works without a gateway, rights stay in
+  one place; (b) remains possible on top; (c) follows with the twin's tools as
+  reference.*
+- **D3 One key for REST, MCP and events of a client.** (a) yes; (b) a key per
+  face. *Recommendation: (a).*
+- **D4 Tool descriptions.** (a) fixed, the types come from `twin_types`;
+  (b) generated per caller with the types in the schema.
+  *Recommendation: (a) — a gateway pins them, a change would lock the tools.*
+- **D5 Writing over MCP.** (a) stage 2: upsert, set group, add period, set
+  status, batch for writing clients; retire REST only; (b) reading only.
+  *Recommendation: (a).*
+- **D6 Counting.** (a) per day/client/face/operation/result class, 400 days,
+  no content; (b) one row per call as in the MCP gateway.
+  *Recommendation: (a) — enough for limits and billing, nothing personal.*
+- **D7 Limit per client.** (a) 120 per minute by default, changeable in the
+  portal, shared by REST and MCP; (b) no limit until billing exists.
+  *Recommendation: (a).*
+- **D8 Handover.** (a) coupling `twin-client` as the default, showing the key
+  at once stays; (b) showing the key only. *Recommendation: (a), as RFC-0136.*
+
+## 10. Measurement
+
+(empty until stage 0)
+
+## Deutsche Zusammenfassung
+
+Ein Mandant gibt heute vieles nach außen, aber jedes auf einem eigenen Weg:
+den Zwilling über `/twin/v1` mit einem Client-Schlüssel, das MCP-Gateway mit
+eigenen Schlüsseln, Webhooks, Tore mit Tor-Zugängen und öffentliche Routen von
+Node-RED. Jeder dieser Wege funktioniert. Es fehlt aber eine Stelle, an der
+der Mandanten-Admin sieht, **wer draußen was darf und wie viel er getan hat**.
+
+Dieser RFC nennt diese Stelle das **API-Tor nach außen** und arbeitet mit drei
+einfachen Begriffen:
+
+- **Angebot:** das, was hinausgeht.
+- **Abo:** wer es nutzen darf. Jedes Abo hat einen Schlüssel, übergeben per
+  Kopplung.
+- **Nutzung:** was das Abo getan hat. Das ist die Grundlage für Kontingente und
+  Abrechnung.
+
+Den Anfang macht der **Zwilling**:
+
+- **Stufe 1:** Neben der REST-Tür entsteht ein **MCP-Eingang**
+  `/twin/v1/mcp`. Er nutzt denselben Schlüssel und hat genau dieselben Rechte:
+  gebundene Typen, bei Partnern nur den freigegebenen Teilbaum, Schreiben nur
+  für schreibende Clients. Dazu kommen lesende Werkzeuge, das Zählen der
+  Aufrufe je Client und die Anzeige im Portal.
+- **Stufe 2:** schreibende Werkzeuge, eine Ratenbegrenzung je Client und die
+  Kopplungsart `twin-client`.
+- **Stufe 3:** eine Portalseite **„Schnittstellen“** mit allen Angeboten. Dazu
+  gehören Zwilling, Tore, die Sichten des MCP-Gateways und die öffentlichen
+  Routen.
+
+Der Umfang (§2) reicht weiter als ein übliches API-Gateway: MCP, Abos auf
+Ereignisse, MCP-Server auf Basis von OpenAPI oder OData, gehostete Artefakte
+für MCP Apps und Oberflächen aus annotierten Metadaten. Diese Punkte sind
+benannt und folgen in eigenen RFCs. Interne Nutzung ist Beifang.
+
+Offene Entscheidungen D1–D8 (§9) mit Empfehlung:
+
+- **D1:** deutsche Begriffe im Portal.
+- **D2:** Der MCP-Eingang läuft im Zwilling selbst. Ein Proxy über das
+  MCP-Gateway bleibt zusätzlich möglich.
+- **D3:** ein Schlüssel für REST, MCP und Ereignisse.
+- **D4:** feste Beschreibungen der Werkzeuge.
+- **D5:** Schreiben über MCP in Stufe 2, Stilllegen nur über REST.
+- **D6:** Zählen je Tag, Client, Eingang, Operation und Ergebnisklasse, ohne
+  Inhalte.
+- **D7:** standardmäßig 120 Aufrufe pro Minute, im Portal änderbar.
+- **D8:** Übergabe per Kopplung.
