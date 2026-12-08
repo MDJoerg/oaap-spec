@@ -2,7 +2,8 @@
 
 - **Status:** **Accepted (2026-12-08)** — D1–D5 decided as recommended, D6
   (target and name) stays open and is not needed for stages 0–2 (§8).
-  Nothing built yet.
+  Stage 0 measured on Forgejo (§9.1); the GitHub transfer redirect is still
+  to measure. Nothing built yet.
 - **Date:** 2026-12-08
 - **Authors:** Jörg (the need, 2026-12-08: „ich würde gern in der nächsten
   Zeit unsere Git Repos aus MDJoerg verlegen … eventuell eine eigene
@@ -105,10 +106,10 @@ a path:
 | What | `github` | `forgejo` |
 |---|---|---|
 | repository (clone) | `{base}/{repo}` | `{base}/{repo}` |
-| raw file | `https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}` | `{base}/{repo}/raw/branch/{ref}/{path}` |
-| archive | `https://codeload.github.com/{owner}/{repo}/tar.gz/{ref}` | `{base}/{repo}/archive/{ref}.tar.gz` |
+| raw file | `https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}` | `{base}/{repo}/raw/branch/{ref}/{path}` (a commit: `raw/commit/{sha}/…`) |
+| archive | `https://codeload.github.com/{owner}/{repo}/tar.gz/{ref}`, top folder `{repo}-{ref}/` | `{base}/{repo}/archive/{ref}.tar.gz`, top folder `{repo}/` |
 | browse | `{base}/{repo}/blob/{ref}/{path}` | `{base}/{repo}/src/branch/{ref}/{path}` |
-| file with token | `api.github.com/repos/{owner}/{repo}/contents/{path}?ref=` | `{base}/api/v1/repos/{owner}/{repo}/raw/{path}?ref=` |
+| file with token | `api.github.com/repos/{owner}/{repo}/contents/{path}?ref=` (`Accept: application/vnd.github.raw`) | `{host}/api/v1/repos/{owner}/{repo}/raw/{path}?ref=` (`Authorization: token …`) |
 
 Every place in §2 that writes or reads one of our addresses takes it from
 here: `update.sh`, `install.sh`, `SHIPPED_SOURCES`, the recipes (a
@@ -163,7 +164,11 @@ Each release may carry a short list of **moved defaults**:
 ```
 
 An entry names either a setting (`key`) or the target of a destination
-(`destination`). A migration step at update applies it to every instance of
+(`destination`). Some values only move as a pair: the help app splits its
+archive into the destination target (`https://codeload.github.com/MDJoerg/oaap-docs`)
+and `HELP_ARCHIVE_PATH` (`/tar.gz/refs/heads/main`); on Forgejo they become
+`{base}/oaap-docs` and `/archive/main.tar.gz` (§9.1, F3). Entries for one
+instance are applied together or not at all. A migration step at update applies it to every instance of
 the package whose stored value **equals `was` exactly**; anything else is left alone and
 listed in the transcript. Instance source records `{kind: git, url}` follow
 the same rule for URLs that start with a `previous` forge's base and name
@@ -271,6 +276,69 @@ amendment of `oaap.core.updates` §2.2 (D2) is written with stage 1.
 - **Stage 2** on `oaap-test`: store list read from the second URL; help
   instance with the old archive URL moved, one with an edited URL left alone.
 
+### 9.1 Stage 0 measured (2026-12-08)
+
+On `oaap-test` (0.1.494): a throwaway instance `fjorigin` of the store package
+`forgejo` 15.0.11+oaap.5 (channel test, reading without sign-in switched on
+as a public forge would have it), a measuring user `oaapmess` with a token
+(`OAAP_TEST_FJORIGIN_TOKEN` in `test/.env`), and a **pull mirror** of
+`github.com/MDJoerg/oaap-store` (interval 10 minutes). Measured through the
+instance's LAN port of the gateway (`:8166`) and against GitHub.
+
+| What | Result |
+|---|---|
+| Clone, `ls-remote`, with and without `.git` | ok; mirror head = GitHub head (`41268eb`) |
+| `raw/branch/main/oaap-store.json` | 200, valid list (8 apps); sub-path ok |
+| `raw/main/…` (short form) | 303 to `raw/branch/main/…` — use the full form |
+| `raw/commit/<sha>/…` | 200 |
+| `archive/main.tar.gz` | 200, top folder `oaap-store/` (GitHub: `oaap-store-main/`) |
+| `src/branch/main/…` | 200 (view); `blob/main/…` (GitHub form) 404 |
+| API raw, anonymous / with token / wrong token | 200 / 200 / **401** |
+| Push to the mirror | refused: „mirror repository is read-only“ (403) |
+| Old address after a transfer inside Forgejo (`mess` → `neu`) | raw 301 to the new place; git follows with a warning; a clone keeps the **old** URL as `origin` |
+| GitHub: raw, codeload, `github.com/…/archive/main.tar.gz`, API raw | 200 each; `codeload` without ref 404 |
+
+Findings:
+
+- **F1 — names beginning with `oaap` are caught by the gateway.** The
+  package routes `/oaap` (its setup door) and the gateway turns a route
+  path into the Caddy matcher `/oaap*`, a plain prefix. So `/oaap/oaap-store`
+  *and* `/oaap-project/oaap-store` end on the platform's admin sign-in; only
+  `/api/…` came through. On an OAAP-hosted forge no owner may begin with
+  `oaap` — unless the matcher gets a boundary (`/oaap` and `/oaap/*`). That is
+  a general bug of the route generator (`appctl.py`, matcher
+  `f" {r['path']}*"`: every app with a route `/x` also catches `/xyz`),
+  fixed in stage 1, and it bears on D6: an organisation
+  called `oaap` on our own Forgejo needs that fix first.
+- **F2 — address forms** as in §4.1; the full raw form `raw/branch/{ref}` is
+  the one to build (the short form redirects).
+- **F3 — the archive's top folder differs** (`{repo}/` against
+  `{repo}-{ref}/`). The help app drops the first level whatever its name
+  (`sources.py`), so nothing breaks; but its archive is two values (§4.4).
+  GitHub also serves `github.com/{owner}/{repo}/archive/{ref}.tar.gz` — one
+  form for both kinds — but only through a redirect to `codeload`, a second
+  host a destination would have to allow; the function keeps `codeload` for
+  GitHub.
+- **F4 — a wrong token is refused, not ignored** (401). A stale token sent to
+  a public mirror breaks a read that would work anonymously: the store-editor
+  and the fallback read without a token unless the source is marked private.
+- **F5 — a mirror is read-only** and lags by up to its interval. The update
+  fallback may therefore see an *older* head than the one installed; stage 1
+  must treat „mirror head is an ancestor of the installed revision“ as
+  „nothing new“, never as a step back (`git merge-base --is-ancestor`).
+- **F6 — Forgejo redirects after a transfer**, like GitHub: a later
+  reorganisation on our own forge is cushioned, but `origin` stays old — the
+  re-pointing of §4.2 is needed there too.
+
+Still open in stage 0: **the GitHub transfer redirect** (git, raw, codeload
+after „Transfer repository“). It needs a throwaway repository and a test
+organisation on Jörg's account.
+
+`fjorigin` stays on `oaap-test` for the measurements of stage 1 (fallback
+and re-pointing need a mirror); the empty organisations `oaap`,
+`oaap-project`, `mess` and the mirror under `neu` are measuring leftovers,
+removed with the instance.
+
 ## Deutsche Zusammenfassung
 
 **Worum es geht.** Unsere Repos sollen aus `MDJoerg` umziehen, entweder in
@@ -316,6 +384,19 @@ oaapx02 braucht dein Update.
 lesen (Store-Quellen, Instanzwerte, Rezepte, Store-Editor, Imager). 3 der
 Umzug selbst, sobald du das Ziel entschieden hast. **Stufen 1 und 2 können
 jetzt gebaut werden.** Sie sind die Vorbereitung, um die du gebeten hast.
+
+**Stufe 0 gemessen (08.12., §9.1):** Wegwerf-Forgejo `fjorigin` auf
+oaap-test mit Pull-Spiegel von `oaap-store`. Alle Adressformen stimmen.
+Befunde: **F1** Das Gateway macht aus der Route `/oaap` den Vergleich `/oaap*`
+(reiner Textanfang). Jeder Besitzername, der mit `oaap` beginnt, landet auf
+der Plattform-Anmeldung. Das ist ein allgemeiner Fehler der Routen, wird in
+Stufe 1 behoben und ist wichtig für D6. **F3** Das Archiv der Hilfe besteht
+aus zwei Werten, die nur zusammen umziehen. **F4** Ein falsches Token wird
+abgewiesen statt ignoriert. **F5** Der Spiegel hinkt bis zu seinem Intervall
+hinterher, ein älterer Stand darf nie als Rückschritt gelten. **F6** Auch
+Forgejo leitet nach einem Umzug weiter. Offen ist noch die
+GitHub-Weiterleitung, dafür brauche ich eine Test-Organisation auf deinem
+Konto.
 
 **Entscheidungen (08.12., Jörg: „Ja, wie empfohlen“):** D1–D5 wie empfohlen, D6 bleibt offen bis Stufe 3. Die Empfehlungen im Einzelnen: D1 Liste als
 mitgelieferte Datei mit Knoten-Override (empfohlen); D2 Update darf seinen
