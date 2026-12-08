@@ -1,6 +1,9 @@
 # RFC-0147: The API Gate Outward — Offerings, Subscriptions, and the Twin First
 
-- **Status:** **Draft (2026-12-08)** — D1–D8 open (§9). Nothing built.
+- **Status:** **Accepted (2026-12-08)** — D1–D8 decided as recommended (§9),
+  with Jörg's rule on paths (§9.1). Stage 0 measured on `oaap-test`, stage 1
+  built and measured there (§10: reference 0.1.495, `oaap.data.twin` 0.28,
+  `oaap.core.portal` 0.3.95).
 - **Date:** 2026-12-08
 - **Authors:** Jörg (the need, I-88 of 2026-11-28 and its widening on
   2026-12-08: „die Hauptverwendung ist ein API Gateway nach außen und damit ein
@@ -202,7 +205,7 @@ the twin (broker, MQTT); MCP servers modelled on OpenAPI or OData
 `$metadata`; hosting MCP App artefacts and UI from annotated metadata (I-89);
 billing from usage; foreign backends through the gate.
 
-## 9. Decisions (open)
+## 9. Decisions (decided 2026-12-08, all as recommended)
 
 - **D1 Words in the portal.** (a) „Schnittstellen“ (page), „Angebot“, „Abo“,
   „Nutzung“; (b) the English words API, subscription, usage.
@@ -230,9 +233,70 @@ billing from usage; foreign backends through the gate.
 - **D8 Handover.** (a) coupling `twin-client` as the default, showing the key
   at once stays; (b) showing the key only. *Recommendation: (a), as RFC-0136.*
 
+### 9.1 Paths stay English (Jörg, 2026-12-08)
+
+„Achte aber darauf, dass unsere Pfade in den URLs englisch bleiben. Das ist
+unser Tor in die ‚andere Welt‘. Im Portal sollten wir bei den verständlichen
+Begriffen bleiben.“ So:
+
+- Every path of an offering is English (`/twin/v1/mcp`, `/platform/couple/*`).
+- New portal paths of this RFC are English as well; the labels stay German and
+  plain (D1).
+- Present German portal paths (`/zugaenge/integration`) stay until aliases
+  exist; English main paths with German aliases and an English portal are idea
+  I-93, not this RFC.
+
 ## 10. Measurement
 
-(empty until stage 0)
+### 10.1 Stage 0 (2026-12-08, `oaap-test` 0.1.494)
+
+- `https://games.oaap-test.oaap-demo.duckdns.org/twin/v1/types` with the key of
+  `client:sascha`: 200, the client's ten types. TLS ends at the edge; the
+  external site's block `/twin/v1/*` checks the key at identity and sets the
+  door header.
+- `/twin/v1/mcp` with the same key: 404 from the twin service itself -- the
+  path reaches the twin with the client's identity; no gateway change needed.
+
+### 10.2 Stage 1 (2026-12-08, reference 0.1.495 copied onto `oaap-test`)
+
+Built: `twin/v1_mcp.py` (nine reading tools, each one GET of the door,
+run through the door's route in a nested request), `twin/client_usage.py`
+(counting per day, client, face, operation, result class; the last refusal;
+a flush thread per process), the tables `client_usage` and `client_refusals`
+in every twin schema (`migrate-twin` migrated 10 schemas), the person route
+`/internal/twin/usage`, the OpenAPI entry `/mcp`, and on the portal page
+*Integration* the column „Nutzung (30 Tage)“ and the section „So verbindet
+sich ein Client“.
+
+Measured from outside, over https, key of `client:sascha`:
+
+| # | What | Result |
+|---|---|---|
+| M1 | `initialize` with `2025-06-18` | version agreed, server `oaap-twin-v1` 0.28, English instructions |
+| M2 | `tools/list` | the nine tools |
+| M3 | `twin_types` | the ten types `t.games.*` |
+| M4 | `twin_list` `t.games.Ort`, limit 3 | Bernburg, Burg, Dessau |
+| M5 | no key / wrong key | 401 / 401 (before the twin) |
+| M6 | usage after the calls | counted per tool and REST route; a REST refusal with its sentence |
+| M7 | six `twin_list` calls spread over both gunicorn workers | 6 counted |
+| M8 | `/internal/twin/usage` from the portal container | tenant_admin 200 (total, faces, last refusal), user 403 |
+| M9 | the page's template with these numbers | column, refusal and the three MCP entries rendered, key only as variable |
+
+**Finding F1 (fixed before the measurement ended):** with only a flush on the
+next call, a gunicorn worker that got no further call kept its counts in
+memory (M6 first showed four of ten calls). Each process now starts a small
+thread that writes every ten seconds (M7).
+
+Not measured here: a real AI client (Claude Code, VS Code) -- scenario R42
+(`program/testszenarien-2026-12-08.md`); the MCP face registered in a
+tenant's MCP gateway as a procedure-T server.
+
+Tests (Linux runner on `oaap-test`): `test_twin_v1_mcp` (new, 31 checks,
+green), `test_twin_clients` (the OpenAPI path set now has `/mcp`),
+`test_twin_v1_reads`, `test_twin_mcp`, `test_twin_mcp_write`, `test_twin_sync`,
+`test_twin_share`, `test_key_pages`, `test_coupling_keys` green;
+`test_data_twin` has one red check that is red without this change too
+(„the E1 key is minted only when the app actually talks to the twin“).
 
 ## Deutsche Zusammenfassung
 
@@ -269,7 +333,9 @@ Ereignisse, MCP-Server auf Basis von OpenAPI oder OData, gehostete Artefakte
 für MCP Apps und Oberflächen aus annotierten Metadaten. Diese Punkte sind
 benannt und folgen in eigenen RFCs. Interne Nutzung ist Beifang.
 
-Offene Entscheidungen D1–D8 (§9) mit Empfehlung:
+Entscheidungen D1–D8 (§9), am 08.12. alle wie empfohlen angenommen. Dazu Jörgs Regel:
+Pfade in URLs bleiben englisch; im Portal bleiben die verständlichen deutschen
+Begriffe (§9.1, Mehrsprachigkeit als I-93).
 
 - **D1:** deutsche Begriffe im Portal.
 - **D2:** Der MCP-Eingang läuft im Zwilling selbst. Ein Proxy über das
@@ -281,3 +347,11 @@ Offene Entscheidungen D1–D8 (§9) mit Empfehlung:
   Inhalte.
 - **D7:** standardmäßig 120 Aufrufe pro Minute, im Portal änderbar.
 - **D8:** Übergabe per Kopplung.
+
+**Stand 08.12.:** Stufe 0 auf oaap-test gemessen: Der Weg über den externen
+Namen trägt den Client-Schlüssel bis in den Zwilling. Stufe 1 ist gebaut und
+gemessen (§10.2): `/twin/v1/mcp` mit neun lesenden Werkzeugen, die Zählung je
+Client und die Anzeige auf der Seite *Integration*. Befund F1: Ein
+Worker-Prozess behielt seine Zählung, bis ihn der nächste Aufruf erreichte.
+Behoben mit einem Thread, der alle zehn Sekunden schreibt. Offen ist der
+Test mit einem echten KI-Client (Szenario R42).
