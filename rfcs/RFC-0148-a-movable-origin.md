@@ -2,8 +2,8 @@
 
 - **Status:** **Accepted (2026-12-08)** — D1–D5 decided as recommended, D6
   (target and name) stays open and is not needed for stages 0–2 (§8).
-  Stage 0 measured on Forgejo (§9.1); the GitHub transfer redirect is still
-  to measure. Nothing built yet.
+  Stage 0 measured (§9.1: Forgejo, and the GitHub transfer into the new
+  organisation `oaap-platform`). Nothing built yet.
 - **Date:** 2026-12-08
 - **Authors:** Jörg (the need, 2026-12-08: „ich würde gern in der nächsten
   Zeit unsere Git Repos aus MDJoerg verlegen … eventuell eine eigene
@@ -330,9 +330,38 @@ Findings:
   reorganisation on our own forge is cushioned, but `origin` stays old — the
   re-pointing of §4.2 is needed there too.
 
-Still open in stage 0: **the GitHub transfer redirect** (git, raw, codeload
-after „Transfer repository“). It needs a throwaway repository and a test
-organisation on Jörg's account.
+**GitHub transfer (measured 2026-12-08).** Jörg created the organisation
+`oaap-platform` (MDJoerg owner; `oaap` is taken by an unrelated organisation
+since 2020). A throwaway repository `MDJoerg/oaap-umzug-probe` was created,
+transferred with the API (`POST /repos/…/transfer`), and the **old**
+addresses measured:
+
+| Old address after the transfer | Result |
+|---|---|
+| `git ls-remote`, clone, `fetch` of an existing clone | ok; `origin` stays the old URL |
+| `git push` to the old URL | accepted, with „This repository moved. Please use the new location“ |
+| `raw.githubusercontent.com/MDJoerg/…` (also sub-paths) | 200 directly, no redirect visible |
+| `codeload.github.com/MDJoerg/…/tar.gz/main` | 200, top folder `oaap-umzug-probe-main/` |
+| `github.com/MDJoerg/…/archive/main.tar.gz`, API contents raw | 200 |
+| `github.com/MDJoerg/…/blob/…` (view) | 301 to the new owner |
+
+- **F7 — the old raw and codeload addresses lag by up to five minutes.**
+  After a push through the old URL, the old `raw`/`codeload` addresses still
+  served the previous content for at least 30 s while the new ones were
+  current (`Cache-Control: max-age=300`, `X-Cache: HIT`); after 5½ minutes
+  both were equal. That is the CDN cache, not a frozen copy — but a node
+  reading the store list or the help archive through the old address right
+  after a release may see the release before. Harmless for lists and docs; the
+  platform update reads by git, which was current at once.
+- **Consequence for path A (§5):** the GitHub redirect carries git, push,
+  raw, codeload and the API; nodes keep working on the old address. The
+  re-pointing of §4.2 is still what makes them leave it — a redirect lasts
+  only as long as nobody creates a repository with the old name under
+  `MDJoerg`.
+
+The probe repository stays in `oaap-platform` (deleting needs the scope
+`delete_repo`, not granted); **no repository named `oaap-umzug-probe` may be
+created under `MDJoerg` again**, or the redirect measured here breaks.
 
 `fjorigin` stays on `oaap-test` for the measurements of stage 1 (fallback
 and re-pointing need a mirror); the empty organisations `oaap`,
@@ -394,9 +423,11 @@ Stufe 1 behoben und ist wichtig für D6. **F3** Das Archiv der Hilfe besteht
 aus zwei Werten, die nur zusammen umziehen. **F4** Ein falsches Token wird
 abgewiesen statt ignoriert. **F5** Der Spiegel hinkt bis zu seinem Intervall
 hinterher, ein älterer Stand darf nie als Rückschritt gelten. **F6** Auch
-Forgejo leitet nach einem Umzug weiter. Offen ist noch die
-GitHub-Weiterleitung, dafür brauche ich eine Test-Organisation auf deinem
-Konto.
+Forgejo leitet nach einem Umzug weiter. **GitHub-Übertragung gemessen**
+(neue Organisation `oaap-platform`): Unter der alten Adresse funktionieren
+danach Git, Push, raw, codeload und die API. **F7:** raw und codeload unter der
+alten Adresse hinken bis zu 5 Minuten hinterher (CDN-Zwischenspeicher), das
+Git-Update ist sofort aktuell.
 
 **Entscheidungen (08.12., Jörg: „Ja, wie empfohlen“):** D1–D5 wie empfohlen, D6 bleibt offen bis Stufe 3. Die Empfehlungen im Einzelnen: D1 Liste als
 mitgelieferte Datei mit Knoten-Override (empfohlen); D2 Update darf seinen
