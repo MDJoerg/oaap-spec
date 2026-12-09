@@ -1348,8 +1348,9 @@ which is why 2.15.2 does not carry them over.
 
 For every instance, the runtime delivers the contract guarantees:
 
-1. Gateway routes from the manifest (prefix match, longest wins,
-   undeclared paths rejected), role enforcement, identity headers set
+1. Gateway routes from the manifest (prefix match by whole path
+   segments -- `/x` covers `/x` and `/x/…`, never `/xyz`, `oaap.core.gateway`
+   0.2.33 --, longest wins, undeclared paths rejected), role enforcement, identity headers set
    and spoofing-stripped on every listener. **`/auth/` and `/platform/`
    are the platform's own on every instance site** (`oaap.core.gateway`
    0.2.16, RFC-0061 §3.0): a manifest route equal to `/auth` or

@@ -310,6 +310,9 @@ Findings:
   `f" {r['path']}*"`: every app with a route `/x` also catches `/xyz`),
   fixed in stage 1, and it bears on D6: an organisation
   called `oaap` on our own Forgejo needs that fix first.
+  **Closed ahead of stage 1** (09.12., reference 0.1.502, `oaap.core.gateway`
+  0.2.33): a route matches by whole segments, `path /x*` plus
+  `not path_regexp ^/x[^/]`, so the order of the routes is unchanged.
 - **F2 — address forms** as in §4.1; the full raw form `raw/branch/{ref}` is
   the one to build (the short form redirects).
 - **F3 — the archive's top folder differs** (`{repo}/` against
@@ -417,7 +420,7 @@ oaap-test mit Pull-Spiegel von `oaap-store`. Alle Adressformen stimmen.
 Befunde: **F1** Das Gateway macht aus der Route `/oaap` den Vergleich `/oaap*`
 (reiner Textanfang). Jeder Besitzername, der mit `oaap` beginnt, landet auf
 der Plattform-Anmeldung. Das ist ein allgemeiner Fehler der Routen, wird in
-Stufe 1 behoben und ist wichtig für D6. **F3** Das Archiv der Hilfe besteht
+Stufe 1 behoben und ist wichtig für D6. *(Am 09.12. vorgezogen und behoben, Referenz 0.1.502: Routen gelten für ganze Pfadsegmente.)* **F3** Das Archiv der Hilfe besteht
 aus zwei Werten, die nur zusammen umziehen. **F4** Ein falsches Token wird
 abgewiesen statt ignoriert. **F5** Der Spiegel hinkt bis zu seinem Intervall
 hinterher, ein älterer Stand darf nie als Rückschritt gelten. **F6** Auch
