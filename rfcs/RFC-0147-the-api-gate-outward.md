@@ -471,8 +471,14 @@ never left the measuring process on the node and was revoked at its end:
 sample, which gives `...` for a `ref` field without a sample of its own, and
 `REF_RE` refuses that (found by the local test D3 before the measurement). The
 description now gives `REF-0001` there. The template `form=sample` has the same
-flaw since RFC-0135; it is left as it is, because `gates.py` is copied byte for
-byte into `vorgaenge` -- a change for a later version of both. **F7** -- an
+flaw since RFC-0135; it was left for a later version, because `gates.py` is copied byte
+for byte into `vorgaenge`. **Closed the same day** (reference 0.1.499, `vorgaenge` 0.25.1):
+`gates._sample` itself gives `REF-0001` to a `ref` whose sample is missing or fails
+`REF_RE`, and the description takes its example from there. Measured on `oaap-test` 7/7
+with a throwaway gate `f6probe` (a `ref` without a sample): the template's sample, unchanged,
+delivered 201 and read back 200; the description's example equals it; `sap-support`, which
+has its own sample, is unchanged; the gate removed, 401 after. `vorgaenge` uses no template;
+its new version only carries the copy (its test 6 now delivers the platform's sample). **F7** -- an
 unknown gate gave 500 on the portal page: the 404 was wrapped around `page()`,
 which already returns its status (now `status=404`, test D12). Not a flaw but a
 lesson of the measurement: `oaap-test` behind the edge answers its place only
@@ -581,5 +587,5 @@ bietet sie zum Herunterladen an. Gemessen am Tor `sap-support` in `vuebung` durc
 einem Wegwerf-Zugang, dessen Schlüssel den Messvorgang auf dem Knoten nie verlassen hat: 19 von 19
 Punkten. Zwei Befunde, beide behoben. Das Beispiel der Beschreibung hätte die Prüfung des Tors nicht
 bestanden, wenn das ref-Feld kein eigenes Beispiel hat (F6). Dieselbe Schwäche hat die alte Vorlage
-`form=sample`; sie bleibt bis zur nächsten Version von `gates.py` und `vorgaenge`. Und ein
-unbekanntes Tor gab im Portal 500 statt 404 (F7).
+`form=sample`; sie ist noch am selben Tag behoben (Referenz 0.1.499, `vorgaenge` 0.25.1, auf
+`oaap-test` mit einem Wegwerf-Tor 7 von 7). Und ein unbekanntes Tor gab im Portal 500 statt 404 (F7).
