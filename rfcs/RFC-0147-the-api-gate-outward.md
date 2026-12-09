@@ -5,7 +5,8 @@
   2 and 3 built and measured there (§10: reference 0.1.495, 0.1.496 and
   0.1.497, `oaap.data.twin` 0.28–0.30, `oaap.core.portal` 0.3.95–0.3.97,
   `oaap.ai.mcp-gateway` 0.47.0 with mcp-gateway 0.55.0). All stages of this
-  RFC are built.
+  RFC are built. After them, the row "a gate" of §2: its OpenAPI from the
+  field list (§10.5, reference 0.1.498).
 - **Date:** 2026-12-08
 - **Authors:** Jörg (the need, I-88 of 2026-11-28 and its widening on
   2026-12-08: „die Hauptverwendung ist ein API Gateway nach außen und damit ein
@@ -66,7 +67,7 @@ team in a game reach the tenant's twin with one key and no gateway in between.
 | Kind of offering | Faces | Exists today | In this RFC |
 |---|---|---|---|
 | **The twin** | REST `/twin/v1` (OpenAPI per caller), events (webhooks, CloudEvents), MCP | REST, events | **MCP face, usage, portal** (stages 1–3) |
-| **A gate** (RFC-0135) | REST for cases, OpenAPI from the field list | gate access, template, check | named; OpenAPI from the field list later |
+| **A gate** (RFC-0135) | REST for cases, OpenAPI from the field list | gate access, template, check | named; OpenAPI from the field list **built** (§10.5) |
 | **An app's own API** | REST (`apis:` in the manifest), MCP (`mcp:`) | MCP sources | named, later |
 | **A view of the MCP gateway** | MCP (proxy to tools of several servers, SAP included) | keys, views, usage, report | shown in the catalog (stage 3), nothing new |
 | **Node-RED HTTP services** | REST | `may_be_public`, targets | shown as public routes (stage 3) |
@@ -431,6 +432,59 @@ Linux runner on `oaap-test` together with `test_gates_portal`,
 `test_key_pages`, `test_twin_clients`, `test_coupling_keys`,
 `test_twin_partner_doors` green; `test_data_twin` keeps its one old red check.
 
+### 10.5 After the stages: a gate's OpenAPI (2026-12-09, reference 0.1.498 copied onto `oaap-test`)
+
+Built: the row "a gate" of §2. A new pure module `gate_openapi` (reference,
+beside `gates`) turns a gate's field list into OpenAPI 3.1: ping, delivery
+(the field list as the body's schema -- type, length, pattern or choices per
+field, the required ones as listed, `additionalProperties: false`, an example),
+reading by `ref`, templates, Basic with the gate's user or Bearer, `servers` the
+place, `info.version` from the field list. Two readers, one list: identity
+answers `/gate/<name>/template?form=openapi` to a caller with a key of the gate
+(`oaap.core.identity` 0.6.29) -- a fourth form, not a path, so no `ref` is
+hidden and the gateway is unchanged; the portal renders it at
+`/interfaces/gate/<name>/openapi` with a download (`oaap.core.portal` 0.3.98),
+linked from „Schnittstellen“ and *Tore*.
+
+Measured on `oaap-test` at the gate `sap-support` of `vuebung`, through the
+edge on oaap-demo and the node's gateway, with a throwaway access whose key
+never left the measuring process on the node and was revoked at its end:
+
+| # | What | Result |
+|---|---|---|
+| G1 | Basic (gate user, key as password) | 200 JSON, OpenAPI 3.1.0 |
+| G2 | `servers` | the tenant's place as the caller came |
+| G3 | fields and required | exactly the gate's field list |
+| G4 | the description's example | passes the gate's own check |
+| G5 | Bearer | the same document |
+| G6, G7 | no credential; an unknown gate | 401, the same answer (RFC-0135 D6) |
+| G8 | the old forms | sample 200, unknown form 400 (names `openapi`), ping 200 |
+| G9 | a key in the document | none |
+| G10 | after the revocation | 401 |
+| P1, P4 | „Schnittstellen“ and *Tore* | link to the gate's description |
+| P2, P3 | the page; the download | operations and fields; the same document as at the gate |
+| P5, P8 | unknown gate; a name that is no gate name | 404 |
+| P6 | the admin of another tenant (`ws375`) | 404 |
+| P7 | a person without an admin role | refused |
+
+19/19 after two corrections: **F6** -- the generated example used gates'
+sample, which gives `...` for a `ref` field without a sample of its own, and
+`REF_RE` refuses that (found by the local test D3 before the measurement). The
+description now gives `REF-0001` there. The template `form=sample` has the same
+flaw since RFC-0135; it is left as it is, because `gates.py` is copied byte for
+byte into `vorgaenge` -- a change for a later version of both. **F7** -- an
+unknown gate gave 500 on the portal page: the 404 was wrapped around `page()`,
+which already returns its status (now `status=404`, test D12). Not a flaw but a
+lesson of the measurement: `oaap-test` behind the edge answers its place only
+through the edge, and from the node itself only over IPv4.
+
+Tests: `test_interfaces_page` 44 (D1-D12 new: the schema per field type, the
+example against the check, the version, `origin_of`, the page, the links, the
+scope), `test_gates` (the form `openapi` at identity's door: 3.1, `servers` from
+the caller's place, no non-origin host, 401 without a valid access);
+`test_coupling` and `test_gate_stats` green; `test_gates_portal` keeps its one
+check that is red on Windows only.
+
 ## Deutsche Zusammenfassung
 
 Ein Mandant gibt heute vieles nach außen, aber jedes auf einem eigenen Weg:
@@ -518,3 +572,14 @@ behoben: Jinja las `twin.keys` als Methode des Wörterbuchs (F4), und der Satz
 zu „ohne Anmeldung“ war für Apps zu streng, die selbst prüfen (F5). Damit sind
 alle Stufen dieses RFC gebaut. Offen bleiben die Szenarien R42 bis R44 für
 Jörg.
+
+**Nachtrag am 09.12., die OpenAPI eines Tors (§10.5):** Die Zeile „Tor“ aus §2 ist gebaut. Jedes
+Tor beschreibt sich jetzt als OpenAPI, erzeugt aus seiner Feldliste. Das ist dieselbe Liste, gegen
+die es jede Lieferung prüft. Ein Absender mit Schlüssel holt die Beschreibung unter
+`/gate/<name>/template?form=openapi`; das Portal zeigt sie auf „Schnittstellen“ und „Tore“ und
+bietet sie zum Herunterladen an. Gemessen am Tor `sap-support` in `vuebung` durch den Edge, mit
+einem Wegwerf-Zugang, dessen Schlüssel den Messvorgang auf dem Knoten nie verlassen hat: 19 von 19
+Punkten. Zwei Befunde, beide behoben. Das Beispiel der Beschreibung hätte die Prüfung des Tors nicht
+bestanden, wenn das ref-Feld kein eigenes Beispiel hat (F6). Dieselbe Schwäche hat die alte Vorlage
+`form=sample`; sie bleibt bis zur nächsten Version von `gates.py` und `vorgaenge`. Und ein
+unbekanntes Tor gab im Portal 500 statt 404 (F7).
