@@ -8,8 +8,9 @@
   not rolled out. **Stage 2, first part (platform keys) built and measured
   2026-12-05 (§13)**: reference 0.1.459, identity 0.6.28, portal 0.3.90 --
   only on oaap-test. **Stage 2, second part (`fleet-node`) built
-  2026-12-07 (§14)**: reference 0.1.486, tests; the coupling across nodes
-  and tenants still open.
+  2026-12-07 (§14)**: reference 0.1.486, tests. **Stage 2, third part
+  (a destination from a coupling, across tenants and nodes) decided and
+  built 2026-12-09 (§15)**: D9–D13 as recommended, reference 0.1.503.
 - **Date:** 2026-11-26
 - **Authors:** Jörg (the need, I-76: couplings — destinations, Node-RED, SAP,
   AI gateways in a cascade, across tenants and nodes — "angenehm aber sicher",
@@ -180,7 +181,8 @@ are one place for all apps (D7).
 The coupling across tenants and nodes (an AI gateway in a cascade, a
 destination to another tenant) is a `platform-key` ticket redeemed by the
 other side's connector or destination; its form (who redeems on the
-receiving node) is a stage-2 question, measured first.
+receiving node) is a stage-2 question, measured first. **Answered in §15:**
+the receiving node redeems the ticket into a destination (D9).
 
 ## 7. Security
 
@@ -247,6 +249,29 @@ Each with a recommendation; to be decided one at a time.
   internal nodes and self-signed gateways work, public ones keep the normal
   chain); (b) always pinned.
   → **Decided 2026-11-26: (a)** (Jörg).
+
+Stage 2, third part (§15) -- decided 2026-12-09, all as recommended (Jörg):
+
+- **D9 Who redeems across tenants and nodes.** (a) the receiving node, when a
+  destination is made from the ticket (recommended -- the key lands in the
+  secret store and is never shown; every consumer of a key already speaks
+  `destination:`); (b) the portal, as for `twin-share`; (c) each app itself.
+  → **Decided 2026-12-09: (a).**
+- **D10 Which kinds.** (a) every kind whose key is a Bearer key:
+  `platform-key`, `app-client`, `twin-client` (recommended); (b)
+  `platform-key` only. → **Decided 2026-12-09: (a).**
+- **D11 Expiry and renewal.** (a) the destination shows when its key ends;
+  the situation picture and the weekly report warn 14 days ahead; „Neu
+  koppeln“ takes a new ticket of the same issuer and kind and changes only
+  the key, the bindings stay (recommended); (b) nothing extra.
+  → **Decided 2026-12-09: (a).**
+- **D12 Who may.** (a) whoever adds destinations today: the server_admin, the
+  tenant_admin only where allowed (destinations 2.7.1) (recommended); (b)
+  every tenant_admin. → **Decided 2026-12-09: (a).**
+- **D13 An address without a publicly trusted certificate.** (a) the ticket's
+  certificate and pin become the destination's; redemption and every call
+  trust only them (recommended); (b) publicly trusted addresses only at
+  first. → **Decided 2026-12-09: (a).**
 ## 10. Stages
 
 - **Stage 0 — measure:** what the receivers can do: Node-RED (`http request`
@@ -494,6 +519,55 @@ the open part of stage 2. **Not measured on a node:** pairing a real node
 with the new form -- each pairing re-keys a node's sender, so it is left to
 a scenario.
 
+## 15. Stage 2, third part: a destination from a coupling (2026-12-09)
+
+The coupling across tenants and nodes -- an AI gateway in a cascade, an app
+of one tenant calling the API of another, a node calling another node's
+twin -- needs a receiver. Every consumer of a key on the receiving side
+already takes it from a **destination** (oaap.net.destinations; an AI
+gateway's source is `destination:<name>/…`). So the receiver is the
+destination, and the receiving **node** redeems (D9).
+
+**Built** (reference 0.1.503, oaap.net.destinations 0.16 §2.12):
+
+- `oaap destination couple <name> [--path /p] --tenant <t>` (the ticket on
+  standard input or at a prompt, never an argument) and the card
+  „Destination aus Kopplung“ on the page „Destinationen“ (the ticket in the
+  spool request, 0600, removed with the claim). The host
+  - reads the ticket and asks **every check that can fail before the code
+    is spent**: the kind (D10), the redemption address = the issuer's door
+    on the ticket's own address, a code, the window, the name, the target
+    rules of `destination add` (2.1) and, for a tenant_admin, 2.7.1;
+  - posts the code to the issuer's door itself (D9). The key passes through
+    that one process: into the secret store, never into a page, a result, a
+    log line or `destinations.json`;
+  - makes an http destination: target = the ticket's address (an
+    `app-client`: the app's address) plus an optional path below it, auth
+    `bearer`; and records `coupled` -- kind, issuer place, issuer, principal,
+    roles, scope, label, expiry, when and by whom, the ticket's addresses
+    (`twin`, `openapi`, `mcp`; an app's `apis`).
+- `oaap destination recouple <name>` and „Neu koppeln“ on the row (D11): a
+  new ticket of **the same issuer place and the same kind**, else nothing is
+  redeemed; only the key and the trust change, target and bindings stay. The
+  old key stays valid at the issuer until it ends -- withdraw it there.
+- D13: a ticket that carries `ca` and `pin` (a non-public address, §2, D8)
+  is redeemed over a connection that trusts only that certificate and checks
+  the pin; the certificate is written next to the gateway's listener
+  (`apps-caddy/dest-trust/<tenant>-<name>.pem`, public) and the call trusts
+  only it (`transport http { tls_trust_pool file … }`) -- a pin. A target
+  that renews its certificate fails loudly; a new ticket carries the new one.
+  Removing the destination removes the file.
+- D11: `couplings_due` (keys ending within 14 days, or ended) feeds the
+  situation picture (*coming*: yellow, red from 3 days and when ended, a link
+  to the page) and the weekly report (section „Gekoppelte Destinationen“,
+  only when there is one).
+- `test/test_destination_couple.py` (the issuer is the real identity, the
+  receiver the real host and its spool worker; a real TLS server for D13).
+
+**Not built here:** the connector offers of RFC-0033 keep their own keys;
+the issuer does not see where a ticket was redeemed into (its log names the
+address the redemption came from).
+
 ## Non-goals
 
 - A secret store for the receiver (where Node-RED or SAP keeps the key is
@@ -619,3 +693,28 @@ Noch offen in Stufe 2 ist die Kopplung über Knoten und Mandanten hinweg.
 Auf einem echten Knoten ist die neue Form noch nicht gemessen, denn jede
 Kopplung richtet den Sender eines Knotens neu ein. Das übernimmt ein
 Szenario.
+
+**Stufe 2, dritter Teil (09.12.2026, §15): Destination aus Kopplung.**
+Jörg hat D9–D13 wie empfohlen entschieden.
+
+- **D9:** Der empfangende Knoten löst das Ticket selbst ein, wenn daraus
+  eine Destination wird.
+- **D10:** Erlaubt sind alle Arten mit Bearer-Schlüssel: `platform-key`,
+  `app-client` und `twin-client`.
+- **D11:** Die Destination zeigt, wann der Schlüssel abläuft. Lagebild und
+  Wochenbericht warnen 14 Tage vorher. „Neu koppeln“ nimmt ein Ticket
+  desselben Ausstellers und derselben Art an und tauscht nur den Schlüssel.
+- **D12:** Es darf, wer heute Destinationen anlegt.
+- **D13:** Zertifikat und Pin aus dem Ticket gelten für das Einlösen und für
+  jeden Aufruf.
+
+Gebaut in Referenz 0.1.503:
+
+- `oaap destination couple|recouple` und auf der Seite „Destinationen“ die
+  Karte „Destination aus Kopplung“ sowie „Neu koppeln“ an der Zeile.
+- Bevor der Code verbraucht wird, prüft der Knoten alles, was scheitern
+  kann.
+- Der Schlüssel landet nur im Geheimnisspeicher, nirgends sonst.
+- Ein KI-Gateway bindet die Destination als Quelle
+  (`destination:<name>/…`). Damit ist die Kaskade über Mandanten und Knoten
+  derselbe Weg.

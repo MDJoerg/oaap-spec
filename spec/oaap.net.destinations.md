@@ -1,7 +1,11 @@
 # oaap.net.destinations — Reaching Outward Without Holding the Key
 
 - **ID:** `oaap.net.destinations`
-- **Version:** 0.15 (a pinned server certificate that a CA issued is the trust anchor as a self-signed one is -- the handshake no longer fails with CERTIFICATE_VERIFY_FAILED, and the chain test names the platform's side when it does, 2.9 item 2; found with abap2025 in `bec`, reference 0.1.330). 0.14 (**the chain test** -- `oaap destination check` and the portal's "Kette prüfen" log in to a propagation target as the reserved test user `OAAP_CHECK`, never a person, and say which link of the chain breaks, without showing the answer -- §2.9 item 10, tests 24-27; RFC-0096 stage 1, L23). 0.13 (**principal propagation in the portal** -- added on the page *Destinationen* in two steps, the server certificate read, shown and pinned only when the person confirms what they compared; by `server_admin`, and under 2.7.1 by the `tenant_admin`; the binding on the instance page carries the grant "carries the signed-in person" -- §2.7, §2.7.1, §2.9 item 7, tests 22-23; L22, mandantenlandschaft bec 2026-11-18). 0.12.1 (**the propagation grant survives a redeploy** with its binding -- §2.2, test 7; an update had dropped it, measured on oaapx01 2026-11-18). 0.12 (**a need MAY declare `any: true`** -- the app uses any number of the tenant's `http` destinations, each bound under its own name; the portal offers the binding -- §2.2; an AI gateway's suppliers, RFC-0060 stage 2). 0.11 (a `server_admin` may hand the authoring of destinations to
+- **Version:** 0.16 (**a destination from a coupling** -- the node redeems an
+  `OAAP-COUPLE1` ticket of another tenant or node itself and keeps the key as
+  the destination's bearer secret, never shown; renewed with a ticket of the
+  same issuer; a certificate the ticket carries is the only one trusted --
+  §2.12, RFC-0136 §15, reference 0.1.503). 0.15 (a pinned server certificate that a CA issued is the trust anchor as a self-signed one is -- the handshake no longer fails with CERTIFICATE_VERIFY_FAILED, and the chain test names the platform's side when it does, 2.9 item 2; found with abap2025 in `bec`, reference 0.1.330). 0.14 (**the chain test** -- `oaap destination check` and the portal's "Kette prüfen" log in to a propagation target as the reserved test user `OAAP_CHECK`, never a person, and say which link of the chain breaks, without showing the answer -- §2.9 item 10, tests 24-27; RFC-0096 stage 1, L23). 0.13 (**principal propagation in the portal** -- added on the page *Destinationen* in two steps, the server certificate read, shown and pinned only when the person confirms what they compared; by `server_admin`, and under 2.7.1 by the `tenant_admin`; the binding on the instance page carries the grant "carries the signed-in person" -- §2.7, §2.7.1, §2.9 item 7, tests 22-23; L22, mandantenlandschaft bec 2026-11-18). 0.12.1 (**the propagation grant survives a redeploy** with its binding -- §2.2, test 7; an update had dropped it, measured on oaapx01 2026-11-18). 0.12 (**a need MAY declare `any: true`** -- the app uses any number of the tenant's `http` destinations, each bound under its own name; the portal offers the binding -- §2.2; an AI gateway's suppliers, RFC-0060 stage 2). 0.11 (a `server_admin` may hand the authoring of destinations to
   the `tenant_admin` of ONE tenant: https targets on public addresses only, and only
   what they made -- §2.7.1, `oaap.core.tenant` 1.7). 0.10 (destinations are added,
   given a secret and removed in the portal as well, by `server_admin` -- §2.7). 0.9
@@ -663,6 +667,38 @@ A destination of kind **`smtp`** is a mailbox to send through.
 - **Egress.** The provider's own instance must reach the mail server; a
   closed default tenant (2.10) names it there.
 
+### 2.12 A destination from a coupling (0.16, RFC-0136 §15)
+
+Another tenant -- on this node or another -- issues a coupling ticket
+(RFC-0136) of a kind whose key is a Bearer key: `platform-key`,
+`app-client`, `twin-client`. The receiving tenant's administrator (2.7,
+2.7.1) hands the ticket to the node (`oaap destination couple`, the page's
+card „Destination aus Kopplung“); the node:
+
+1. checks everything that can fail **before** it spends the code: the kind,
+   that the redemption address is the issuer's door on the ticket's address,
+   the code, the window, the name, the target rules of 2.1 and, for a
+   tenant_admin, 2.7.1;
+2. posts the code to the issuer's door itself. The answer's key goes into
+   the secret store (2.5) and nowhere else -- not into the object, a result,
+   a page or a log line;
+3. makes an `http` destination: target = the ticket's address (an app
+   client's: the app's address) plus an optional path below it, auth
+   `bearer`, and an object `coupled` (kind, issuer place, issuer, principal,
+   expiry, the addresses the ticket named).
+
+`oaap destination recouple` / „Neu koppeln“ redeems a new ticket of the same
+issuer place and kind and changes only the key; target and bindings stay.
+A key that ends within 14 days, or has ended, is *coming* in the situation
+picture and a line in the weekly report.
+
+A ticket with `ca` and `pin` (an address without a publicly trusted
+certificate): the redemption trusts only that certificate and checks the
+pin; every call through the destination trusts only that certificate (the
+reference: `tls_trust_pool` with the certificate as a file next to the
+listener). A renewed certificate breaks the call loudly; a new ticket brings
+the new one.
+
 ## 3. Configuration
 
 None beyond the objects. The listener port (8098 in the reference) is
@@ -1097,3 +1133,16 @@ wird gepinnt wie ein selbstsigniertes: Genau dieses Zertifikat ist der
 Anker, sein Aussteller nie. Bisher scheiterte der Verbindungsaufbau mit
 einem solchen Server, und der Kettentest meldete das fälschlich als
 fehlendes Vertrauen beim Ziel.
+
+## Deutsche Zusammenfassung (0.16 — Destination aus Kopplung, RFC-0136 §15)
+
+Ein anderer Mandant, auf demselben oder einem anderen Knoten, schickt ein
+Kopplungs-Ticket. Der Knoten löst es selbst ein und legt daraus eine
+Destination mit Bearer-Schlüssel an.
+
+- Den Schlüssel sieht niemand.
+- Bevor der Code verbraucht wird, prüft der Knoten alles, was scheitern kann.
+- „Neu koppeln“ tauscht mit einem Ticket desselben Ausstellers nur den
+  Schlüssel; die Zuordnungen bleiben.
+- Lagebild und Wochenbericht warnen 14 Tage vor dem Ablauf.
+- Trägt das Ticket ein Zertifikat, vertraut die Plattform nur diesem.
