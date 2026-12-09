@@ -6,7 +6,9 @@
   0.1.497, `oaap.data.twin` 0.28–0.30, `oaap.core.portal` 0.3.95–0.3.97,
   `oaap.ai.mcp-gateway` 0.47.0 with mcp-gateway 0.55.0). All stages of this
   RFC are built. After them, the row "a gate" of §2: its OpenAPI from the
-  field list (§10.5, reference 0.1.498).
+  field list (§10.5, reference 0.1.498). **Stage 4** (§11): an app's own API as an
+  offering, D9–D15 decided as recommended 2026-12-09, built and measured
+  (§10.6, reference 0.1.500, `help` 0.10.0).
 - **Date:** 2026-12-08
 - **Authors:** Jörg (the need, I-88 of 2026-11-28 and its widening on
   2026-12-08: „die Hauptverwendung ist ein API Gateway nach außen und damit ein
@@ -68,7 +70,7 @@ team in a game reach the tenant's twin with one key and no gateway in between.
 |---|---|---|---|
 | **The twin** | REST `/twin/v1` (OpenAPI per caller), events (webhooks, CloudEvents), MCP | REST, events | **MCP face, usage, portal** (stages 1–3) |
 | **A gate** (RFC-0135) | REST for cases, OpenAPI from the field list | gate access, template, check | named; OpenAPI from the field list **built** (§10.5) |
-| **An app's own API** | REST (`apis:` in the manifest), MCP (`mcp:`) | MCP sources | named, later |
+| **An app's own API** | REST (`apis:` in the manifest), MCP (`mcp:`) | MCP sources, keys limited to an instance | **stage 4 (§11)** |
 | **A view of the MCP gateway** | MCP (proxy to tools of several servers, SAP included) | keys, views, usage, report | shown in the catalog (stage 3), nothing new |
 | **Node-RED HTTP services** | REST | `may_be_public`, targets | shown as public routes (stage 3) |
 | **A public route** | REST/web without sign-in | RFC-0146 stage 4 | shown as „ohne Anmeldung“ (stage 3) |
@@ -491,6 +493,187 @@ the caller's place, no non-origin host, 401 without a valid access);
 `test_coupling` and `test_gate_stats` green; `test_gates_portal` keeps its one
 check that is red on Windows only.
 
+### 10.6 Stage 4: an app's own API (2026-12-09, reference 0.1.500 copied onto `oaap-test`, `help` 0.10.0)
+
+Built as §11 describes: manifest 0.30 `apis` (`oaap.apps.runtime` 2.51), the
+shared pure module `app_apis` (the declaration, the segment match, the copy of
+the description), keys with `paths`, the app clients and the coupling
+`app-client` in identity (`oaap.core.identity` 0.6.31), the card *Apps* and the
+page `/interfaces/app/<instance>` in the portal (`oaap.core.portal` 0.3.99).
+`help` 0.10.0 declares `/api/v1` with an `openapi.json`.
+
+Measured on `oaap-test` at `vuebung-help` (redeployed from the package, the node
+handed the description to the portal), through the edge on oaap-demo, with two
+throwaway app clients `s5messung` (`/api/v1`) and `s5mcp` (`/api/v1` and
+`/mcp`) made for `vuebung.carl`; their keys never left the measuring process on
+the node, and both clients were removed at its end:
+
+| # | What | Result |
+|---|---|---|
+| M0, M1 | two app clients; a key shown at once | instance `vuebung-help`, paths `/api/v1` |
+| M2, M3 | `/api/v1/status`, `/api/v1/search` | 200, version 0.10.0, hits |
+| M4 | `/`, `/admin`, `/api/v10`, `/api/v1/%2e%2e/admin` | 403 `insufficient_scope` each |
+| M5, M6 | `/mcp` not chosen; chosen | 403; `tools/list` 200 with `help_search` |
+| M7 | the key at `vorgaenge` of the same tenant | 403 |
+| M8 | no key at all | **303 to the login form** (F8) |
+| M9 | limit set to 3 per minute | the fourth call 429 with `Retry-After` |
+| M10 | the count | passed, refused, limited; the last refusal in words |
+| M11 | the clients removed | keys revoked, 401 after |
+| P1, P2 | „Schnittstellen“, the app's page | the row *Apps*; faces, form, configuration with `$OAAP_APP_KEY` |
+| P3, P4 | the description; the download | the operations; `servers` = the instance's address + `/api/v1` |
+| P5, P6, P7 | unknown instance; admin of `ws375`; a person without admin | 404; 404; refused |
+
+21/22. **F8** -- a script that sends no key at all is redirected (303) to the
+login form, as on every route of the platform; only a cross-origin request
+gets the 401 the gateway section "A refusal must be readable across origins"
+describes. RFC-0027 warned of exactly this for machines: a client that follows
+the redirect sees 200 and HTML. Not new in this stage and not changed here; a
+fix would answer 401 under a declared `apis` prefix (the gateway knows the
+prefixes from the record) -- open, for Jörg to weigh.
+
+Tests: `test_app_apis` 64 (the declaration and its counter-probes, the
+segment match, `..` and encoded slashes, the copy, identity's key with
+`paths`, the limit, the count, the doors, the coupling), `test_interfaces_page`
+53 (E1-E9 new); `test_coupling`, `test_coupling_keys`, `test_api_keys`,
+`test_instance_keys`, `test_key_pages`, `test_manifest_version`, `test_gates`,
+`test_gate_stats`, `test_app_templates`, `help`'s tests green.
+
+## 11. Stage 4 (2026-12-09): an app's own API as an offering
+
+The row "an app's own API" of §2, so far "named, later". Jörg chose it as the
+next step on 2026-12-09.
+
+### 11.1 What exists, and what is missing
+
+Most of it is built already, for other reasons:
+
+- **Machine principals and keys** (RFC-0027): a principal of kind `machine`
+  with no password, keys `oaapk_<id>_<secret>` with roles, expiry and
+  **`instance`** -- a key limited to one instance is refused on every other
+  one (D5 there). Identity's `/verify` checks it on every route of every
+  site, the external ones included.
+- **The brake** (RFC-0010 reused) per key id and per client.
+- **Coupling** `platform-key` (RFC-0136): a ticket that hands a key for a
+  principal that exists once.
+- **An app's MCP door** (`mcp:`, manifest 0.11, RFC-0073): it answers as the
+  principal the platform passes through, with the rights of the site. A
+  machine principal is such a principal.
+
+So a partner could call an app's REST today: a machine principal and a key
+limited to the instance. What is missing makes the difference between "it
+works" and "an offering":
+
+1. **The platform does not know which paths are the API.** A key limited to an
+   instance reaches **the whole app**, its pages included. That is more than
+   an integration needs, and RFC-0027 §3.8 already says that the reach of a key
+   is what bounds it.
+2. **Nobody counts.** `last_used` is kept per hour, nothing else.
+3. **No limit per subscription.** The brake only counts failures.
+4. **No description.** The page „Schnittstellen“ cannot list an app's API,
+   and a partner gets no OpenAPI.
+
+### 11.2 The manifest declares the API (manifest 0.30)
+
+```yaml
+apis:
+  - name: docs                 # [a-z][a-z0-9-]{1,30}, unique in the app
+    title: Hilfe lesen         # German, as the portal shows it
+    path: /api/v1              # a prefix under one of the app's routes, never "/"
+    openapi: api/openapi.json  # optional: a file in the package, OpenAPI 3.x
+    writes: false              # optional: true if any operation writes
+```
+
+- At most four entries. `path` must lie under a route with roles: not under a
+  `public` route and not under one marked `may_be_public` -- a route without
+  sign-in has no subscription to count (§3 rule 3).
+- `openapi` is a **file in the package**. The node copies it at install, as
+  it copies docs (RFC-0094), and the portal shows it without asking the app.
+  The document is reviewed with the package, like everything else in it.
+  The platform fills in `servers` from the instance's addresses when it shows
+  the document; the file names only paths.
+- The existing `mcp:` door is the offering's MCP face. No second declaration.
+- The top-level key `openapi` stays reserved for I-39 (REST or OData as MCP
+  tools), as RFC-0073 D1 decided.
+
+### 11.3 A subscription is a key limited to paths
+
+A subscription to an app is an **app client**: a machine principal of the
+tenant, made by the portal, with **one key** that carries `instance` and, new,
+**`paths`** -- the prefixes of the chosen APIs and, if chosen, the MCP door.
+
+- `/verify` refuses a key with `paths` on every request whose path (the
+  gateway's `X-Forwarded-Uri`) does not lie under one of them: `403
+  insufficient_scope`, with the sentence naming the prefixes. Without a
+  forwarded path it refuses (fail closed, as for `instance`).
+- The prefix match is by whole segments: `/api/v1` covers `/api/v1` and
+  `/api/v1/…`, never `/api/v10`. `..` and encoded slashes are refused before
+  matching.
+- Roles stay as RFC-0027: two ceilings, the principal's live roles at every
+  call. The app checks them as it checks a person's.
+- A key without `paths` behaves as before. Nothing in the field changes.
+
+### 11.4 Usage and limit
+
+- **Counting** at `/verify`, for keys with `paths`: per day, key, API name
+  (or `mcp`), class (`read` for GET/HEAD, `write` otherwise) and result at
+  the gate (`passed`, `refused`, `limited`), kept 400 days as D6. No paths
+  below the prefix, no query, no body, no address. What the app answered is
+  not seen there (§11.7 D12).
+- **Limit** per key, default 120 calls per minute, set per client in the
+  portal; above it `429` with a sentence and `Retry-After`, as D7.
+
+### 11.5 Handover and the page
+
+- Coupling kind **`app-client`** (RFC-0136): the portal makes the principal,
+  the key with `instance` and `paths`, and a ticket. „Schlüssel sofort zeigen“
+  stays possible, as D8.
+- „Schnittstellen“ gets one row per app instance that declares `apis` (its MCP
+  door, if any, is a second face of that row): its faces, its app clients with usage over 30 days and the last
+  refusal in words. The OpenAPI is shown as a page at
+  `/interfaces/app/<instance>/<api>/openapi` with a download, as for a gate.
+- The client page gives ready configuration: the base address, the OpenAPI
+  link, a `curl` line, and for the MCP door the entry for Claude Code, Claude
+  Desktop and VS Code, with the key only as the variable `OAAP_APP_KEY`.
+
+### 11.6 The first app
+
+`help` already serves `/api/v1/search`, `…/products`, `…/docs/…`,
+`…/topics` and `…/status`, all reading, and has an MCP door. It gets `apis`
+with one entry and an `openapi.json`. `marketplace` (`/api/v1/assets`,
+`…/reviews`, `…/releases`) follows when someone needs it.
+
+Measured on `oaap-test` with a throwaway app client on `help`: the API passes,
+a page of the app refuses, another instance refuses, the MCP door passes only
+if chosen, the counts appear, the limit gives 429, the key revoked gives 401.
+
+### 11.7 Decisions (decided 2026-12-09, all as recommended)
+
+- **D9 Where the API is declared.** (a) `apis` in the manifest, with the
+  OpenAPI as a file in the package; (b) the platform fetches the OpenAPI from
+  the running app. *Recommendation: (a) -- reviewed with the package, shown
+  without asking the app, and an app that does not answer still has a
+  description.*
+- **D10 Reach of a subscription key.** (a) only the declared prefixes and, if
+  chosen, the MCP door; (b) the whole instance, as a key limited to an
+  instance does today. *Recommendation: (a) -- the pages of an app are not an
+  integration.*
+- **D11 Who the partner is.** (a) a machine principal per partner and app
+  instance, made by the portal; (b) one principal per partner across several
+  apps. *Recommendation: (a) -- revoking one offering touches no other; (b)
+  can follow when a partner really holds several.*
+- **D12 Where the counting happens.** (a) at identity's check: passed,
+  refused, limited -- what the app answered is not counted; (b) the gateway
+  writes the key id into its access log and the counting reads the status
+  there. *Recommendation: (a) now -- one place, no new log. (b) if billing
+  ever needs the app's answers.*
+- **D13 Limit.** (a) 120 per minute by default, changeable per client, as D7;
+  (b) none until billing exists. *Recommendation: (a).*
+- **D14 Handover.** (a) coupling `app-client`, showing the key at once stays;
+  (b) only showing it. *Recommendation: (a), as D8.*
+- **D15 The first app.** (a) `help`, reading only; (b) `marketplace`,
+  reading and writing. *Recommendation: (a) -- small and reading only, on many
+  tenants; writing is covered by the rule, not by a second app.*
+
 ## Deutsche Zusammenfassung
 
 Ein Mandant gibt heute vieles nach außen, aber jedes auf einem eigenen Weg:
@@ -589,3 +772,58 @@ Punkten. Zwei Befunde, beide behoben. Das Beispiel der Beschreibung hätte die P
 bestanden, wenn das ref-Feld kein eigenes Beispiel hat (F6). Dieselbe Schwäche hat die alte Vorlage
 `form=sample`; sie ist noch am selben Tag behoben (Referenz 0.1.499, `vorgaenge` 0.25.1, auf
 `oaap-test` mit einem Wegwerf-Tor 7 von 7). Und ein unbekanntes Tor gab im Portal 500 statt 404 (F7).
+
+**Stufe 4 am 09.12.: die eigene API einer App als Angebot (§11):** Die Zeile „App“
+aus §2 kommt als Nächstes, so hat Jörg am 09.12. entschieden. Vieles davon gibt es schon:
+
+- Maschinen-Benutzer und Schlüssel, die auf eine Instanz begrenzt sind (RFC-0027),
+- die Bremse,
+- die Kopplung `platform-key`,
+- die MCP-Tür der Apps.
+
+Ein Partner könnte die REST-Schnittstelle einer App also heute schon aufrufen. Dabei gibt es aber
+vier Lücken:
+
+- Der Schlüssel erreicht die **ganze App** samt ihren Seiten.
+- Niemand zählt die Aufrufe.
+- Es gibt keine Grenze je Abo.
+- Es gibt keine Beschreibung.
+
+Der Vorschlag schließt diese Lücken:
+
+- **Manifest 0.30:** ein Abschnitt `apis` mit Name, Titel und Pfad-Präfix. Optional kommen eine
+  OpenAPI-Datei im Paket und `writes` dazu. Das Präfix darf nur unter einer Route mit Anmeldung
+  liegen.
+- **Schlüssel mit `paths`:** Ein Abo-Schlüssel gilt nur für die gewählten Präfixe und, wenn
+  gewählt, für die MCP-Tür, nie für die Seiten der App. Auf allen anderen Pfaden antwortet die
+  Plattform mit 403.
+- **Zählen und Grenze:** Die Identitätsprüfung zählt je Tag, Schlüssel, API, lesend/schreibend
+  und Ergebnis am Tor (durchgelassen, abgewiesen, gebremst). Standardmäßig gelten 120 Aufrufe
+  pro Minute.
+- **Kopplung `app-client`** und eine Zeile je App auf „Schnittstellen“, mit OpenAPI-Seite und
+  fertiger Konfiguration.
+- **Erste App:** `help`. Sie hat schon `/api/v1` (nur lesend) und eine MCP-Tür.
+
+Entscheidungen D9–D15 (§11.7), am 09.12. alle wie empfohlen angenommen:
+
+- **D9:** Die API wird im Manifest erklärt, die OpenAPI liegt als Datei im Paket.
+- **D10:** Der Schlüssel reicht nur bis zu den Präfixen.
+- **D11:** ein Maschinen-Benutzer je Partner und Instanz.
+- **D12:** Gezählt wird an der Identitätsprüfung, ohne die Antwort der App.
+- **D13:** standardmäßig 120 Aufrufe pro Minute.
+- **D14:** Übergabe per Kopplung.
+- **D15:** `help` zuerst.
+
+**Gebaut und gemessen am 09.12. (§10.6):** Referenz 0.1.500 und `help` 0.10.0 laufen auf
+oaap-test. Gemessen an `vuebung-help` durch den Edge, mit zwei Wegwerf-Abos, deren Schlüssel den
+Messvorgang auf dem Knoten nie verlassen haben: 21 von 22 Punkten.
+
+- Die API antwortet, die Seiten der App, `/api/v10`, `..` und eine andere Instanz geben 403.
+- MCP geht nur, wenn das Abo es gewählt hat.
+- Die Grenze greift mit 429, gezählt wird mit Gründen.
+- Das Portal zeigt die Karte „Apps“, die Seite der App und die Beschreibung mit der Adresse der
+  Instanz.
+
+**Befund F8**, nicht neu und nicht behoben: Wer ganz ohne Schlüssel kommt, wird wie überall auf die
+Anmeldeseite weitergeleitet (303). Ein 401 gibt es nur bei fremder Herkunft. Eine Behebung wäre
+ein 401 unter erklärten `apis`-Präfixen. Das liegt bei Jörg.
