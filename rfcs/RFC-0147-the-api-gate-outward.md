@@ -1,9 +1,11 @@
 # RFC-0147: The API Gate Outward — Offerings, Subscriptions, and the Twin First
 
 - **Status:** **Accepted (2026-12-08)** — D1–D8 decided as recommended (§9),
-  with Jörg's rule on paths (§9.1). Stage 0 measured on `oaap-test`, stages 1
-  and 2 built and measured there (§10: reference 0.1.495 and 0.1.496,
-  `oaap.data.twin` 0.28 and 0.29, `oaap.core.portal` 0.3.95 and 0.3.96).
+  with Jörg's rule on paths (§9.1). Stage 0 measured on `oaap-test`, stages 1,
+  2 and 3 built and measured there (§10: reference 0.1.495, 0.1.496 and
+  0.1.497, `oaap.data.twin` 0.28–0.30, `oaap.core.portal` 0.3.95–0.3.97,
+  `oaap.ai.mcp-gateway` 0.47.0 with mcp-gateway 0.55.0). All stages of this
+  RFC are built.
 - **Date:** 2026-12-08
 - **Authors:** Jörg (the need, I-88 of 2026-11-28 and its widening on
   2026-12-08: „die Hauptverwendung ist ein API Gateway nach außen und damit ein
@@ -367,6 +369,68 @@ only the hashes), `test_twin_partner_doors`, and every `test_twin_*`,
 `test_coupling*`, `test_identity*`, `test_gates*` green; `test_data_twin` keeps
 its one old red check; `test_recipe_request` needs `oaap-docs` beside the tree.
 
+### 10.4 Stage 3 (2026-12-09, reference 0.1.497 copied onto `oaap-test`)
+
+Built: the page „Schnittstellen“ at `/interfaces` (`portal/interfaces_view.py`,
+`oaap.core.portal` 0.3.97 §2.32) with the twin (faces, subscriptions, usage),
+the gates (`gates_view`), the views of the tenant's MCP gateways with the keys
+that open them and the routes without login; the twin's OpenAPI as a readable
+page per client at `/interfaces/twin/openapi` (and as a download), from the
+twin's new `GET /internal/twin/openapi` (`oaap.data.twin` 0.30 §2.39, the same
+`openapi_doc` the client gets). The portal cannot call a setup door, so the
+host job `interfaces-gateways` (appctl `interfaces_gateways_read`) reads `GET
+?kind=view` of every gateway of the tenant and keeps a snapshot in
+`interfaces.json`; mcp-gateway 0.55.0 names per view the valid keys with
+label, owner and calls of 30 days (`oaap.ai.mcp-gateway` 0.47.0). *Zugänge*
+and *Integration* link the page.
+
+Measured on `oaap-test` in tenant ws375 („Messung 0.1.375“), the portal asked
+in its container with the gateway's identity headers, `ws375-werkzeuge`
+redeployed as mcp-gateway 0.55.0 from a directory; a throwaway twin client
+`s3messung` (no key issued) and a throwaway gateway key `s3messung` (its value
+never printed), both removed at the end (22/22):
+
+| # | What | Result |
+|---|---|---|
+| M1–M2 | `/interfaces` as the tenant's `tenant_admin` | 200, four offerings, the gateway before its first read |
+| M3–M6 | „Gateways jetzt lesen“ | a job, „1 Gateway(s) gelesen.“, the view `wiki-lesen` with `s3messung (messung) -- 0`, the time of the snapshot |
+| M7–M8 | `interfaces.json` on the host | labels and counts, no key, no digest; mode 0644 |
+| M9–M11 | the door's description for `s3messung` | types and operations, no script, no CDN; the JSON names exactly its type, `read` |
+| M12 | a client of another tenant (`sascha`) | 404 |
+| M13 | without a client | the paths, no types |
+| M14 | the `tenant_admin` of another tenant (inv1) at ws375's place | 403 |
+| M15–M16 | without an admin role | 403, no job |
+| M17 | *Zugänge* | links the page |
+| C1–C3 | cleanup | client removed, key revoked, the next read no longer names it |
+
+**Finding F4 (fixed, test C1b):** the page printed „<built-in method keys of
+dict object>“ for the twin's valid keys -- Jinja reads `x.keys` (as
+`x.items`) as the dict's method, the same trap as F16 of RFC-0146. The fields
+are named `valid_keys` and, for a view's keys, `subs`; the test now checks the
+rendered text for every number on the page.
+
+**Finding F5 (wording fixed):** in ws375 the section „Ohne Anmeldung“ lists
+Forgejo's `/` and the gateway's `/mcp` -- public by the package, but each app
+checks who comes itself (its sign-in, its keys). The page first said such
+routes answer everyone; it now says the platform passes them without its own
+login, and that the app checks or answers everyone.
+
+**Note N2:** the step around the MCP gateway needs a host job: the setup key
+stays on the host. So the gateways' views are a snapshot with its time, read
+on the button, not live. A periodic read is possible later; nothing needed it.
+
+**Note N3:** `ws375-werkzeuge` now runs 0.55.0 from the directory
+`~/gw055/mcp-gateway` on `oaap-test`; after the push of `oaap-apps` it goes
+back to its Git source.
+
+Tests: `test_interfaces_page` (new, 31 checks: the job's tenant and role, the
+snapshot without foreign fields, the pure view functions, both templates,
+English paths), `test_twin_v1_mcp` 58–61 (the internal OpenAPI), the gateway's
+`test_setup` (0.55.0: keys of a view, not a revoked one, no digest); in the
+Linux runner on `oaap-test` together with `test_gates_portal`,
+`test_key_pages`, `test_twin_clients`, `test_coupling_keys`,
+`test_twin_partner_doors` green; `test_data_twin` keeps its one old red check.
+
 ## Deutsche Zusammenfassung
 
 Ein Mandant gibt heute vieles nach außen, aber jedes auf einem eigenen Weg:
@@ -435,3 +499,22 @@ schreibenden Werkzeuge bekommen (F2). Und `GET /mcp` antwortete ohne Schlüssel
 mit 405 statt 403 (F3). Hinweis N1: Auf oaap-test hat `oaap-admin` nicht die
 Rolle `user` und darf deshalb keinem Client einen Schlüssel ausstellen. Das ist
 die bestehende Regel.
+
+**Stufe 3, am 09.12. gebaut und gemessen (§10.4):** Die Portalseite
+„Schnittstellen“ unter `/interfaces` zeigt alle Angebote eines Mandanten:
+
+- den Zwilling mit Eingängen, Abos und Nutzung,
+- die Tore,
+- die Sichten der MCP-Gateways mit den Schlüsseln, die sie öffnen,
+- die Routen ohne Anmeldung der Plattform.
+
+Die OpenAPI-Beschreibung des Zwillings steht als lesbare Seite daneben,
+wahlweise so, wie ein bestimmter Client sie sieht. Weil nur der Host die
+Einrichtungstür eines Gateways öffnen darf, liest ein Auftrag die Sichten auf
+Knopfdruck und legt einen Stand ab. Dafür nennt das MCP-Gateway ab 0.55.0 je
+Sicht die gültigen Schlüssel, ohne Geheimnis. Gemessen in `ws375` mit
+Wegwerf-Client und Wegwerf-Schlüssel, 22 von 22 Punkten. Zwei Befunde, beide
+behoben: Jinja las `twin.keys` als Methode des Wörterbuchs (F4), und der Satz
+zu „ohne Anmeldung“ war für Apps zu streng, die selbst prüfen (F5). Damit sind
+alle Stufen dieses RFC gebaut. Offen bleiben die Szenarien R42 bis R44 für
+Jörg.

@@ -1,7 +1,7 @@
 # oaap.core.portal — Web Portal
 
 - **ID:** `oaap.core.portal`
-- **Version:** 0.3.96 (**a client's key by coupling and its limit on the page *Integration*** -- each client row offers „Koppeln“ (default: a ticket of kind `twin-client`, redeemable within a chosen window, the key born at redemption, scoped `oaap.twin`; the ticket page shows the line, the file, the browser link and the redemption by POST, and names REST, OpenAPI and MCP) and „Schlüssel sofort zeigen“ (the key once, as before); a column „Grenze“ shows the client's calls per minute and sets them (host job `twin-client-rate`, 1..6000, default 120) and how often a call met the limit in 30 days; the page „Kopplungen“ lists the kind as „Client des Zwillings“ with „Zurückziehen“; identity's browser page of a `twin-client` ticket shows the key once with the twin's REST, OpenAPI and MCP addresses; RFC-0147 stage 2, D7, D8; reference 0.1.496). 0.3.95 (**usage and connection on the page *Integration*** -- each client shows its calls of the last 30 days (REST, MCP, refused) and its last refusal in words, from the twin's `/internal/twin/usage`; a section „So verbindet sich ein Client“ gives the door's address, its OpenAPI, a curl line and the MCP entries for Claude Code (command and `.mcp.json`) and VS Code (`.vscode/mcp.json`), the key only as the variable `OAAP_TWIN_KEY` or a prompt, never its value; `oaap.data.twin` 0.28 §2.36/§2.37, RFC-0147 stage 1; reference 0.1.495). 0.3.94 (**rights per instance** -- the tab *Netz* of an instance whose package lets the tenant grant rights per instance (manifest 0.28 `instance_rights`) has the card „Rechte je Instanz“: every grant as a row (read or write a twin type, publish or subscribe an event type) with „Entziehen“, and a form per kind the package allows, a write with its group (D11); every act a spool request `rights` the host judges again with the function of `oaap app rights`; 2.31, `oaap.apps.runtime` 2.47, RFC-0146 §12.1; reference 0.1.488). 0.3.93 (**a share handed to the partner** -- on the page *Integration* each share has „Kopplung erzeugen“ (with the window): a ticket of kind `twin-share`, shown once, that says what is shared and carries no browser link; the new section „Eingehende Freigaben“ takes such a ticket (a name for it here and the ticket), redeems it at the provider and hands the key to the tenant's twin, never shown; it lists each incoming share with the provider, state („läuft“, „Klingel an“, „vom Anbieter abgelehnt“ with „erneut lesen“), objects, objects that left, last read; „Kopplungen“ lists the kind as „Freigabe für einen Partner“; `oaap.data.twin` 0.18 §2.30, RFC-0145 stage 2; reference 0.1.464-0.1.467). 0.3.92 (**shares for partners** -- the page *Integration* has a section „Freigaben für Partner“: each share with its root (linked), relations, types, groups, the number of objects in it now and when it was last checked, and a form (name, root, relations, types, groups) that makes the share as a job, the key then issued as for every client; `oaap.data.twin` 0.17 §2.29, RFC-0145 stage 1; reference 0.1.461). 0.3.91 (**the twin's tree opens on demand** -- the page *Baum* of an object shows everything down to the depth, below it „aufklappen (n)“ per node (the node's id added to `?expand=`, at most 50) and „zuklappen“, the number of objects on the page and a sentence when the twin stopped at 2 000; no script, `oaap.data.twin` 0.16.7 §2.10, RFC-0123 D26; reference 0.1.460). 0.3.90 (**a platform key as a coupling** -- „Schlüssel ausstellen“ has „Kopplung erzeugen“ (default, with the window) and „Schlüssel sofort zeigen“; the ticket page for a platform key; „Kopplungen“ lists both kinds and withdraws a platform-key ticket itself; 2.21, RFC-0136 §13; reference 0.1.459). 0.3.89 (**rights of a team** -- the page „Organisation“ shows per team, in a
+- **Version:** 0.3.97 (**the page „Schnittstellen“** at `/interfaces` -- every offering of the tenant in one list with its faces, subscriptions, usage and state: the twin (REST, MCP, events; clients, keys, shares; calls of 30 days), the gates (address, valid accesses, last use, light), the views of the tenant's MCP gateways with the keys that open them (read by a host job `interfaces-gateways` through each gateway's setup door into `interfaces.json`, never a key) and the routes without login (from the package, or opened, while in effect); the twin's OpenAPI as a readable page per client at `/interfaces/twin/openapi`, served by the portal, no script; each offering links to the page that manages it; 2.32, RFC-0147 stage 3; reference 0.1.497). 0.3.96 (**a client's key by coupling and its limit on the page *Integration*** -- each client row offers „Koppeln“ (default: a ticket of kind `twin-client`, redeemable within a chosen window, the key born at redemption, scoped `oaap.twin`; the ticket page shows the line, the file, the browser link and the redemption by POST, and names REST, OpenAPI and MCP) and „Schlüssel sofort zeigen“ (the key once, as before); a column „Grenze“ shows the client's calls per minute and sets them (host job `twin-client-rate`, 1..6000, default 120) and how often a call met the limit in 30 days; the page „Kopplungen“ lists the kind as „Client des Zwillings“ with „Zurückziehen“; identity's browser page of a `twin-client` ticket shows the key once with the twin's REST, OpenAPI and MCP addresses; RFC-0147 stage 2, D7, D8; reference 0.1.496). 0.3.95 (**usage and connection on the page *Integration*** -- each client shows its calls of the last 30 days (REST, MCP, refused) and its last refusal in words, from the twin's `/internal/twin/usage`; a section „So verbindet sich ein Client“ gives the door's address, its OpenAPI, a curl line and the MCP entries for Claude Code (command and `.mcp.json`) and VS Code (`.vscode/mcp.json`), the key only as the variable `OAAP_TWIN_KEY` or a prompt, never its value; `oaap.data.twin` 0.28 §2.36/§2.37, RFC-0147 stage 1; reference 0.1.495). 0.3.94 (**rights per instance** -- the tab *Netz* of an instance whose package lets the tenant grant rights per instance (manifest 0.28 `instance_rights`) has the card „Rechte je Instanz“: every grant as a row (read or write a twin type, publish or subscribe an event type) with „Entziehen“, and a form per kind the package allows, a write with its group (D11); every act a spool request `rights` the host judges again with the function of `oaap app rights`; 2.31, `oaap.apps.runtime` 2.47, RFC-0146 §12.1; reference 0.1.488). 0.3.93 (**a share handed to the partner** -- on the page *Integration* each share has „Kopplung erzeugen“ (with the window): a ticket of kind `twin-share`, shown once, that says what is shared and carries no browser link; the new section „Eingehende Freigaben“ takes such a ticket (a name for it here and the ticket), redeems it at the provider and hands the key to the tenant's twin, never shown; it lists each incoming share with the provider, state („läuft“, „Klingel an“, „vom Anbieter abgelehnt“ with „erneut lesen“), objects, objects that left, last read; „Kopplungen“ lists the kind as „Freigabe für einen Partner“; `oaap.data.twin` 0.18 §2.30, RFC-0145 stage 2; reference 0.1.464-0.1.467). 0.3.92 (**shares for partners** -- the page *Integration* has a section „Freigaben für Partner“: each share with its root (linked), relations, types, groups, the number of objects in it now and when it was last checked, and a form (name, root, relations, types, groups) that makes the share as a job, the key then issued as for every client; `oaap.data.twin` 0.17 §2.29, RFC-0145 stage 1; reference 0.1.461). 0.3.91 (**the twin's tree opens on demand** -- the page *Baum* of an object shows everything down to the depth, below it „aufklappen (n)“ per node (the node's id added to `?expand=`, at most 50) and „zuklappen“, the number of objects on the page and a sentence when the twin stopped at 2 000; no script, `oaap.data.twin` 0.16.7 §2.10, RFC-0123 D26; reference 0.1.460). 0.3.90 (**a platform key as a coupling** -- „Schlüssel ausstellen“ has „Kopplung erzeugen“ (default, with the window) and „Schlüssel sofort zeigen“; the ticket page for a platform key; „Kopplungen“ lists both kinds and withdraws a platform-key ticket itself; 2.21, RFC-0136 §13; reference 0.1.459). 0.3.89 (**rights of a team** -- the page „Organisation“ shows per team, in a
   column „Rechte“, the collections its realm group gives (asked of identity as the person,
   `oaap.core.authorization` 0.6 §2.14), and links „Paket zuordnen“ to the tenant's admin app
   (an instance with the admin door open) with the team's group filled in; 2.30, RFC-0131 §12;
@@ -1854,6 +1854,39 @@ title and reason) and its sentence comes back to the page. The host writes
 for the role as `denied`. The first grant issues the instance's key and
 recreates its container, so the portal waits up to two minutes.
 
+### 2.32 „Schnittstellen“ (0.3.97, RFC-0147 §7)
+
+What a tenant offers outward, in one list (`GET /interfaces`, tenant_admin of the tenant or
+server_admin at the tenant's place, as *Integration*). English paths, German words (RFC-0147
+§9.1, D1). The page changes nothing; each offering links to the page that manages it.
+
+- **Zwilling** -- the faces REST (address, link to the readable description), MCP (address) and
+  events (webhooks, stopped ones, receivers); the subscriptions (clients, writing ones, events
+  only, valid keys, live shares for partners); the usage of 30 days (calls, MCP calls, refused,
+  at the limit) from `/internal/twin/usage`. Link: *Integration*.
+- **Tore** -- per gate the address, valid accesses (of all), waiting couplings, last use and
+  the light with its sentence (`gates_view`, RFC-0135 §7). Link: *Tore*.
+- **MCP-Gateway** -- per gateway of the tenant (an instance with `mcp_sources` and a setup door,
+  no rehearsal) its views with the keys that open them: label, owner, calls of 30 days. The
+  portal cannot call a setup door; „Gateways jetzt lesen“ queues the host job
+  `interfaces-gateways` (role judged again from the actor's record), which reads `GET
+  ?kind=view` of each gateway (`oaap.ai.mcp-gateway` 0.47.0) and keeps a snapshot per tenant in
+  `interfaces.json` beside the registry (ids, titles, labels, owners, counts; mode 0644). A
+  gateway the snapshot does not know says „noch nicht gelesen“, one that did not answer says
+  why, one before 0.47.0 says it names no keys yet.
+- **Ohne Anmeldung** -- the routes of the tenant's instances the platform passes without its
+  login: public by the package („vom Paket“ -- the app checks who comes itself, as an MCP
+  gateway its keys or Forgejo its sign-in, or answers everyone, as short links), or a `may_be_public` route opened for the instance while that
+  is in effect (not under „Anmeldung auf allen Routen“ or maintenance, still allowed and
+  present; „geöffnet von … am …“, RFC-0146 §14). Nothing of a rehearsal or another tenant.
+- **Beschreibung der Tür** (`GET /interfaces/twin/openapi[?client=<label>]`) -- the twin's
+  OpenAPI from `/internal/twin/openapi` (`oaap.data.twin` 0.30 §2.39) rendered by the portal:
+  per operation method, path, summary, parameters (where, type, required) and the fields of a
+  JSON body; with a client also its types with read/write and a download
+  (`/interfaces/twin/openapi.json?client=`). No script, no CDN; „Ausprobieren“ is later.
+
+The pages *Zugänge* and *Integration* link here.
+
 ## 3. Configuration
 
 None beyond the platform version passed at start. Appearance
@@ -3308,6 +3341,22 @@ Instanz), Ereignis empfangen. Vergeben darf der Server-Admin oder der
 Mandanten-Admin, nicht eine an die Instanz gebundene Person. Der Knoten prüft
 wie bei `oaap app rights` und schreibt jede Änderung ins Protokoll des
 Mandanten.
+
+## Deutsche Zusammenfassung (0.3.97 — die Seite „Schnittstellen“; RFC-0147 Stufe 3)
+
+Unter `/interfaces` steht alles, was ein Mandant nach außen anbietet, auf einer Seite:
+
+- **Zwilling:** Eingänge REST, MCP und Ereignisse, die Abos (Clients, Schlüssel, Freigaben) und
+  die Nutzung der letzten 30 Tage.
+- **Tore:** Adresse, gültige Zugänge, letzte Nutzung und Ampel.
+- **MCP-Gateway:** die Sichten jedes Gateways mit den Schlüsseln, die sie öffnen (Kennung,
+  Besitzer, Aufrufe). Das Portal kann die Einrichtungstür nicht selbst fragen. Der Knopf
+  „Gateways jetzt lesen“ startet deshalb einen Auftrag im Host, der einen Stand ablegt.
+- **Ohne Anmeldung:** die Routen, die jedem antworten, vom Paket oder geöffnet.
+
+Dazu kommt die OpenAPI-Beschreibung des Zwillings als lesbare Seite, wahlweise so, wie ein
+bestimmter Client sie sieht. Das Portal rendert sie selbst, ohne Skript und ohne CDN. Die Seite
+ändert nichts; jedes Angebot verweist auf die Seite, auf der man es verwaltet.
 
 ## Deutsche Zusammenfassung (0.3.96 — Kopplung und Grenze je Client; RFC-0147 Stufe 2)
 
