@@ -529,7 +529,15 @@ gets the 401 the gateway section "A refusal must be readable across origins"
 describes. RFC-0027 warned of exactly this for machines: a client that follows
 the redirect sees 200 and HTML. Not new in this stage and not changed here; a
 fix would answer 401 under a declared `apis` prefix (the gateway knows the
-prefixes from the record) -- open, for Jörg to weigh.
+prefixes from the record) -- open, for Jörg to weigh. **Closed the same day**
+(Jörg: „Ja, 401 bauen“; reference 0.1.501, `oaap.core.gateway` 0.2.32,
+`oaap.core.identity` 0.6.32): the gateway writes `&apis=<prefixes>` on the
+route that serves them (external sites and, after the install, the LAN site),
+and identity answers a request without any credential there 401 with a
+sentence; a browser navigation still gets the login form, other paths are
+unchanged. Measured again with the same script: **24/24** through the edge
+(M8 401 with the sentence, M8b a navigation 303, M8c `/admin` without a key
+303), and at the instance's LAN port 401 on `/api/v1/status`, 303 on `/admin`.
 
 Tests: `test_app_apis` 64 (the declaration and its counter-probes, the
 segment match, `..` and encoded slashes, the copy, identity's key with
@@ -827,3 +835,8 @@ Messvorgang auf dem Knoten nie verlassen haben: 21 von 22 Punkten.
 **Befund F8**, nicht neu und nicht behoben: Wer ganz ohne Schlüssel kommt, wird wie überall auf die
 Anmeldeseite weitergeleitet (303). Ein 401 gibt es nur bei fremder Herkunft. Eine Behebung wäre
 ein 401 unter erklärten `apis`-Präfixen. Das liegt bei Jörg.
+
+**F8 am 09.12. geschlossen** (Jörg: „Ja, 401 bauen“, Referenz 0.1.501): Das Gateway nennt der
+Anmeldung auf der Route mit einem API-Präfix die Präfixe. Ein Aufruf ganz ohne Schlüssel bekommt
+dort 401 mit einem Satz statt der Umleitung, ein Browser weiter die Anmeldeseite. Auf oaap-test noch
+einmal gemessen: 24 von 24 über den Edge, am LAN-Port 401 und 303 wie erwartet.
