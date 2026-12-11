@@ -2,8 +2,8 @@
 
 - **Status:** **Draft (2026-12-11)**. D1–D3 decided by Jörg on 2026-12-11 (§9). D4–D12 open.
   A first look at five services on a4h was measured on 2026-12-11 (§10). Stage 0 started
-  2026-12-11: chain test and V2 annotation coverage measured (§10.3); platform read and CSRF
-  write wait for Jörg. Nothing built.
+  2026-12-11: chain test, V2 annotation coverage, platform read as one person and the CSRF gap
+  measured (§10.3). Nothing built.
 - **Date:** 2026-12-11
 - **Authors:**
   - Jörg: the idea (I-39, 2026-11-02: „schauen wir uns auf jeden Fall an“), the direction of
@@ -431,8 +431,26 @@ Catalogs: 136 V2 services (`/IWFND/CATALOGSERVICE;v=2`) and 82 V4 service groups
     two different callers on the same destination. A second *person* with different
     `sap_user` and different authorizations is **not measured yet**; it moves to stage 1
     (a test person in bec, e.g. one with `sap_user` `ERC_SPZ_LEAD`).
-- **Item 2: open.** It needs a harmless write chosen by Jörg, and `sso-probe` only reads
-  (a small 0.2.0 with token fetch and one write would measure it).
+- **Item 2, the CSRF gap: confirmed.** The write that cannot change anything is a `POST` to
+  a name the service does not have. 403 means the CSRF check refused; 404 means CSRF passed
+  and only routing failed. Same three steps for V2 `APL_LOG_MANAGEMENT_SRV` and V4
+  `ZUI_ERC_INCIDENT_O4`:
+
+  | Step | Direct, Basic, no cookie | Direct, Basic, with cookie | Through connect (Form A, `bec.jmueller` → `JMUELLER`, `sso-probe` 0.3.0) |
+  |---|---|---|---|
+  | `POST` without token | 403 | 403 | 403 |
+  | `GET` with `X-CSRF-Token: Fetch` | 200, token | 200, token | 200, token (24 chars); no `Set-Cookie` reaches the app |
+  | `POST` with that token | 403 (V4: "CSRF token is invalid") | **404** | **403** (V4: "CSRF token is invalid") |
+
+  - The token is bound to `SAP_SESSIONID_<SID>_<client>` alone; `MYSAPSSO2` or
+    `sap-usercontext` alone do not carry it. Two fetches without cookie give two different
+    tokens, so a4h has no stateless token. connect passes `X-CSRF-Token` both ways but drops
+    `Cookie`/`Set-Cookie` and closes every connection (§2.5), so writes through Form A fail
+    today, as expected. D6 stands; (a) keeps fetch and write in one connection with the
+    cookie only between them.
+  - **Reads are touched too:** a V2 `$batch` holding only `GET`s needs no token (202), but a
+    V4 `$batch` holding only a `GET` does (403 "CSRF token is missing"). Until D6 is built,
+    the tool reads V4 with single `GET`s, never with `$batch`.
 - **Item 3, V2 annotation coverage** (read only, Basic as JMUELLER; catalog + every
   `$metadata` + every annotation model):
 
@@ -525,5 +543,10 @@ Catalogs: 136 V2 services (`/IWFND/CATALOGSERVICE;v=2`) and 82 V4 service groups
     `JMUELLER` in SAP an, die Datenabfrage lieferte 200 mit 179636 Einträgen. `$metadata` gab
     406, weil die Sonde JSON verlangte; das Werkzeug muss dort XML anfordern. Die Antworten
     enthalten absolute SAP-Adressen, die das Werkzeug nicht an das Modell weitergeben darf.
-  - Offen: eine zweite Person mit anderem SAP-Benutzer (verschoben in Stufe 1) und der
-    harmlose Schreibversuch für die CSRF-Lücke.
+  - CSRF-Lücke bestätigt, mit einem POST an einen Namen, den es nicht gibt (403 = CSRF lehnt
+    ab, 404 = CSRF ist durch; geschrieben wird nie). Direkt mit Cookie: 404. Durch connect als
+    JMUELLER: Token kommt an, POST mit Token trotzdem 403, weil connect den Sitzungs-Cookie
+    verwirft. Das Token hängt allein an `SAP_SESSIONID_…`. D6 (a) bleibt die Empfehlung.
+  - Auch Lesen ist betroffen: V4-`$batch` braucht schon für ein reines GET ein Token, V2 nicht.
+    Bis D6 gebaut ist, liest das Werkzeug V4 mit einzelnen GETs.
+  - Offen: eine zweite Person mit anderem SAP-Benutzer (verschoben in Stufe 1).
