@@ -1,7 +1,9 @@
 # RFC-0150: OData Services as MCP Tools — One App Reads `$metadata`, the Person Reaches SAP as Themselves
 
 - **Status:** **Draft (2026-12-11)**. D1–D3 decided by Jörg on 2026-12-11 (§9). D4–D12 open.
-  A first look at five services on a4h was measured on 2026-12-11 (§10). Nothing built.
+  A first look at five services on a4h was measured on 2026-12-11 (§10). Stage 0 started
+  2026-12-11: chain test and V2 annotation coverage measured (§10.3); platform read and CSRF
+  write wait for Jörg. Nothing built.
 - **Date:** 2026-12-11
 - **Authors:**
   - Jörg: the idea (I-39, 2026-11-02: „schauen wir uns auf jeden Fall an“), the direction of
@@ -219,9 +221,13 @@ page and, later, the mask renderer (§8):
 
 - It does not evaluate path expressions in annotations at runtime (for example dynamic field
   control per row). These are kept as data; the server decides at write time anyway.
-- It does not merge external annotation files. V2 Fiori apps often keep their UI annotations
-  in a separate annotation model or in the app. Stage 0 checks how much is inline on a4h:
-  `APL_LOG_MANAGEMENT_SRV` carries 3 `UI.LineItem` inline.
+- It does not merge annotation files that live in a Fiori app.
+- **It does merge the gateway's annotation model of a V2 service** (stage 0, §10.3 item 3:
+  41 of 110 V2 services on a4h keep UI annotations there, 31 of them only there). The catalog
+  names the models of a service (`/IWFND/CATALOGSERVICE;v=2/Annotations` → `Services`); the
+  parser reads each `…/Annotations(TechnicalName=…,Version=…)/$value` and merges it before
+  the service's own `$metadata`, which wins on conflict. Without catalog access the model
+  stays inline-only and the curation page says so.
 
 ### 3.3 Fetch and refresh
 
@@ -393,7 +399,7 @@ Catalogs: 136 V2 services (`/IWFND/CATALOGSERVICE;v=2`) and 82 V4 service groups
 | 2 | `ZUI_ERC_INCIDENT_O4` actions | V4 bound actions with parameters (`setPriority`, `assignToMe`) |
 | 3–4 | `ZAPI_AIPC_PROJECT_O4` / `ZUI_AIPC_PROJECT_O4` | draft, composition, Markdown → I-89 masks |
 
-### 10.3 Still to measure in stage 0
+### 10.3 Stage 0
 
 1. **The platform path.** An instance on `oaap-test` or in bec, bound to `sap-a4h` (HTTPS
    :50001, Form A), reads `APL…/$metadata` and three rows as two persons. The question: which
@@ -403,6 +409,40 @@ Catalogs: 136 V2 services (`/IWFND/CATALOGSERVICE;v=2`) and 82 V4 service groups
    fail. That confirms D6 before anything is built.
 3. **Annotation coverage of V2.** How many V2 services on a4h have UI annotations only outside
    `$metadata`?
+
+**Measured 2026-12-11 (Claude):**
+
+- **Item 1, prerequisite:** `oaap destination check sap-a4h --tenant bec` on oaapx01: all five
+  links hold (reachable, pin, CA trusted, certificate mapped, `OAAP_CHECK` 200). The
+  rule-based mapping is active, so no RZ11 visit is needed now. The read as two persons is
+  **open**: oaap-test has no destination to a4h; only bec has one (bound to `bec-tools`).
+  The plan is the measuring app `oaap-lab/sso-probe` as an instance in bec, bound to
+  `sap-a4h` with `--propagate`, `PROBE_PATH` = the `APL…/$metadata` and one row, opened by two
+  persons with different `sap_user`. That changes bec on oaapx01 and needs two browser
+  logins, so it waits for Jörg.
+- **Item 2: open.** It needs a harmless write chosen by Jörg, and `sso-probe` only reads
+  (a small 0.2.0 with token fetch and one write would measure it).
+- **Item 3, V2 annotation coverage** (read only, Basic as JMUELLER; catalog + every
+  `$metadata` + every annotation model):
+
+  | V2 services in the catalog | 136 |
+  |---|---|
+  | `$metadata` readable | 110 (26 answer 500: backend or provider missing) |
+  | annotation models in the catalog | 72, linked to 47 services |
+  | UI annotations only inline | 21 |
+  | UI annotations only in the annotation model | **31** |
+  | both | 10 |
+  | no UI annotations | 48 |
+  | `sap:label` present | 104 of 110 |
+
+  - The models are the `…_VAN` models of CDS-based V2 services (`@OData.publish`, SEGW with
+    CDS reference).
+  - Inline terms use either the alias `UI.` or the full `com.sap.vocabularies.UI.v1.`; the
+    parser must resolve both. `APL…` (3 `LineItem`) and `APJ…` (1) are inline-only.
+  - Labels are nearly everywhere; UI annotations are not. For V2, tool descriptions rest on
+    `sap:label`/`sap:quickinfo`; default columns (D8) fall back to key + title + 5 labelled
+    fields in 48 of 110 services.
+  - Consequence: §3.2 now merges the gateway annotation model.
 
 ## 11. Stages
 
@@ -463,7 +503,13 @@ Catalogs: 136 V2 services (`/IWFND/CATALOGSERVICE;v=2`) and 82 V4 service groups
 - **Offen (D4–D12):** vor allem D6 (Schreiben/CSRF) und D7 (Agenten). Dazu Namen,
   Ort der Auswahlseite, Standardspalten, Dezimalzahlen, Draft, Sprache und ein Dienst je
   Instanz.
-- **Nächster Schritt:** Stufe 0 über die Plattform.
-  - Eine Instanz an `sap-a4h` liest `APL…` als zwei Personen.
-  - Ein harmloser Schreibversuch zeigt die CSRF-Lücke.
-  - Zuvor in a4h `RZ11 login/certificate_mapping_rulebased` prüfen.
+- **Stufe 0 (11.12.):**
+  - Kettentest `sap-a4h` in bec hält in allen fünf Gliedern; die regelbasierte Zuordnung in
+    a4h ist aktiv.
+  - V2-Annotationen: Von 110 lesbaren V2-Diensten haben 31 ihre UI-Annotationen **nur** im
+    Annotationsmodell des Gateways (`…_VAN`), 21 nur inline, 10 beides, 48 keine.
+    `sap:label` haben 104. Folge: Der Parser liest das Annotationsmodell aus dem Katalog mit
+    (§3.2 geändert).
+  - Offen und bei Jörg: das Lesen als zwei Personen über die Plattform (Sonde `sso-probe` als
+    Instanz in bec, zwei Anmeldungen im Browser) und der harmlose Schreibversuch für die
+    CSRF-Lücke.
