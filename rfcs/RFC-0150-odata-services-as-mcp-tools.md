@@ -414,12 +414,23 @@ Catalogs: 136 V2 services (`/IWFND/CATALOGSERVICE;v=2`) and 82 V4 service groups
 
 - **Item 1, prerequisite:** `oaap destination check sap-a4h --tenant bec` on oaapx01: all five
   links hold (reachable, pin, CA trusted, certificate mapped, `OAAP_CHECK` 200). The
-  rule-based mapping is active, so no RZ11 visit is needed now. The read as two persons is
-  **open**: oaap-test has no destination to a4h; only bec has one (bound to `bec-tools`).
-  The plan is the measuring app `oaap-lab/sso-probe` as an instance in bec, bound to
-  `sap-a4h` with `--propagate`, `PROBE_PATH` = the `APL…/$metadata` and one row, opened by two
-  persons with different `sap_user`. That changes bec on oaapx01 and needs two browser
-  logins, so it waits for Jörg.
+  rule-based mapping is active, so no RZ11 visit is needed now.
+- **Item 1, platform read as one person:** `oaap-lab/sso-probe` 0.2.0 as instance
+  `bec-bec-ssoprobe` in bec on oaapx01, bound to `sap-a4h` with `--propagate`. Jörg signed in
+  as `bec.jmueller`; connect issued a certificate for backend user `JMUELLER` (audit
+  `destination.propagation.issue`). Results:
+  - `start_up`: 200, signed in as `JMUELLER`.
+  - `ApplicationLogOverviewSet?$top=1&$inlinecount=allpages`: 200, `__count` 179636, 228 ms.
+  - `$metadata`: **406**, because the probe sent `Accept: application/json`. The tool must
+    ask for `application/xml` on `$metadata`.
+  - The payload carries **absolute backend URLs** (`__metadata.uri`, `__deferred.uri`:
+    `https://DEMO.BRANDEIS.DE:50001/…`). The tool must not hand them to the model as
+    links to follow; it strips them or maps them to tool arguments (same for `__next` and
+    `@odata.nextLink`).
+  - Together with the chain test (`OAAP_CHECK`), two different backend users came out of
+    two different callers on the same destination. A second *person* with different
+    `sap_user` and different authorizations is **not measured yet**; it moves to stage 1
+    (a test person in bec, e.g. one with `sap_user` `ERC_SPZ_LEAD`).
 - **Item 2: open.** It needs a harmless write chosen by Jörg, and `sso-probe` only reads
   (a small 0.2.0 with token fetch and one write would measure it).
 - **Item 3, V2 annotation coverage** (read only, Basic as JMUELLER; catalog + every
@@ -510,6 +521,9 @@ Catalogs: 136 V2 services (`/IWFND/CATALOGSERVICE;v=2`) and 82 V4 service groups
     Annotationsmodell des Gateways (`…_VAN`), 21 nur inline, 10 beides, 48 keine.
     `sap:label` haben 104. Folge: Der Parser liest das Annotationsmodell aus dem Katalog mit
     (§3.2 geändert).
-  - Offen und bei Jörg: das Lesen als zwei Personen über die Plattform (Sonde `sso-probe` als
-    Instanz in bec, zwei Anmeldungen im Browser) und der harmlose Schreibversuch für die
-    CSRF-Lücke.
+  - Lesen über die Plattform als eine Person hält: Als `bec.jmueller` kam der Aufruf als
+    `JMUELLER` in SAP an, die Datenabfrage lieferte 200 mit 179636 Einträgen. `$metadata` gab
+    406, weil die Sonde JSON verlangte; das Werkzeug muss dort XML anfordern. Die Antworten
+    enthalten absolute SAP-Adressen, die das Werkzeug nicht an das Modell weitergeben darf.
+  - Offen: eine zweite Person mit anderem SAP-Benutzer (verschoben in Stufe 1) und der
+    harmlose Schreibversuch für die CSRF-Lücke.
