@@ -3,7 +3,8 @@
 - **Status:** **Accepted (2026-12-12)**. D1–D3 decided by Jörg on 2026-12-11, D4–D12 on
   2026-12-12 as recommended (§9). A first look at five services on a4h was measured on 2026-12-11 (§10). Stage 0 started
   2026-12-11: chain test, V2 annotation coverage, platform read as one person and the CSRF gap
-  measured (§10.3); stage 0 done except a second person (moved to stage 1). Nothing built.
+  measured (§10.3); stage 0 done except a second person (moved to stage 1). Stage 1 (read) built 2026-12-12 as
+  `oaap-apps/apps/odata-mcp` 0.1.0 (§10.4); not yet measured on the platform.
 - **Date:** 2026-12-11
 - **Authors:**
   - Jörg: the idea (I-39, 2026-11-02: „schauen wir uns auf jeden Fall an“), the direction of
@@ -466,6 +467,43 @@ Catalogs: 136 V2 services (`/IWFND/CATALOGSERVICE;v=2`) and 82 V4 service groups
     fields in 48 of 110 services.
   - Consequence: §3.2 now merges the gateway annotation model.
 
+### 10.4 Stage 1: built (2026-12-12, Claude)
+
+`oaap-apps/apps/odata-mcp` 0.1.0, standard library only. The core (`odata_mcp/`) imports
+nothing from OAAP; `oaap_adapter.py` is the first adapter of the three ports (§5).
+
+- **Parser:** V2 and V4 into one model; aliases (`SAP__common`, `SAP__UI`, full namespaces)
+  resolved to `Common.`, `UI.` …; V2 `sap:*` attributes and associations; V2 annotation models
+  from the catalog merged first, the service wins (§3.2). The catalog names a service by
+  `Title`; `ServiceCollection('<ID>')/Annotations` lists its models.
+- **Curation page** (tenant_admin/admin): `$metadata` read as the administrator; tree of sets
+  with fields, columns, navigations; value helps folded; writing operations shown, not
+  offered. Saved as `curation.json` with revision and person. A changed `$metadata` hash shows
+  „Dienst geändert“ on the page and `service_changed` in `/healthz`; sets with vanished fields
+  are switched off.
+- **Tools:** `<set>_search`, `<set>_get` (optional `$expand`, one level, ≤ 50 rows),
+  reading functions (V2 `GET` function imports, V4 unbound and bound functions). All
+  `readOnlyHint: true`. Structured filter compiled per dialect; values type-checked; raw
+  `$filter`/`$expand` refused. Draft sets read `IsActiveEntity eq true`. V4 with
+  `IEEE754Compatible=true` (D9). No `$batch`, no cookie.
+- **Results:** `structuredContent` plus the same JSON as text; no `__metadata`, `__deferred`,
+  `@odata.*`, `__next`; V2 `/Date()/` as ISO; search cuts texts at 1 000 characters with a
+  marker; answer cap 256 KB, visible. SAP errors (V2/V4 JSON, XML, `sap-message`) and
+  connect's refusals come back as readable tool results.
+- **Audit:** `/data/calls.jsonl` per call: tool, person id, status, duration; no values.
+- **Tests:** `test_core.py` 93 checks against fake ports (plus the five real a4h `$metadata`
+  documents of §10.1 when given), `test_app.py` 26 checks end to end with a fake destination
+  that checks the assertion. `check-store`, `check-shared`, `check-design` green.
+- **Core against a4h directly** (Basic as JMUELLER, read only, not through the platform):
+  `APL…` search with the required filter `SearchDatetime` 200; `in` on `Severity` 200;
+  `ZUI_ERC_INCIDENT_O4` search with `in`/`orderby`/`$search` 200, `get` with
+  `$expand=_Occurrence` 200, the bound function `getMyPseudonym` 200; `APS_OM_LOGO_SRV`
+  (V2) took `HeaderInfo` and `LineItem` from its annotation model.
+
+**Open for stage 1:** the measurement on the platform (an instance in bec at `sap-a4h`
+with `APL…` and `ZUI_ERC…`, through the MCP gateway as a person); the second person (§10.3);
+generated against hand-made ERC tools.
+
 ## 11. Stages
 
 | Stage | What | Measured by |
@@ -550,3 +588,13 @@ Catalogs: 136 V2 services (`/IWFND/CATALOGSERVICE;v=2`) and 82 V4 service groups
   - Auch Lesen ist betroffen: V4-`$batch` braucht schon für ein reines GET ein Token, V2 nicht.
     Bis D6 gebaut ist, liest das Werkzeug V4 mit einzelnen GETs.
   - Offen: eine zweite Person mit anderem SAP-Benutzer (verschoben in Stufe 1).
+- **Stufe 1 gebaut (12.12., nur lesend):** App `odata-mcp` 0.1.0 in oaap-apps.
+  - Parser V2+V4 in ein Modell, V2-Annotationsmodelle aus dem Katalog, Auswahlseite für die
+    Mandanten-Administration, Werkzeuge `<menge>_search`, `<menge>_get` und lesende
+    Funktionen, alle lesend.
+  - Filter als Liste, typgeprüft, je Dialekt übersetzt; keine SAP-Adressen, kein `$batch`,
+    kein Cookie; Fehler als lesbare Sätze; Prüfspur ohne Werte.
+  - 93 + 26 Tests grün; der Kern liest a4h direkt (Basic, lesend) für APL, ERC und einen
+    V2-Dienst mit Annotationsmodell richtig.
+  - Offen: Messung über die Plattform in bec (APL und ERC, als Person über das
+    MCP-Gateway), zweite Person, Vergleich mit den handgeschriebenen ERC-Werkzeugen.
