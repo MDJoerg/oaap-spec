@@ -1,9 +1,9 @@
 # RFC-0150: OData Services as MCP Tools — One App Reads `$metadata`, the Person Reaches SAP as Themselves
 
-- **Status:** **Draft (2026-12-11)**. D1–D3 decided by Jörg on 2026-12-11 (§9). D4–D12 open.
-  A first look at five services on a4h was measured on 2026-12-11 (§10). Stage 0 started
+- **Status:** **Accepted (2026-12-12)**. D1–D3 decided by Jörg on 2026-12-11, D4–D12 on
+  2026-12-12 as recommended (§9). A first look at five services on a4h was measured on 2026-12-11 (§10). Stage 0 started
   2026-12-11: chain test, V2 annotation coverage, platform read as one person and the CSRF gap
-  measured (§10.3). Nothing built.
+  measured (§10.3); stage 0 done except a second person (moved to stage 1). Nothing built.
 - **Date:** 2026-12-11
 - **Authors:**
   - Jörg: the idea (I-39, 2026-11-02: „schauen wir uns auf jeden Fall an“), the direction of
@@ -328,29 +328,22 @@ a container host.
 - **D3 Deployment:** an OAAP app first. The core stays free of OAAP through the ports of §5,
   so that a standalone container or a BTP container with XSUAA can follow.
 
-### Open
+### Decided (Jörg, 2026-12-12: „ja, wie empfohlen“)
 
-- **D4 Tool names:** `<set>_<op>` with a prefix per instance (default: none, the view
-  already separates instances), or always the instance name as prefix? *Recommended:* none,
-  with a field on the curation page.
-- **D5 Curation place:** the app's own page (recommended), or in the portal next to the
-  gateway's views? *Recommended:* the app's page first, linked from the instance page.
-- **D6 Writes and CSRF:** (a) a token pair in connect, (b) a short cookie jar, (c) CSRF off in
-  SAP. *Recommended:* (a).
-- **D7 Agents:** persons only until a stage of its own, or agents from stage 1?
-  *Recommended:* persons first.
-- **D8 Search defaults:** default fields from `UI.LineItem`, or always only key plus title?
-  *Recommended:* `LineItem` when it exists, else key + title + 5 labelled fields; always
-  editable.
-- **D9 Decimals:** `Edm.Decimal` as JSON string (exact), or number (easier for models)?
-  *Recommended:* string, with the scale in the description.
-- **D10 Draft writes:** (a) only through a Web API binding, (b) draft cycle in the app.
-  *Recommended:* (a) first, (b) in stage 3.
-- **D11 Language:** `sap-language` from the person's locale, or fixed per instance?
-  *Recommended:* fixed per instance (labels in the curation file stay stable), English
-  default.
-- **D12 One service per instance:** as written, or several services per instance (fewer
-  instances, one view)? *Recommended:* one per instance: clearer grants, health and limits.
+- **D4 Tool names:** `<set>_<op>` without a prefix; the view already separates instances. A
+  prefix can be set on the curation page.
+- **D5 Curation place:** the app's own page, linked from the instance page.
+- **D6 Writes and CSRF:** (a) a token pair in connect: fetch and write in one TLS connection
+  for one person, the cookie kept only between the two (§2.5). Stage 0 confirmed the gap
+  (§10.3).
+- **D7 Agents:** persons first; agents get a stage of their own (stage 5).
+- **D8 Search defaults:** `UI.LineItem` when it exists, else key + title + 5 labelled fields;
+  always editable.
+- **D9 Decimals:** `Edm.Decimal` as JSON string (exact), with the scale in the description.
+- **D10 Draft writes:** (a) only through a Web API binding first; (b) the draft cycle in the
+  app in stage 3.
+- **D11 Language:** `sap-language` fixed per instance, English default.
+- **D12 One service per instance:** yes: clearer grants, health and limits.
 
 ## 10. Measurement
 
@@ -529,9 +522,16 @@ Catalogs: 136 V2 services (`/IWFND/CATALOGSERVICE;v=2`) and 82 V4 service groups
   - AIPC liefert Draft, Verschachtelung und Markdown (5 509 Zeichen in einem Dokument).
 - **Entschieden (11.12.):** V2 und V4 (D1), eigene App (D2), zuerst als OAAP-App mit offenem
   Kern (D3).
-- **Offen (D4–D12):** vor allem D6 (Schreiben/CSRF) und D7 (Agenten). Dazu Namen,
-  Ort der Auswahlseite, Standardspalten, Dezimalzahlen, Draft, Sprache und ein Dienst je
-  Instanz.
+- **Entschieden (12.12., „ja, wie empfohlen“), RFC damit Accepted:**
+  - D4 Werkzeugnamen `<menge>_<op>` ohne Präfix, Präfix auf der Auswahlseite einstellbar.
+  - D5 Auswahlseite in der App, verlinkt von der Instanzseite.
+  - D6 Schreiben: connect holt Token und schreibt in einer Verbindung für eine Person (a).
+  - D7 erst Personen, Agenten in Stufe 5.
+  - D8 Standardspalten aus `UI.LineItem`, sonst Schlüssel, Titel und 5 beschriftete Felder.
+  - D9 Dezimalzahlen als Text, Nachkommastellen in der Beschreibung.
+  - D10 Draft zuerst nur über ein Web-API-Binding, Draft-Zyklus in Stufe 3.
+  - D11 Sprache fest je Instanz, Standard Englisch.
+  - D12 ein Dienst je Instanz.
 - **Stufe 0 (11.12.):**
   - Kettentest `sap-a4h` in bec hält in allen fünf Gliedern; die regelbasierte Zuordnung in
     a4h ist aktiv.
